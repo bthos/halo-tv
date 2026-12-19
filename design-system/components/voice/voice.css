@@ -1,0 +1,25 @@
+.ds-card { position: relative; width: 960px; max-width: 100%; overflow: hidden; padding: var(--space-4); border-radius: var(--r-card); background: var(--surface-3); color: var(--fg-1); }
+.ds-card__kicker { display: flex; align-items: center; gap: var(--space-1); font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--fg-2); }
+.ds-card__title { margin: var(--space-1) 0 0; font-size: var(--fs-title); line-height: var(--lh-title); font-weight: var(--fw-strong); letter-spacing: var(--tracking-title); }
+.ds-card__body { margin: var(--space-1) 0 0; font-size: var(--fs-body); line-height: var(--lh-body); }
+.ds-card__foot { margin-top: var(--space-2); }
+.ds-card__bar { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--accent); transform-origin: left center; }
+
+.ds-dissolve { animation: ds-dissolve var(--dur-message) var(--ease-out) both; }
+.ds-dissolve .ds-card__bar { animation: ds-drain var(--dur-message) linear both; }
+@keyframes ds-dissolve {
+  0% { opacity: 0; transform: translateY(24px); }
+  4% { opacity: 1; transform: none; }
+  94% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+@keyframes ds-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+.ds-voice { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); align-items: center; }
+.ds-voice__mic { display: grid; place-items: center; width: 96px; height: 96px; border-radius: var(--r-pill); background: var(--accent); color: var(--fg-on-accent); }
+.ds-voice[data-state="silent"] .ds-voice__mic, .ds-voice[data-state="offline"] .ds-voice__mic, .ds-voice[data-state="denied"] .ds-voice__mic { background: var(--surface-1); color: var(--warn); }
+.ds-voice__levels { display: flex; align-items: center; gap: 6px; height: 40px; margin-top: var(--space-1); }
+.ds-voice__levels i { width: 8px; border-radius: 4px; background: var(--accent); height: calc(8px + 32px * var(--lv, 0.3)); transform-origin: center; }
+.ds-voice[data-live="true"] .ds-voice__levels i { animation: ds-level 900ms ease-in-out infinite alternate; animation-delay: calc(var(--i) * 90ms); }
+@keyframes ds-level { from { transform: scaleY(0.45); } to { transform: scaleY(1); } }
+

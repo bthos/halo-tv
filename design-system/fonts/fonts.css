@@ -1,0 +1,16 @@
+/* Inter (UI, body) and Unbounded (display, numerals). Both cover Latin and Cyrillic; the shelf defaults to ru-RU.
+   Variable files from google/fonts (OFL). Weight is a continuous axis: the wall grade in colors.css moves it. */
+@font-face {
+  font-family: "Inter";
+  src: url("./Inter-Variable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Unbounded";
+  src: url("./Unbounded-Variable.ttf") format("truetype");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}

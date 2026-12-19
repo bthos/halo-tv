@@ -1,0 +1,18 @@
+<!-- @dsCard group="Components" viewport="1000x700" name="Voice: DissolveCard, VoiceCard" -->
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<style>body{padding:32px} .g{display:grid;gap:20px}</style></head><body>
+<div id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.development.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js"></script>
+<script src="../../_ds_preview.js"></script>
+<script type="text/babel">
+DS.mount('#root', { DissolveCard:'./DissolveCard.jsx', VoiceCard:'./VoiceCard.jsx' }, ({ DissolveCard, VoiceCard }) => (
+  <div className="g">
+    <VoiceCard state="listening" still transcript="выключи свет в гостиной" />
+    <VoiceCard state="silent" still />
+    <DissolveCard still kind="reply" source="Home Assistant" body="Свет в гостиной выключен." receipt="Осталось в журнале · 21:42" />
+    <DissolveCard still kind="push" source="Home Assistant" title="Стирка закончилась" body="Можно доставать бельё." receipt="Осталось в журнале · 21:30" />
+  </div>
+));
+</script></body></html>

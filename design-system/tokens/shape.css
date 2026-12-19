@@ -1,0 +1,11 @@
+:root, [data-theme] {
+  --r-tile: 20px;
+  --r-card: 28px;
+  --r-button: 16px;
+  --r-pill: 999px;
+
+  /* No drop shadows. A projector cannot paint darker than its black level, so depth is luminance steps
+     (--surface-1..3) and focus is a ring plus a scale. */
+  --focus-scale: 1.04;
+  --focus-outline: var(--ring-w) solid var(--ring-color);
+}

@@ -1,0 +1,12 @@
+:root {
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  --dur-focus: 120ms;      /* ring and scale follow the D-pad */
+  --dur-enter: 240ms;      /* a card arriving */
+  --dur-exit: 400ms;       /* a card leaving */
+  --dur-message: 7000ms;   /* how long a dissolving card stays */
+  --dur-listen: 8000ms;    /* how long a listening state waits for speech */
+
+  /* Rule: nothing moves under the focus. The layout is frozen while Home is visible (settle at wake). */
+}

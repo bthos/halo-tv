@@ -1,0 +1,79 @@
+/* Alcove colour engine. A theme is a function of two values:
+     --hue    which colour family (a theme picks it)
+     --floor  how many wedge steps the user could NOT tell apart on this wall, 1 (black wall) to 5 (washed out)
+   Everything below is derived. Never write a colour literal in a component. */
+
+:root {
+  /* the two inputs */
+  --hue: 62;
+  --floor: 2;
+  --dir: 1;            /* +1 dark wall, surfaces rise toward light; -1 lit room, surfaces fall toward dark */
+
+  /* engine constants, overridden per theme */
+  --wall-l: 0.16;
+  --wall-c: 0.014;
+  --ink-l: 0.96;
+  --dim-l: 0.78;
+  --accent-l: 0.80;
+  --accent-c: 0.15;
+  --sem-l: 0.80;       /* lightness of ok / warn / danger text and marks */
+  --sem-surface-l: 0.30;
+
+}
+
+/* Derived tokens are re-evaluated wherever a theme is set, so a themed <div> gets its own surfaces. */
+:root, [data-theme] {
+  /* derived: how far one surface step sits from the wall */
+  --step: calc(0.018 * var(--floor));
+
+  /* surfaces (flat luminance steps; a projector cannot draw a shadow darker than its own black) */
+  --bg: oklch(var(--wall-l) var(--wall-c) var(--hue));
+  --surface-1: oklch(calc(var(--wall-l) + var(--dir) * var(--step)) var(--wall-c) var(--hue));
+  --surface-2: oklch(calc(var(--wall-l) + var(--dir) * var(--step) * 2) var(--wall-c) var(--hue));
+  --surface-3: oklch(calc(var(--wall-l) + var(--dir) * var(--step) * 3) var(--wall-c) var(--hue));
+  --scrim: oklch(var(--wall-l) var(--wall-c) var(--hue) / 0.82);
+
+  /* text */
+  --fg-1: oklch(var(--ink-l) 0.012 var(--hue));
+  --fg-2: oklch(var(--dim-l) 0.014 var(--hue));
+  --fg-on-accent: oklch(calc(1 - var(--ink-l) + 0.04) 0.04 var(--hue));
+
+  /* accent and focus */
+  --accent: oklch(var(--accent-l) var(--accent-c) var(--hue));
+  --accent-surface: oklch(calc(var(--wall-l) + var(--dir) * 0.10) calc(var(--accent-c) * 0.55) var(--hue));
+  --ring-color: oklch(calc(var(--ink-l) - 0.02) 0.07 var(--hue));
+  --ring-w: calc(3px + 1px * var(--floor));
+  --ring-gap: 4px;
+
+  /* semantic, fixed hues so meaning does not change with the theme */
+  --ok: oklch(var(--sem-l) 0.14 150);
+  --warn: oklch(var(--sem-l) 0.14 85);
+  --danger: oklch(var(--sem-l) 0.16 25);
+  --danger-surface: oklch(var(--sem-surface-l) 0.08 25);
+  --on-danger-surface: oklch(0.93 0.03 25);
+
+  /* weight grade: a washed wall thins strokes, so the wall number adds weight (replaces a grade axis) */
+  --grade: calc((var(--floor) - 1) * 40);
+}
+
+/* ----- themes: one selector each ------------------------------------------------------------ */
+
+[data-theme="ember"]    { --hue: 62; }
+[data-theme="moon"]     { --hue: 262; --wall-c: 0.022; --accent-c: 0.12; }
+[data-theme="graphite"] { --hue: 255; --wall-c: 0.004; --accent-c: 0.045; --accent-l: 0.84; }
+[data-theme="moss"]     { --hue: 150; --wall-c: 0.02; --accent-c: 0.12; --accent-l: 0.78; }
+[data-theme="daylight"] {
+  --hue: 70;
+  --dir: -1;
+  --wall-l: 0.95;
+  --wall-c: 0.016;
+  --ink-l: 0.22;
+  --dim-l: 0.42;
+  --accent-l: 0.52;
+  --accent-c: 0.15;
+  --sem-l: 0.46;
+  --sem-surface-l: 0.92;
+  --fg-on-accent: oklch(0.98 0.01 var(--hue));
+  --on-danger-surface: oklch(0.34 0.12 25);
+  --ring-color: oklch(0.2 0.03 var(--hue));
+}

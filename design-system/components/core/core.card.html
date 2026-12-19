@@ -1,0 +1,17 @@
+<!-- @dsCard group="Components" viewport="700x300" name="Core: Button, Icon" -->
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<style>body{padding:32px;background:var(--bg)} .row{margin-bottom:24px}</style></head><body>
+<div id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.development.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js"></script>
+<script src="../../_ds_preview.js"></script>
+<script type="text/babel">
+DS.mount('#root', { Button: './Button.jsx', Icon: './Icon.jsx' }, ({ Button, Icon }) => (
+  <div>
+    <div className="row"><Button variant="primary" icon="play">OK, открыть</Button><Button icon="settings">Настройки</Button><Button variant="quiet">Позже</Button></div>
+    <div className="row"><Button variant="primary" focused icon="play">В фокусе</Button><Button disabled>Недоступно</Button></div>
+    <div className="row" style={{color:'var(--fg-2)'}}><Icon name="lightbulb"/><Icon name="cable"/><Icon name="film"/><Icon name="power"/><Icon name="mic"/><Icon name="bell"/></div>
+  </div>
+));
+</script></body></html>

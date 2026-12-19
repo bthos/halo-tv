@@ -1,0 +1,39 @@
+.ds-tile { display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-1); min-width: 0; min-height: var(--tile-h); padding: var(--tile-pad); border-radius: var(--r-tile); background: var(--surface-1); color: var(--fg-1); }
+.ds-tile__label { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-body-lg); font-weight: var(--fw-strong); line-height: var(--lh-title); }
+.ds-tile__status { font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--fg-2); }
+.ds-tile[data-state="on"] { background: var(--surface-2); }
+.ds-tile[data-state="on"] .ds-tile__status { color: var(--ok); }
+.ds-tile[data-state="stale"] .ds-tile__status { color: var(--warn); }
+.ds-tile[data-state="armed"] { background: var(--danger-surface); color: var(--on-danger-surface); }
+.ds-tile[data-state="armed"] .ds-tile__status { color: var(--on-danger-surface); }
+.ds-tile[data-state="armed"] .ds-tile__label { color: var(--on-danger-surface); }
+
+.ds-receipt { margin: 0; padding-left: var(--space-2); border-left: 3px solid var(--accent); font-size: var(--fs-caption); font-weight: var(--fw-medium); line-height: var(--lh-body); color: var(--fg-2); }
+
+.ds-tip { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--tip-pad-y) var(--tip-pad-x); border-radius: var(--r-card); background: var(--surface-1); }
+.ds-tip__kicker { font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--fg-2); }
+.ds-tip__title { margin: var(--space-1) 0 var(--space-2); font-family: var(--font-display); font-size: var(--fs-headline); line-height: var(--lh-tight); font-weight: var(--fw-display); letter-spacing: var(--tracking-display); }
+.ds-tip__action { grid-row: 1 / span 2; grid-column: 2; }
+
+.ds-strip { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.ds-strip__brand { font-family: var(--font-display); font-size: var(--fs-body-lg); font-weight: var(--fw-display); letter-spacing: var(--tracking-display); }
+.ds-strip__chips { display: flex; gap: var(--space-2); flex: 1; justify-content: center; }
+.ds-chip { display: inline-flex; align-items: center; gap: var(--space-1); padding: 8px 20px; border-radius: var(--r-pill); background: var(--surface-1); font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--fg-1); }
+.ds-chip[data-tone="ok"] { color: var(--ok); }
+.ds-chip[data-tone="warn"] { color: var(--warn); }
+.ds-chip[data-tone="danger"] { color: var(--danger); }
+.ds-strip__clock { font-family: var(--font-display); font-size: var(--fs-title); font-weight: var(--fw-display); font-variant-numeric: tabular-nums; }
+
+.ds-row__head { display: flex; align-items: baseline; gap: var(--space-2); margin-bottom: var(--space-2); }
+.ds-row__title { margin: 0; font-size: var(--fs-title); line-height: var(--lh-title); font-weight: var(--fw-strong); letter-spacing: var(--tracking-title); }
+.ds-row__hint { font-size: var(--fs-caption); color: var(--fg-2); font-weight: var(--fw-medium); }
+.ds-row__tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--tile-gap); }
+
+.ds-compass { position: relative; width: 100%; height: 100%; min-height: 360px; }
+.ds-compass__pt { position: absolute; display: flex; align-items: center; gap: var(--space-1); padding: 8px 20px; border-radius: var(--r-pill); background: var(--surface-2); font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--fg-1); }
+.ds-compass__pt b { font-weight: var(--fw-strong); }
+.ds-compass__pt[data-dir="up"] { top: 0; left: 50%; transform: translateX(-50%); }
+.ds-compass__pt[data-dir="down"] { bottom: 0; left: 50%; transform: translateX(-50%); }
+.ds-compass__pt[data-dir="left"] { left: 0; top: 50%; transform: translateY(-50%); }
+.ds-compass__pt[data-dir="right"] { right: 0; top: 50%; transform: translateY(-50%); }
+.ds-compass__center { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: var(--fs-title); font-weight: var(--fw-display); color: var(--fg-2); }

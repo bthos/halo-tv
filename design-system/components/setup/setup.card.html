@@ -1,0 +1,14 @@
+<!-- @dsCard group="Components" viewport="1000x420" name="Setup: StepWedge" -->
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<style>body{padding:32px}</style></head><body>
+<div id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.development.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js"></script>
+<script src="../../_ds_preview.js"></script>
+<script type="text/babel">
+DS.mount('#root', { StepWedge:'./StepWedge.jsx' }, ({ StepWedge }) => {
+  const [k, setK] = React.useState(4);
+  return <StepWedge value={k} onChange={setK} />;
+});
+</script></body></html>

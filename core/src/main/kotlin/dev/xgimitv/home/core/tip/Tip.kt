@@ -1,0 +1,76 @@
+package dev.xgimitv.home.core.tip
+
+import dev.xgimitv.home.core.launch.LaunchAction
+import dev.xgimitv.home.core.rank.LaunchEvent
+import java.time.ZoneId
+
+/** What OK does on a Tip or a card: open something, or press one of the owner's configured Home Assistant tiles. */
+sealed interface CardAction {
+    data class Launch(val action: LaunchAction) : CardAction
+
+    /** [tileId] must name a tile `config.json` defines: a card can point at a room action, never invent one (D-A3). */
+    data class HaTile(val tileId: String) : CardAction
+
+    companion object {
+        /** `ha:<tileId>`, or any [LaunchAction] text; null for anything else. */
+        fun parse(text: String): CardAction? {
+            val t = text.trim()
+            if (t.startsWith("ha:")) return t.removePrefix("ha:").trim().takeIf { it.isNotEmpty() }?.let(::HaTile)
+            return LaunchAction.parse(t)?.let(::Launch)
+        }
+    }
+}
+
+enum class TipKind { CARD, INPUT_WOKE, RESUME_APP, LAST_APP }
+
+/**
+ * The one card in the Tip slot. Everything the system chose prints its evidence in [receipt] or is not shown (UX-R4).
+ * [key] identifies the proposal for "не сейчас": `card:<id>`, `app:<pkg>`, `input:<source>`.
+ */
+data class Tip(
+    val kind: TipKind,
+    val kicker: String,
+    val title: String,
+    val receipt: String,
+    val actionLabel: String,
+    val action: CardAction,
+    val needsConfirm: Boolean,
+    val key: String,
+)
+
+/** A pushed suggestion from `cards.json`, written by something that runs a model and read by a router that has none. */
+data class IntentCard(
+    val id: String,
+    val title: String,
+    val action: CardAction,
+    val reason: String,
+    val validFromMs: Long,
+    val validUntilMs: Long,
+    val now: Boolean,
+    val priority: Int,
+)
+
+/** [source] is `hdmi1..3` or `av`: the input that woke the projector at [atMs]. */
+data class InputWake(val source: String, val atMs: Long)
+
+/** BACK on the Tip at [atMs]: the proposal with this [key] is skipped for a day. */
+data class Dismissal(val key: String, val atMs: Long)
+
+/** Facts for one router run; all of it is local. [events] are launch events, [justClosed] the app the user just left. */
+data class TipContext(
+    val nowMs: Long,
+    val zone: ZoneId,
+    val suggestionsEnabled: Boolean = true,
+    val events: List<LaunchEvent> = emptyList(),
+    val inputWake: InputWake? = null,
+    val dismissals: List<Dismissal> = emptyList(),
+    val justClosed: String? = null,
+    val cards: List<IntentCard> = emptyList(),
+)
+
+/** [installed] maps package to label; [excluded] are hidden apps and the launcher itself; [knownTileIds] are the HA tiles `config.json` defines. */
+data class TipEnv(
+    val installed: Map<String, String>,
+    val excluded: Set<String> = emptySet(),
+    val knownTileIds: Set<String> = emptySet(),
+)

@@ -1,0 +1,26 @@
+:root, [data-theme] {
+  --font-ui: "Inter", system-ui, sans-serif;
+  --font-display: "Unbounded", "Inter", system-ui, sans-serif;
+
+  /* 1920 x 1080 frame, seen from 3 m. Nothing below 24. */
+  --fs-caption: 24px;
+  --fs-body: 28px;
+  --fs-body-lg: 32px;
+  --fs-title: 40px;
+  --fs-headline: 52px;
+  --fs-display: 80px;
+  --fs-numeral: 96px;
+
+  --lh-tight: 1.05;
+  --lh-title: 1.15;
+  --lh-body: 1.35;
+
+  /* weights = base + wall grade, so they move with the calibration */
+  --fw-body: calc(400 + var(--grade));
+  --fw-medium: calc(500 + var(--grade));
+  --fw-strong: calc(650 + var(--grade) * 0.5);
+  --fw-display: calc(520 + var(--grade));
+
+  --tracking-display: -0.02em;
+  --tracking-title: -0.01em;
+}

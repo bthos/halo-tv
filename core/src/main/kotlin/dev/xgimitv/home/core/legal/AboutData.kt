@@ -1,0 +1,24 @@
+package dev.xgimitv.home.core.legal
+
+/**
+ * S4b «О данных». The TMDB sentence is a licence condition and is shown in English exactly as the terms give it
+ * (https://www.themoviedb.org/api-terms-of-use, section 3); the Russian line after it is a gloss, not a replacement.
+ * The TMDB logo is drawn by the UI next to these lines.
+ */
+object AboutData {
+    const val TMDB_NOTICE =
+        "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB."
+
+    private const val TMDB_GLOSS =
+        "Каталог, постеры и рейтинги — TMDB. Эта программа использует API TMDB, но не одобрена и не сертифицирована TMDB."
+
+    private const val JUSTWATCH = "Где смотреть — данные JustWatch."
+
+    /** The JustWatch line appears only when watch-provider data is shown on screen. */
+    fun lines(providerDataShown: Boolean): List<String> =
+        buildList {
+            add(TMDB_NOTICE)
+            add(TMDB_GLOSS)
+            if (providerDataShown) add(JUSTWATCH)
+        }
+}

@@ -1,0 +1,24 @@
+<!-- @dsCard group="Components" viewport="1000x560" name="Home: Tip, Tile, StatusStrip, Row, Compass" -->
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<style>body{padding:32px} .gap{margin-bottom:32px}</style></head><body>
+<div id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.development.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js"></script>
+<script src="../../_ds_preview.js"></script>
+<script type="text/babel">
+DS.mount('#root', { Tip:'./Tip.jsx', Tile:'./Tile.jsx', Row:'./Row.jsx', StatusStrip:'./StatusStrip.jsx', Compass:'./Compass.jsx', ReceiptLine:'./ReceiptLine.jsx' },
+({ Tip, Tile, Row, StatusStrip, Compass }) => (
+  <div>
+    <div className="gap"><StatusStrip time="21:40" chips={[{icon:'tv',label:'Проектор прогрет',tone:'ok'},{icon:'bell',label:'1 сообщение'}]} /></div>
+    <div className="gap"><Tip focused kicker="Предложение на сейчас" title="Продолжить Plex" receipt="6 из последних 7 вечеров в это время" action="OK, открыть" /></div>
+    <div className="gap"><Row title="Комната" hint="Home Assistant">
+      <Tile icon="cable" label="HDMI 1" status="приставка включена" state="on" />
+      <Tile icon="lightbulb" label="Свет" status="нет связи · 3 ч назад" state="stale" />
+      <Tile icon="film" label="Фильмы" status="тренды сегодня" />
+      <Tile icon="power" label="Выключить всё" status="нажмите OK ещё раз" state="armed" />
+    </Row></div>
+    <div style={{height:320}}><Compass /></div>
+  </div>
+));
+</script></body></html>

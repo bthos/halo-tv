@@ -1,0 +1,19 @@
+/* Type roles and the few structural classes the specimens and kit share. Tokens only. */
+*, *::before, *::after { box-sizing: border-box; }
+
+[data-theme] { color: var(--fg-1); background: var(--bg); }
+html, body { margin: 0; background: var(--bg); color: var(--fg-1); font-family: var(--font-ui); font-optical-sizing: auto; }
+body { font-size: var(--fs-body); line-height: var(--lh-body); font-weight: var(--fw-body); -webkit-font-smoothing: antialiased; }
+
+.t-caption  { font-size: var(--fs-caption);  line-height: var(--lh-body);  font-weight: var(--fw-medium); color: var(--fg-2); }
+.t-body     { font-size: var(--fs-body);     line-height: var(--lh-body);  font-weight: var(--fw-body); }
+.t-body-lg  { font-size: var(--fs-body-lg);  line-height: var(--lh-body);  font-weight: var(--fw-body); }
+.t-title    { font-size: var(--fs-title);    line-height: var(--lh-title); font-weight: var(--fw-strong); letter-spacing: var(--tracking-title); }
+.t-headline { font-family: var(--font-display); font-size: var(--fs-headline); line-height: var(--lh-tight); font-weight: var(--fw-display); letter-spacing: var(--tracking-display); }
+.t-display  { font-family: var(--font-display); font-size: var(--fs-display);  line-height: var(--lh-tight); font-weight: var(--fw-display); letter-spacing: var(--tracking-display); }
+.t-numeral  { font-family: var(--font-display); font-size: var(--fs-numeral);  line-height: var(--lh-tight); font-weight: var(--fw-display); font-variant-numeric: tabular-nums; }
+
+.frame { position: relative; width: var(--frame-w); height: var(--frame-h); background: var(--bg); overflow: hidden; }
+.safe  { position: absolute; inset: var(--safe-y) var(--safe-x); }
+.row   { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: var(--space-2); }

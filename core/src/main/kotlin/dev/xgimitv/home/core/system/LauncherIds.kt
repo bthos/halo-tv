@@ -1,0 +1,21 @@
+package dev.xgimitv.home.core.system
+
+object LauncherIds {
+    const val PACKAGE = "dev.xgimitv.home"
+
+    /** Full class name of the accessibility service that sees the HOME key. */
+    const val HOME_KEY_SERVICE = "dev.xgimitv.home.service.HomeKeyService"
+}
+
+/** Packages no handover may ever disable or uninstall, whatever a profile says. Observed on the XK03H (docs/devices). */
+object KeepList {
+    val builtin: Set<String> = setOf(
+        "com.xgimi.upgrade", // OTA
+        "com.xgimi.xrmservice", // key handler
+        "com.xgimi.tvinput", // input
+        "com.xgimi.xhplayer", // HDMI player
+        "com.xgimi.autokst", // keystone
+        "com.xgimi.misckey",
+        "com.xgimi.windowsystem",
+    )
+}

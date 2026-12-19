@@ -1,0 +1,10 @@
+/* Layout helpers for the specimen cards only. Values come from tokens. */
+body { margin: 0; padding: var(--space-3); background: var(--bg); }
+.grid { display: grid; gap: var(--space-2); }
+.cols5 { grid-template-columns: repeat(5, 1fr); }
+.cols4 { grid-template-columns: repeat(4, 1fr); }
+.cols3 { grid-template-columns: repeat(3, 1fr); }
+.sw { height: 72px; border-radius: var(--r-tile); display: flex; align-items: flex-end; padding: 8px 12px; font-size: 18px; font-weight: 500; }
+.theme { padding: var(--space-2); border-radius: var(--r-card); background: var(--bg); display: grid; gap: 8px; }
+.lab { font-size: 18px; color: var(--fg-2); font-weight: 500; }
+.bar { height: 24px; background: var(--accent); border-radius: 6px; }

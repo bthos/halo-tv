@@ -1,0 +1,22 @@
+:root {
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 48px;
+  --space-6: 64px;
+  --space-7: 96px;
+
+  /* overscan-safe area, 5 % of 1920 x 1080 */
+  --safe-x: 96px;
+  --safe-y: 54px;
+
+  --frame-w: 1920px;
+  --frame-h: 1080px;
+
+  --tile-gap: 16px;
+  --tile-h: 128px;
+  --tile-pad: 20px;
+  --tip-pad-x: 32px;
+  --tip-pad-y: 28px;
+}

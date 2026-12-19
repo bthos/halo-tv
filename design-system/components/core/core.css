@@ -1,0 +1,10 @@
+.ds-focusable { transition: transform var(--dur-focus) var(--ease-out), outline-color var(--dur-focus) var(--ease-out); outline: var(--ring-w) solid transparent; outline-offset: var(--ring-gap); cursor: default; }
+.ds-focusable:focus { outline: none; }
+.ds-focusable:focus-visible, .ds-focusable[data-focused="true"] { outline: var(--focus-outline); outline-offset: var(--ring-gap); transform: scale(var(--focus-scale)); }
+
+.ds-icon { display: inline-block; flex: none; background-color: currentColor; -webkit-mask: var(--ds-icon-url) center / contain no-repeat; mask: var(--ds-icon-url) center / contain no-repeat; }
+
+.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 72px; padding: 0 var(--space-4); border: 0; border-radius: var(--r-button); font: inherit; font-size: var(--fs-body-lg); font-weight: var(--fw-strong); white-space: nowrap; color: var(--fg-1); background: var(--surface-2); }
+.ds-button[data-variant="primary"] { background: var(--accent); color: var(--fg-on-accent); }
+.ds-button[data-variant="quiet"] { background: transparent; color: var(--fg-2); }
+.ds-button[disabled] { opacity: 0.45; }
