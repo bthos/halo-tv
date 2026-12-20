@@ -1,0 +1,7247 @@
+{
+ "measured": "2026-12-19 22:28 to 2026-12-20 00:19, device clock CET",
+ "device": "XGIMI XK03H (aiolia), Android 11 (sdk 30), armeabi-v7a, 1.74 GB RAM, adb over network",
+ "conditions_start": {
+  "date_device": "Sat Dec 19 22:28:33 CET 2026",
+  "uptime": "22:28:33 up  2:09,  0 users,  load average: 55.32, 52.29, 52.87",
+  "disabled": [
+   "com.android.camera2",
+   "com.google.android.backdrop",
+   "com.google.android.feedback",
+   "com.google.android.katniss",
+   "com.google.android.onetimeinitializer",
+   "com.google.android.partnersetup",
+   "com.google.android.play.games",
+   "com.google.android.tts",
+   "com.google.android.tvrecommendations",
+   "com.google.android.videos",
+   "com.google.android.youtube.tvmusic",
+   "com.xgimi.bugreportsender",
+   "com.xgimi.doubanfm",
+   "fusion.android.tv.demo",
+   "ru.twicker.lampa"
+  ],
+  "third_party_count": 21,
+  "focus": "mCurrentFocus=Window{ff2148c u0 com.spocky.projengmenu/com.spocky.projengmenu.ui.home.MainActivity}",
+  "stay_on_before": "0",
+  "a11y": "com.spocky.projengmenu/com.spocky.projengmenu.services.ProjectivyAccessibilityService",
+  "screen_off_timeout": "300000",
+  "governor": "ondemand",
+  "cpu_freq_cur": "1500000",
+  "running_top_pss": null,
+  "free_ram_kb": 648759,
+  "zram_kb": 106508,
+  "projectivy_pss_kb": 81649,
+  "tvlauncher_pss_kb": 44313,
+  "top5": [
+   "169,474K: mobi.zona (pid 2380 / activities)",
+   "93,900K: com.google.android.gms (pid 1616)",
+   "91,182K: system (pid 897)",
+   "81,649K: com.spocky.projengmenu (pid 1961 / activities)",
+   "61,221K: com.android.vending (pid 2244)",
+   "55,154K: com.google.android.gms.unstable (pid 5930)"
+  ],
+  "stock_home_resolve": "priority=2 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true\ncom.google.android.tvlauncher/.MainActivity",
+  "tvlauncher_enabled": true
+ },
+ "conditions_end": {
+  "date_device": "Sun Dec 20 00:19:00 CET 2026",
+  "disabled": [
+   "com.android.camera2",
+   "com.google.android.backdrop",
+   "com.google.android.feedback",
+   "com.google.android.katniss",
+   "com.google.android.onetimeinitializer",
+   "com.google.android.partnersetup",
+   "com.google.android.play.games",
+   "com.google.android.tts",
+   "com.google.android.tvrecommendations",
+   "com.google.android.videos",
+   "com.google.android.youtube.tvmusic",
+   "com.xgimi.bugreportsender",
+   "com.xgimi.doubanfm",
+   "fusion.android.tv.demo",
+   "ru.twicker.lampa"
+  ],
+  "third_party_count": 21,
+  "focus": "mCurrentFocus=Window{ff2148c u0 com.spocky.projengmenu/com.spocky.projengmenu.ui.home.MainActivity}",
+  "stay_on_after": "0",
+  "a11y": "com.spocky.projengmenu/com.spocky.projengmenu.services.ProjectivyAccessibilityService",
+  "screen_off_timeout": "300000",
+  "free_ram_kb": null,
+  "zram_kb": null,
+  "projectivy_pss_kb": null,
+  "tvlauncher_pss_kb": null,
+  "spike_packages_left": "adb.exe: device offline",
+  "home_after_key": "adb.exe: device offline"
+ },
+ "apk_info": {
+  "spike-a": {
+   "apk_bytes": 1663752,
+   "dex_bytes": 1489176,
+   "baseline_prof_bytes": 4403,
+   "baseline_profm_bytes": 517,
+   "libs": [
+    "lib/arm64-v8a/libandroidx.graphics.path.so",
+    "lib/armeabi-v7a/libandroidx.graphics.path.so",
+    "lib/x86/libandroidx.graphics.path.so",
+    "lib/x86_64/libandroidx.graphics.path.so"
+   ],
+   "lib_sizes": {
+    "lib/armeabi-v7a/libandroidx.graphics.path.so": 7224
+   }
+  },
+  "spike-b": {
+   "apk_bytes": 1778498,
+   "dex_bytes": 1610660,
+   "baseline_prof_bytes": 5559,
+   "baseline_profm_bytes": 283,
+   "libs": [
+    "lib/arm64-v8a/libandroidx.graphics.path.so",
+    "lib/armeabi-v7a/libandroidx.graphics.path.so",
+    "lib/x86/libandroidx.graphics.path.so",
+    "lib/x86_64/libandroidx.graphics.path.so"
+   ],
+   "lib_sizes": {
+    "lib/armeabi-v7a/libandroidx.graphics.path.so": 7224
+   }
+  },
+  "spike-c": {
+   "apk_bytes": 283595,
+   "dex_bytes": 249456,
+   "baseline_prof_bytes": 612,
+   "baseline_profm_bytes": 103,
+   "libs": [],
+   "lib_sizes": {}
+  },
+  "spike-c1": {
+   "apk_bytes": 283931,
+   "dex_bytes": 249776,
+   "baseline_prof_bytes": 623,
+   "baseline_profm_bytes": 106,
+   "libs": [],
+   "lib_sizes": {}
+  }
+ },
+ "compile_state_setup_batch1": {
+  "a": {
+   "broadcast": "Broadcasting: Intent { act=androidx.profileinstaller.action.INSTALL_PROFILE flg=0x400000 cmp=dev.xgimitv.home.spike.a/androidx.profileinstaller.ProfileInstallReceiver } | Broadcast completed: result=1",
+   "compile": "Success",
+   "dexopt": {
+    "status": [
+     "speed-profile"
+    ],
+    "reason": [
+     "unknown"
+    ],
+    "raw": "[dev.xgimitv.home.spike.a]\n    path: /data/app/~~gKa2KBdHVRpyeO2TRaaMfQ==/dev.xgimitv.home.spike.a-NyQU6hgSQZ3lrNTmJRPYOg==/base.apk\n      arm: [status=speed-profile] [reason=unknown]"
+   },
+   "compiler_stats": "Compiler stats:   [dev.xgimitv.home.spike.a]      base.apk - 3370"
+  },
+  "b": {
+   "broadcast": "Broadcasting: Intent { act=androidx.profileinstaller.action.INSTALL_PROFILE flg=0x400000 cmp=dev.xgimitv.home.spike.b/androidx.profileinstaller.ProfileInstallReceiver } | Broadcast completed: result=1",
+   "compile": "Success",
+   "dexopt": {
+    "status": [
+     "speed-profile"
+    ],
+    "reason": [
+     "unknown"
+    ],
+    "raw": "[dev.xgimitv.home.spike.b]\n    path: /data/app/~~QmoxEPXxhiLe30ScwZeN9w==/dev.xgimitv.home.spike.b-6u3bBKSYWhLdpDF-QoqUsw==/base.apk\n      arm: [status=speed-profile] [reason=unknown]"
+   },
+   "compiler_stats": "Compiler stats:   [dev.xgimitv.home.spike.b]      base.apk - 3818"
+  },
+  "c": {
+   "broadcast": "Broadcasting: Intent { act=androidx.profileinstaller.action.INSTALL_PROFILE flg=0x400000 cmp=dev.xgimitv.home.spike.c/androidx.profileinstaller.ProfileInstallReceiver } | Broadcast completed: result=1",
+   "compile": "Success",
+   "dexopt": {
+    "status": [
+     "speed-profile"
+    ],
+    "reason": [
+     "unknown"
+    ],
+    "raw": "[dev.xgimitv.home.spike.c]\n    path: /data/app/~~3wT2g6JbJrOM3qzQsLLWIw==/dev.xgimitv.home.spike.c-oEOsAThYK7_GeEzh7FS6tw==/base.apk\n      arm: [status=speed-profile] [reason=unknown]"
+   },
+   "compiler_stats": "Compiler stats:   [dev.xgimitv.home.spike.c]      base.apk - 645"
+  }
+ },
+ "compile_state_setup_batch2": {
+  "a": {
+   "install": "Performing Streamed Install Success",
+   "after_install": {
+    "status": [
+     "speed-profile"
+    ],
+    "reason": [
+     "install"
+    ],
+    "raw": "[dev.xgimitv.home.spike.a]\n    path: /data/app/~~BUd_zoE0RE2a6is1Vinf9w==/dev.xgimitv.home.spike.a--sOa9qsmh2KqYMrTx-PZHg==/base.apk\n      arm: [status=speed-profile] [reason=install]"
+   },
+   "broadcast": "Broadcasting: Intent { act=androidx.profileinstaller.action.INSTALL_PROFILE flg=0x400000 cmp=dev.xgimitv.home.spike.a/androidx.profileinstaller.ProfileInstallReceiver } | Broadcast completed: result=1",
+   "compile": "Success",
+   "dexopt": {
+    "status": [
+     "speed-profile"
+    ],
+    "reason": [
+     "unknown"
+    ],
+    "raw": "[dev.xgimitv.home.spike.a]\n    path: /data/app/~~BUd_zoE0RE2a6is1Vinf9w==/dev.xgimitv.home.spike.a--sOa9qsmh2KqYMrTx-PZHg==/base.apk\n      arm: [status=speed-profile] [reason=unknown]"
+   },
+   "compiler_stats": "Compiler stats:   [dev.xgimitv.home.spike.a]      base.apk - 3687"
+  },
+  "b": {
+   "install": "Performing Streamed Install Success",
+   "after_install": {
+    "status": [
+     "speed-profile"
+    ],
+    "reason": [
+     "install"
+    ],
+    "raw": "[dev.xgimitv.home.spike.b]\n    path: /data/app/~~2XHJJRBi6Idi_ugdQ-v0hA==/dev.xgimitv.home.spike.b-HWeslBo_Buh1dsse7hpEMA==/base.apk\n      arm: [status=speed-profile] [reason=install]"
+   },
+   "broadcast": "Broadcasting: Intent { act=androidx.profileinstaller.action.INSTALL_PROFILE flg=0x400000 cmp=dev.xgimitv.home.spike.b/androidx.profileinstaller.ProfileInstallReceiver } | Broadcast completed: result=1",
+   "compile": "Success",
+   "dexopt": {
+    "status": [
+     "speed-profile"
+    ],
+    "reason": [
+     "unknown"
+    ],
+    "raw": "[dev.xgimitv.home.spike.b]\n    path: /data/app/~~2XHJJRBi6Idi_ugdQ-v0hA==/dev.xgimitv.home.spike.b-HWeslBo_Buh1dsse7hpEMA==/base.apk\n      arm: [status=speed-profile] [reason=unknown]"
+   },
+   "compiler_stats": "Compiler stats:   [dev.xgimitv.home.spike.b]      base.apk - 3588"
+  },
+  "c": {
+   "install": "Performing Streamed Install Success",
+   "after_install": {
+    "status": [
+     "speed-profile"
+    ],
+    "reason": [
+     "install"
+    ],
+    "raw": "[dev.xgimitv.home.spike.c]\n    path: /data/app/~~NElC_Ul8-YgcrqLeuVyPKQ==/dev.xgimitv.home.spike.c-Aq73KFwC8bNvLpRxzkJzWw==/base.apk\n      arm: [status=speed-profile] [reason=install]"
+   },
+   "broadcast": "Broadcasting: Intent { act=androidx.profileinstaller.action.INSTALL_PROFILE flg=0x400000 cmp=dev.xgimitv.home.spike.c/androidx.profileinstaller.ProfileInstallReceiver } | Broadcast completed: result=1",
+   "compile": "Success",
+   "dexopt": {
+    "status": [
+     "speed-profile"
+    ],
+    "reason": [
+     "unknown"
+    ],
+    "raw": "[dev.xgimitv.home.spike.c]\n    path: /data/app/~~NElC_Ul8-YgcrqLeuVyPKQ==/dev.xgimitv.home.spike.c-Aq73KFwC8bNvLpRxzkJzWw==/base.apk\n      arm: [status=speed-profile] [reason=unknown]"
+   },
+   "compiler_stats": "Compiler stats:   [dev.xgimitv.home.spike.c]      base.apk - 659"
+  }
+ },
+ "dexopt_after_plain_install_batch1": {
+  "a": {
+   "status": [
+    "speed-profile"
+   ],
+   "reason": [
+    "install"
+   ],
+   "raw": "[dev.xgimitv.home.spike.a]\n    path: /data/app/~~gKa2KBdHVRpyeO2TRaaMfQ==/dev.xgimitv.home.spike.a-NyQU6hgSQZ3lrNTmJRPYOg==/base.apk\n      arm: [status=speed-profile] [reason=install]"
+  },
+  "b": {
+   "status": [
+    "speed-profile"
+   ],
+   "reason": [
+    "install"
+   ],
+   "raw": "[dev.xgimitv.home.spike.b]\n    path: /data/app/~~QmoxEPXxhiLe30ScwZeN9w==/dev.xgimitv.home.spike.b-6u3bBKSYWhLdpDF-QoqUsw==/base.apk\n      arm: [status=speed-profile] [reason=install]"
+  },
+  "c": {
+   "status": [
+    "speed-profile"
+   ],
+   "reason": [
+    "install"
+   ],
+   "raw": "[dev.xgimitv.home.spike.c]\n    path: /data/app/~~3wT2g6JbJrOM3qzQsLLWIw==/dev.xgimitv.home.spike.c-oEOsAThYK7_GeEzh7FS6tw==/base.apk\n      arm: [status=speed-profile] [reason=install]"
+  }
+ },
+ "cold_runs": {
+  "cold-P1": [
+   {
+    "arm": "A",
+    "round": 1,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 893,
+    "wait_ms": 897,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 46739,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 67840,
+    "mem_available_kb": 783524,
+    "cached_kb": 632024,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 1,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 816,
+    "wait_ms": 821,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47011,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 65800,
+    "mem_available_kb": 781544,
+    "cached_kb": 631984,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 1,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 708,
+    "wait_ms": 713,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35874,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 69080,
+    "mem_available_kb": 784892,
+    "cached_kb": 632024,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 2,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 947,
+    "wait_ms": 955,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47052,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 57108,
+    "mem_available_kb": 774516,
+    "cached_kb": 633408,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 2,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 783,
+    "wait_ms": 788,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 46950,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 65980,
+    "mem_available_kb": 783716,
+    "cached_kb": 633464,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 2,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 715,
+    "wait_ms": 719,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35879,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 69356,
+    "mem_available_kb": 787504,
+    "cached_kb": 633448,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 3,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 898,
+    "wait_ms": 904,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 46926,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 61032,
+    "mem_available_kb": 779196,
+    "cached_kb": 633504,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 3,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 796,
+    "wait_ms": 804,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47124,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 61412,
+    "mem_available_kb": 779608,
+    "cached_kb": 633468,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 3,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 705,
+    "wait_ms": 710,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35847,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 64308,
+    "mem_available_kb": 782520,
+    "cached_kb": 633452,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 4,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 884,
+    "wait_ms": 889,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 46957,
+    "pss_kb": 48359,
+    "free_ram_kb": 717311,
+    "mem_free_kb": 56880,
+    "mem_available_kb": 775112,
+    "cached_kb": 633524,
+    "zram_kb": 89748,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 4,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 802,
+    "wait_ms": 809,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47075,
+    "pss_kb": 48485,
+    "free_ram_kb": 718954,
+    "mem_free_kb": 58028,
+    "mem_available_kb": 776288,
+    "cached_kb": 633492,
+    "zram_kb": 89748,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 4,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 702,
+    "wait_ms": 707,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36009,
+    "pss_kb": 37421,
+    "free_ram_kb": 737583,
+    "mem_free_kb": 70612,
+    "mem_available_kb": 788896,
+    "cached_kb": 633472,
+    "zram_kb": 89748,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 5,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 911,
+    "wait_ms": 915,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 46977,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 60904,
+    "mem_available_kb": 779248,
+    "cached_kb": 633552,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 5,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 803,
+    "wait_ms": 808,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47072,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 60144,
+    "mem_available_kb": 778496,
+    "cached_kb": 633520,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 5,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 721,
+    "wait_ms": 727,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35764,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 62628,
+    "mem_available_kb": 781084,
+    "cached_kb": 633576,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 6,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 871,
+    "wait_ms": 876,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47026,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 55992,
+    "mem_available_kb": 774496,
+    "cached_kb": 633668,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 6,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 818,
+    "wait_ms": 825,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47100,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 55384,
+    "mem_available_kb": 773904,
+    "cached_kb": 633628,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 6,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 723,
+    "wait_ms": 728,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35980,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 55864,
+    "mem_available_kb": 774476,
+    "cached_kb": 633688,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 7,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 857,
+    "wait_ms": 862,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 46997,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 48872,
+    "mem_available_kb": 767496,
+    "cached_kb": 633760,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 7,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 784,
+    "wait_ms": 790,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 46733,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 65296,
+    "mem_available_kb": 784192,
+    "cached_kb": 633704,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 7,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 714,
+    "wait_ms": 718,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35758,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 69072,
+    "mem_available_kb": 788076,
+    "cached_kb": 633796,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 8,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 893,
+    "wait_ms": 899,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 46955,
+    "pss_kb": 48358,
+    "free_ram_kb": 723970,
+    "mem_free_kb": 62396,
+    "mem_available_kb": 781420,
+    "cached_kb": 633856,
+    "zram_kb": 89748,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 8,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 793,
+    "wait_ms": 798,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 46952,
+    "pss_kb": 48358,
+    "free_ram_kb": 719186,
+    "mem_free_kb": 56568,
+    "mem_available_kb": 775708,
+    "cached_kb": 633836,
+    "zram_kb": 89724,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 8,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 719,
+    "wait_ms": 723,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35784,
+    "pss_kb": 37195,
+    "free_ram_kb": 726265,
+    "mem_free_kb": 59324,
+    "mem_available_kb": 778104,
+    "cached_kb": 633816,
+    "zram_kb": 89724,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 9,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 894,
+    "wait_ms": 899,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 46898,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 61224,
+    "mem_available_kb": 780040,
+    "cached_kb": 633876,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 9,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 780,
+    "wait_ms": 785,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47220,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 59912,
+    "mem_available_kb": 779176,
+    "cached_kb": 633832,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 9,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 710,
+    "wait_ms": 715,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35785,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 63544,
+    "mem_available_kb": 782824,
+    "cached_kb": 633824,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 10,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 892,
+    "wait_ms": 898,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47042,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 55036,
+    "mem_available_kb": 774380,
+    "cached_kb": 633888,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 10,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 784,
+    "wait_ms": 789,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47140,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 53428,
+    "mem_available_kb": 772796,
+    "cached_kb": 633860,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 10,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 699,
+    "wait_ms": 703,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35997,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 57404,
+    "mem_available_kb": 777052,
+    "cached_kb": 633840,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 11,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 897,
+    "wait_ms": 900,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47016,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 54504,
+    "mem_available_kb": 774176,
+    "cached_kb": 633904,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 11,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 804,
+    "wait_ms": 811,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47032,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 53956,
+    "mem_available_kb": 772364,
+    "cached_kb": 633492,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 11,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 716,
+    "wait_ms": 719,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36013,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 67412,
+    "mem_available_kb": 786432,
+    "cached_kb": 633464,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 12,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 881,
+    "wait_ms": 886,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 46972,
+    "pss_kb": 48374,
+    "free_ram_kb": 719450,
+    "mem_free_kb": 61840,
+    "mem_available_kb": 780884,
+    "cached_kb": 633524,
+    "zram_kb": 89672,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 12,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 818,
+    "wait_ms": 822,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47124,
+    "pss_kb": 48530,
+    "free_ram_kb": 712356,
+    "mem_free_kb": 57424,
+    "mem_available_kb": 776488,
+    "cached_kb": 633476,
+    "zram_kb": 89672,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 12,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 697,
+    "wait_ms": 702,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35752,
+    "pss_kb": 37163,
+    "free_ram_kb": 720586,
+    "mem_free_kb": 57588,
+    "mem_available_kb": 776720,
+    "cached_kb": 633504,
+    "zram_kb": 89672,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 13,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 854,
+    "wait_ms": 858,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47050,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 59332,
+    "mem_available_kb": 778504,
+    "cached_kb": 633572,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 13,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 774,
+    "wait_ms": 779,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47036,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 61464,
+    "mem_available_kb": 780660,
+    "cached_kb": 633528,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 13,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 710,
+    "wait_ms": 713,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35956,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 64376,
+    "mem_available_kb": 783580,
+    "cached_kb": 633540,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 14,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 876,
+    "wait_ms": 886,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47002,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 58320,
+    "mem_available_kb": 777548,
+    "cached_kb": 633608,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 14,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 779,
+    "wait_ms": 784,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47120,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 56132,
+    "mem_available_kb": 775496,
+    "cached_kb": 633612,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 14,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 708,
+    "wait_ms": 712,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35980,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 59388,
+    "mem_available_kb": 778768,
+    "cached_kb": 633596,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 15,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 864,
+    "wait_ms": 869,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47034,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 64900,
+    "mem_available_kb": 768916,
+    "cached_kb": 619148,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 15,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 803,
+    "wait_ms": 807,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47286,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 69124,
+    "mem_available_kb": 775288,
+    "cached_kb": 619080,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 15,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 696,
+    "wait_ms": 700,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35818,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 73300,
+    "mem_available_kb": 779556,
+    "cached_kb": 619060,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 16,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 920,
+    "wait_ms": 925,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47096,
+    "pss_kb": 48498,
+    "free_ram_kb": 711091,
+    "mem_free_kb": 67356,
+    "mem_available_kb": 773740,
+    "cached_kb": 619188,
+    "zram_kb": 89672,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 16,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 795,
+    "wait_ms": 800,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47032,
+    "pss_kb": 48438,
+    "free_ram_kb": 712776,
+    "mem_free_kb": 68852,
+    "mem_available_kb": 775272,
+    "cached_kb": 619148,
+    "zram_kb": 89672,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 16,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 709,
+    "wait_ms": 712,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36050,
+    "pss_kb": 37465,
+    "free_ram_kb": 720354,
+    "mem_free_kb": 70976,
+    "mem_available_kb": 777452,
+    "cached_kb": 619132,
+    "zram_kb": 89672,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 17,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 921,
+    "wait_ms": 927,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 46862,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 71380,
+    "mem_available_kb": 777988,
+    "cached_kb": 619196,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 17,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 791,
+    "wait_ms": 797,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47208,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 69036,
+    "mem_available_kb": 775848,
+    "cached_kb": 619156,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 17,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 712,
+    "wait_ms": 717,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35739,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 71444,
+    "mem_available_kb": 778264,
+    "cached_kb": 619144,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 18,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 910,
+    "wait_ms": 915,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 46982,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 65912,
+    "mem_available_kb": 771312,
+    "cached_kb": 619284,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 18,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 807,
+    "wait_ms": 813,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47211,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 64660,
+    "mem_available_kb": 771048,
+    "cached_kb": 619208,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 18,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 698,
+    "wait_ms": 702,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35990,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 67676,
+    "mem_available_kb": 774336,
+    "cached_kb": 619188,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 19,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 871,
+    "wait_ms": 876,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47225,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 67500,
+    "mem_available_kb": 774420,
+    "cached_kb": 619256,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 19,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 805,
+    "wait_ms": 810,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47118,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 65156,
+    "mem_available_kb": 772100,
+    "cached_kb": 619212,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 19,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 694,
+    "wait_ms": 697,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36482,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 68936,
+    "mem_available_kb": 775896,
+    "cached_kb": 619192,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 20,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 894,
+    "wait_ms": 899,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47098,
+    "pss_kb": 48504,
+    "free_ram_kb": 705660,
+    "mem_free_kb": 62060,
+    "mem_available_kb": 769232,
+    "cached_kb": 619252,
+    "zram_kb": 89668,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 20,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 781,
+    "wait_ms": 786,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47102,
+    "pss_kb": 48512,
+    "free_ram_kb": 713872,
+    "mem_free_kb": 63812,
+    "mem_available_kb": 771000,
+    "cached_kb": 619216,
+    "zram_kb": 89668,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 20,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 695,
+    "wait_ms": 698,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36054,
+    "pss_kb": 37469,
+    "free_ram_kb": 722674,
+    "mem_free_kb": 72536,
+    "mem_available_kb": 779764,
+    "cached_kb": 619200,
+    "zram_kb": 89668,
+    "raw_am_start": null
+   }
+  ],
+  "cold-P2": [
+   {
+    "arm": "A",
+    "round": 1,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1000,
+    "wait_ms": 1004,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 39555,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 72036,
+    "mem_available_kb": 667140,
+    "cached_kb": 585300,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 1,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 932,
+    "wait_ms": 936,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 39905,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 52192,
+    "mem_available_kb": 666716,
+    "cached_kb": 588756,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 1,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 839,
+    "wait_ms": 843,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 29782,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 58340,
+    "mem_available_kb": 674904,
+    "cached_kb": 590576,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 2,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1004,
+    "wait_ms": 1009,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 39018,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 55108,
+    "mem_available_kb": 671340,
+    "cached_kb": 590556,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 2,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 911,
+    "wait_ms": 915,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 39953,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 54120,
+    "mem_available_kb": 670508,
+    "cached_kb": 590472,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 2,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 825,
+    "wait_ms": 830,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 29978,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 59872,
+    "mem_available_kb": 675948,
+    "cached_kb": 590348,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 3,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 988,
+    "wait_ms": 992,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 39735,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 50648,
+    "mem_available_kb": 667560,
+    "cached_kb": 590836,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 3,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 904,
+    "wait_ms": 909,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 39684,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 62380,
+    "mem_available_kb": 678808,
+    "cached_kb": 590792,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 3,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 825,
+    "wait_ms": 830,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 29575,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 65144,
+    "mem_available_kb": 682096,
+    "cached_kb": 590776,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 4,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 987,
+    "wait_ms": 993,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 39355,
+    "pss_kb": 40718,
+    "free_ram_kb": 619774,
+    "mem_free_kb": 59216,
+    "mem_available_kb": 676340,
+    "cached_kb": 590980,
+    "zram_kb": 86816,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 4,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 862,
+    "wait_ms": 866,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 39127,
+    "pss_kb": 40488,
+    "free_ram_kb": 614512,
+    "mem_free_kb": 54684,
+    "mem_available_kb": 670796,
+    "cached_kb": 589688,
+    "zram_kb": 86816,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 4,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 826,
+    "wait_ms": 830,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 29909,
+    "pss_kb": 31281,
+    "free_ram_kb": 623362,
+    "mem_free_kb": 61364,
+    "mem_available_kb": 677560,
+    "cached_kb": 589720,
+    "zram_kb": 86816,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 5,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 873,
+    "wait_ms": 879,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37360,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 66076,
+    "mem_available_kb": 682316,
+    "cached_kb": 589812,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 5,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 807,
+    "wait_ms": 812,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37412,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 64312,
+    "mem_available_kb": 680596,
+    "cached_kb": 589768,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 5,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 708,
+    "wait_ms": 711,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 28229,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 65448,
+    "mem_available_kb": 681880,
+    "cached_kb": 589896,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 6,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 878,
+    "wait_ms": 883,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37415,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 59772,
+    "mem_available_kb": 676260,
+    "cached_kb": 589956,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 6,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 791,
+    "wait_ms": 797,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37561,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 58012,
+    "mem_available_kb": 674596,
+    "cached_kb": 589988,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 6,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 688,
+    "wait_ms": 691,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 28196,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 60408,
+    "mem_available_kb": 677024,
+    "cached_kb": 589968,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 7,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 909,
+    "wait_ms": 914,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37391,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 52844,
+    "mem_available_kb": 669536,
+    "cached_kb": 590096,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 7,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 777,
+    "wait_ms": 782,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37401,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 51776,
+    "mem_available_kb": 668496,
+    "cached_kb": 590048,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 7,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 706,
+    "wait_ms": 709,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 28032,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 54492,
+    "mem_available_kb": 670780,
+    "cached_kb": 589952,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 8,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 848,
+    "wait_ms": 853,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37370,
+    "pss_kb": 38729,
+    "free_ram_kb": 619055,
+    "mem_free_kb": 58396,
+    "mem_available_kb": 675580,
+    "cached_kb": 590496,
+    "zram_kb": 86820,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 8,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 795,
+    "wait_ms": 799,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37361,
+    "pss_kb": 38724,
+    "free_ram_kb": 619864,
+    "mem_free_kb": 60284,
+    "mem_available_kb": 677912,
+    "cached_kb": 590852,
+    "zram_kb": 86820,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 8,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 697,
+    "wait_ms": 701,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 28209,
+    "pss_kb": 29579,
+    "free_ram_kb": 624178,
+    "mem_free_kb": 60276,
+    "mem_available_kb": 677952,
+    "cached_kb": 590844,
+    "zram_kb": 86820,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 9,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 877,
+    "wait_ms": 881,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37295,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 50460,
+    "mem_available_kb": 669628,
+    "cached_kb": 592368,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 9,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 783,
+    "wait_ms": 788,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37481,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 47568,
+    "mem_available_kb": 666764,
+    "cached_kb": 592308,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 9,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 701,
+    "wait_ms": 704,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 28264,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 49464,
+    "mem_available_kb": 668684,
+    "cached_kb": 592300,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 10,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 888,
+    "wait_ms": 893,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37386,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 53828,
+    "mem_available_kb": 673168,
+    "cached_kb": 592444,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 10,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 791,
+    "wait_ms": 795,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37420,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 54636,
+    "mem_available_kb": 674000,
+    "cached_kb": 592404,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 10,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 710,
+    "wait_ms": 716,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 28024,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 56900,
+    "mem_available_kb": 676296,
+    "cached_kb": 592384,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 11,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 887,
+    "wait_ms": 891,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37380,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 56144,
+    "mem_available_kb": 675720,
+    "cached_kb": 592604,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 11,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 804,
+    "wait_ms": 809,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37490,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 54504,
+    "mem_available_kb": 674156,
+    "cached_kb": 592604,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 11,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 716,
+    "wait_ms": 720,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 28068,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 57528,
+    "mem_available_kb": 677208,
+    "cached_kb": 592600,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 12,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 893,
+    "wait_ms": 899,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37347,
+    "pss_kb": 38706,
+    "free_ram_kb": 612504,
+    "mem_free_kb": 52104,
+    "mem_available_kb": 671816,
+    "cached_kb": 592664,
+    "zram_kb": 86820,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 12,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 824,
+    "wait_ms": 829,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37562,
+    "pss_kb": 38921,
+    "free_ram_kb": 617298,
+    "mem_free_kb": 56156,
+    "mem_available_kb": 675896,
+    "cached_kb": 592624,
+    "zram_kb": 86820,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 12,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 726,
+    "wait_ms": 734,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 27555,
+    "pss_kb": 28929,
+    "free_ram_kb": 624157,
+    "mem_free_kb": 58168,
+    "mem_available_kb": 677964,
+    "cached_kb": 592612,
+    "zram_kb": 86820,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 13,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 888,
+    "wait_ms": 893,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37274,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 38328,
+    "mem_available_kb": 670176,
+    "cached_kb": 601540,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 13,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 780,
+    "wait_ms": 784,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37386,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 33460,
+    "mem_available_kb": 665344,
+    "cached_kb": 601500,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 13,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 719,
+    "wait_ms": 725,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 28083,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 37200,
+    "mem_available_kb": 669132,
+    "cached_kb": 601512,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 14,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 876,
+    "wait_ms": 880,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37099,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 30848,
+    "mem_available_kb": 662820,
+    "cached_kb": 601572,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 14,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 774,
+    "wait_ms": 778,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37298,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 39980,
+    "mem_available_kb": 672028,
+    "cached_kb": 601536,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 14,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 708,
+    "wait_ms": 715,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 28111,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 41620,
+    "mem_available_kb": 673744,
+    "cached_kb": 601560,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 15,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 883,
+    "wait_ms": 891,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37232,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 42244,
+    "mem_available_kb": 674388,
+    "cached_kb": 601628,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 15,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 806,
+    "wait_ms": 810,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36641,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 39960,
+    "mem_available_kb": 672124,
+    "cached_kb": 601580,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 15,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 701,
+    "wait_ms": 704,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 28127,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 42368,
+    "mem_available_kb": 674548,
+    "cached_kb": 601572,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 16,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 868,
+    "wait_ms": 873,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37291,
+    "pss_kb": 38646,
+    "free_ram_kb": 603956,
+    "mem_free_kb": 35708,
+    "mem_available_kb": 667932,
+    "cached_kb": 601632,
+    "zram_kb": 86820,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 16,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 784,
+    "wait_ms": 792,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37321,
+    "pss_kb": 38684,
+    "free_ram_kb": 607046,
+    "mem_free_kb": 39928,
+    "mem_available_kb": 672184,
+    "cached_kb": 601596,
+    "zram_kb": 86820,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 16,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 713,
+    "wait_ms": 718,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 28235,
+    "pss_kb": 29601,
+    "free_ram_kb": 613662,
+    "mem_free_kb": 41784,
+    "mem_available_kb": 674080,
+    "cached_kb": 601576,
+    "zram_kb": 86820,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 17,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 893,
+    "wait_ms": 898,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37299,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 33720,
+    "mem_available_kb": 666060,
+    "cached_kb": 601628,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 17,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 798,
+    "wait_ms": 803,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37502,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 30696,
+    "mem_available_kb": 663104,
+    "cached_kb": 601616,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 17,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 704,
+    "wait_ms": 708,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 28115,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 39860,
+    "mem_available_kb": 672292,
+    "cached_kb": 601596,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 18,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 896,
+    "wait_ms": 900,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37419,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 32604,
+    "mem_available_kb": 665080,
+    "cached_kb": 601660,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 18,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 798,
+    "wait_ms": 803,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37534,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 42012,
+    "mem_available_kb": 674524,
+    "cached_kb": 601612,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 18,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 701,
+    "wait_ms": 707,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 28116,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 44660,
+    "mem_available_kb": 677204,
+    "cached_kb": 601600,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 19,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 880,
+    "wait_ms": 884,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37394,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 35472,
+    "mem_available_kb": 668044,
+    "cached_kb": 601664,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 19,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 807,
+    "wait_ms": 812,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37526,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 36904,
+    "mem_available_kb": 668484,
+    "cached_kb": 600676,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 19,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 711,
+    "wait_ms": 713,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 27623,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 38976,
+    "mem_available_kb": 670572,
+    "cached_kb": 600664,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 20,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 876,
+    "wait_ms": 881,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37508,
+    "pss_kb": 38867,
+    "free_ram_kb": 600413,
+    "mem_free_kb": 32620,
+    "mem_available_kb": 664252,
+    "cached_kb": 600728,
+    "zram_kb": 86840,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 20,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 794,
+    "wait_ms": 799,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37283,
+    "pss_kb": 38653,
+    "free_ram_kb": 606883,
+    "mem_free_kb": 43024,
+    "mem_available_kb": 671732,
+    "cached_kb": 597916,
+    "zram_kb": 86912,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 20,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 687,
+    "wait_ms": 691,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 28144,
+    "pss_kb": 29518,
+    "free_ram_kb": 614094,
+    "mem_free_kb": 44268,
+    "mem_available_kb": 673212,
+    "cached_kb": 598072,
+    "zram_kb": 86912,
+    "raw_am_start": null
+   }
+  ],
+  "cold-V1": [
+   {
+    "arm": "A",
+    "round": 1,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1331,
+    "wait_ms": 1336,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 44201,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 85936,
+    "mem_available_kb": 786628,
+    "cached_kb": 606420,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 1,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 726,
+    "wait_ms": 730,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36490,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 89088,
+    "mem_available_kb": 789808,
+    "cached_kb": 606228,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 2,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1349,
+    "wait_ms": 1353,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 44194,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 81528,
+    "mem_available_kb": 782264,
+    "cached_kb": 606444,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 2,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 735,
+    "wait_ms": 740,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36336,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 85932,
+    "mem_available_kb": 786680,
+    "cached_kb": 606228,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 3,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1316,
+    "wait_ms": 1324,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 44150,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 83916,
+    "mem_available_kb": 784908,
+    "cached_kb": 606672,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 3,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 715,
+    "wait_ms": 721,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36114,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 96900,
+    "mem_available_kb": 797908,
+    "cached_kb": 606452,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 4,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1317,
+    "wait_ms": 1326,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 44182,
+    "pss_kb": 45582,
+    "free_ram_kb": 733551,
+    "mem_free_kb": 90224,
+    "mem_available_kb": 791248,
+    "cached_kb": 606668,
+    "zram_kb": 86724,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 4,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 724,
+    "wait_ms": 729,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36402,
+    "pss_kb": 37815,
+    "free_ram_kb": 738893,
+    "mem_free_kb": 93244,
+    "mem_available_kb": 794300,
+    "cached_kb": 606468,
+    "zram_kb": 86724,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 5,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1320,
+    "wait_ms": 1327,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 44167,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 82288,
+    "mem_available_kb": 783380,
+    "cached_kb": 606684,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 5,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 712,
+    "wait_ms": 715,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36386,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 85808,
+    "mem_available_kb": 786924,
+    "cached_kb": 606472,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 6,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1330,
+    "wait_ms": 1336,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 44193,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 77752,
+    "mem_available_kb": 778888,
+    "cached_kb": 606696,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 6,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 699,
+    "wait_ms": 704,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36446,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 83044,
+    "mem_available_kb": 784196,
+    "cached_kb": 606476,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 7,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1320,
+    "wait_ms": 1328,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 44180,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 85688,
+    "mem_available_kb": 786860,
+    "cached_kb": 606696,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 7,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 702,
+    "wait_ms": 706,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35902,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 97288,
+    "mem_available_kb": 798484,
+    "cached_kb": 606484,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 8,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1279,
+    "wait_ms": 1285,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 44085,
+    "pss_kb": 45485,
+    "free_ram_kb": 734635,
+    "mem_free_kb": 90816,
+    "mem_available_kb": 792036,
+    "cached_kb": 606700,
+    "zram_kb": 86724,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 8,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 743,
+    "wait_ms": 747,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36446,
+    "pss_kb": 37859,
+    "free_ram_kb": 739349,
+    "mem_free_kb": 91872,
+    "mem_available_kb": 793120,
+    "cached_kb": 606484,
+    "zram_kb": 86724,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 9,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1332,
+    "wait_ms": 1339,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 44118,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 81660,
+    "mem_available_kb": 782952,
+    "cached_kb": 606708,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 9,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 725,
+    "wait_ms": 735,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36428,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 85564,
+    "mem_available_kb": 786876,
+    "cached_kb": 606488,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 10,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1331,
+    "wait_ms": 1338,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 44155,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 88968,
+    "mem_available_kb": 790292,
+    "cached_kb": 606708,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 10,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 717,
+    "wait_ms": 720,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35818,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 93008,
+    "mem_available_kb": 794348,
+    "cached_kb": 606492,
+    "zram_kb": null,
+    "raw_am_start": null
+   }
+  ],
+  "cold-S1": [
+   {
+    "arm": "A",
+    "round": 1,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 848,
+    "wait_ms": 852,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 48094,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 74076,
+    "mem_available_kb": 775120,
+    "cached_kb": 612604,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 1,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 707,
+    "wait_ms": 710,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36289,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 76528,
+    "mem_available_kb": 785956,
+    "cached_kb": 612496,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 2,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 872,
+    "wait_ms": 878,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47964,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 76924,
+    "mem_available_kb": 786376,
+    "cached_kb": 612500,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 2,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 702,
+    "wait_ms": 706,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36881,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 80324,
+    "mem_available_kb": 789780,
+    "cached_kb": 612508,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 3,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 898,
+    "wait_ms": 906,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 48236,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 72644,
+    "mem_available_kb": 782144,
+    "cached_kb": 612472,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 3,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 720,
+    "wait_ms": 726,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36869,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 84988,
+    "mem_available_kb": 794636,
+    "cached_kb": 612548,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 4,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 878,
+    "wait_ms": 883,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 48130,
+    "pss_kb": 49532,
+    "free_ram_kb": 725663,
+    "mem_free_kb": 78316,
+    "mem_available_kb": 788000,
+    "cached_kb": 612560,
+    "zram_kb": 86728,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 4,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 722,
+    "wait_ms": 726,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36381,
+    "pss_kb": 37795,
+    "free_ram_kb": 733648,
+    "mem_free_kb": 79832,
+    "mem_available_kb": 789528,
+    "cached_kb": 612560,
+    "zram_kb": 86728,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 5,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 857,
+    "wait_ms": 862,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 48132,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 69632,
+    "mem_available_kb": 779640,
+    "cached_kb": 612828,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 5,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 700,
+    "wait_ms": 705,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36925,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 70492,
+    "mem_available_kb": 780528,
+    "cached_kb": 612828,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 6,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 876,
+    "wait_ms": 881,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 48246,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 72540,
+    "mem_available_kb": 782636,
+    "cached_kb": 612828,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 6,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 720,
+    "wait_ms": 724,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36880,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 76440,
+    "mem_available_kb": 786556,
+    "cached_kb": 612828,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 7,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 875,
+    "wait_ms": 879,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 48203,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 75940,
+    "mem_available_kb": 793748,
+    "cached_kb": 619824,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 7,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 691,
+    "wait_ms": 700,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36448,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 77200,
+    "mem_available_kb": 795036,
+    "cached_kb": 619828,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 8,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 859,
+    "wait_ms": 863,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47839,
+    "pss_kb": 49238,
+    "free_ram_kb": 724189,
+    "mem_free_kb": 70772,
+    "mem_available_kb": 788620,
+    "cached_kb": 619828,
+    "zram_kb": 86728,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 8,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 727,
+    "wait_ms": 730,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36512,
+    "pss_kb": 37926,
+    "free_ram_kb": 739525,
+    "mem_free_kb": 71284,
+    "mem_available_kb": 789168,
+    "cached_kb": 619828,
+    "zram_kb": 86728,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 9,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 850,
+    "wait_ms": 855,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 48046,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 72300,
+    "mem_available_kb": 790188,
+    "cached_kb": 619804,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 9,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 707,
+    "wait_ms": 712,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36337,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 73140,
+    "mem_available_kb": 792220,
+    "cached_kb": 619832,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 10,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 887,
+    "wait_ms": 893,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 47936,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 67720,
+    "mem_available_kb": 787040,
+    "cached_kb": 620064,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 10,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 676,
+    "wait_ms": 679,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36871,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 69236,
+    "mem_available_kb": 788584,
+    "cached_kb": 620064,
+    "zram_kb": null,
+    "raw_am_start": null
+   }
+  ],
+  "cold-I": [
+   {
+    "arm": "A",
+    "round": 1,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1426,
+    "wait_ms": 1431,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 43517,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 76556,
+    "mem_available_kb": 679728,
+    "cached_kb": 569920,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 1,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 1407,
+    "wait_ms": 1412,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 43793,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 74668,
+    "mem_available_kb": 686176,
+    "cached_kb": 569940,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 1,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 841,
+    "wait_ms": 845,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36908,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 76536,
+    "mem_available_kb": 689196,
+    "cached_kb": 570864,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 2,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1418,
+    "wait_ms": 1423,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 43580,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 67980,
+    "mem_available_kb": 680660,
+    "cached_kb": 571080,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 2,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 1427,
+    "wait_ms": 1431,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 44369,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 71124,
+    "mem_available_kb": 683812,
+    "cached_kb": 571080,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 2,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 845,
+    "wait_ms": 849,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37052,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 75796,
+    "mem_available_kb": 688576,
+    "cached_kb": 570920,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 3,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1428,
+    "wait_ms": 1433,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 43616,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 68244,
+    "mem_available_kb": 681044,
+    "cached_kb": 571136,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 3,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 1401,
+    "wait_ms": 1406,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 44357,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 78448,
+    "mem_available_kb": 691280,
+    "cached_kb": 571136,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 3,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 842,
+    "wait_ms": 848,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 29780,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 83232,
+    "mem_available_kb": 696080,
+    "cached_kb": 570920,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 4,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1423,
+    "wait_ms": 1428,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 36946,
+    "pss_kb": 38298,
+    "free_ram_kb": 621395,
+    "mem_free_kb": 75156,
+    "mem_available_kb": 688020,
+    "cached_kb": 571132,
+    "zram_kb": 90276,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 4,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 1403,
+    "wait_ms": 1407,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 37297,
+    "pss_kb": 38661,
+    "free_ram_kb": 617708,
+    "mem_free_kb": 70512,
+    "mem_available_kb": 683464,
+    "cached_kb": 571200,
+    "zram_kb": 90276,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 4,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 845,
+    "wait_ms": 849,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 30013,
+    "pss_kb": 31388,
+    "free_ram_kb": 618859,
+    "mem_free_kb": 71648,
+    "mem_available_kb": 684792,
+    "cached_kb": 571144,
+    "zram_kb": 90272,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 5,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1345,
+    "wait_ms": 1350,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 34216,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 63308,
+    "mem_available_kb": 678228,
+    "cached_kb": 573080,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 5,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 1264,
+    "wait_ms": 1268,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 34512,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 60804,
+    "mem_available_kb": 675744,
+    "cached_kb": 573072,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 5,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 705,
+    "wait_ms": 708,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 27978,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 76940,
+    "mem_available_kb": 691904,
+    "cached_kb": 572860,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 6,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1362,
+    "wait_ms": 1367,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 34217,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 70388,
+    "mem_available_kb": 685384,
+    "cached_kb": 573076,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 6,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 1317,
+    "wait_ms": 1323,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35347,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 67736,
+    "mem_available_kb": 682748,
+    "cached_kb": 573084,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 6,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 715,
+    "wait_ms": 722,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 27983,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 75312,
+    "mem_available_kb": 690356,
+    "cached_kb": 572864,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 7,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1332,
+    "wait_ms": 1336,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35176,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 67368,
+    "mem_available_kb": 682420,
+    "cached_kb": 573092,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 7,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 1295,
+    "wait_ms": 1300,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 34544,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 65588,
+    "mem_available_kb": 680800,
+    "cached_kb": 573212,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 7,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 730,
+    "wait_ms": 734,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 27375,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 70268,
+    "mem_available_kb": 685500,
+    "cached_kb": 572996,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 8,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1338,
+    "wait_ms": 1342,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 34267,
+    "pss_kb": 35631,
+    "free_ram_kb": 610890,
+    "mem_free_kb": 63720,
+    "mem_available_kb": 678980,
+    "cached_kb": 573220,
+    "zram_kb": 90272,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 8,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 1350,
+    "wait_ms": 1356,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 34604,
+    "pss_kb": 35976,
+    "free_ram_kb": 620115,
+    "mem_free_kb": 71660,
+    "mem_available_kb": 686944,
+    "cached_kb": 573216,
+    "zram_kb": 90272,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 8,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 726,
+    "wait_ms": 729,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 27411,
+    "pss_kb": 28786,
+    "free_ram_kb": 623965,
+    "mem_free_kb": 74424,
+    "mem_available_kb": 689736,
+    "cached_kb": 572996,
+    "zram_kb": 90272,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 9,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1346,
+    "wait_ms": 1351,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 34169,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 66112,
+    "mem_available_kb": 681464,
+    "cached_kb": 573212,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 9,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 1310,
+    "wait_ms": 1314,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 34456,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 71060,
+    "mem_available_kb": 686436,
+    "cached_kb": 573216,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 9,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 723,
+    "wait_ms": 726,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 28054,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 74092,
+    "mem_available_kb": 689484,
+    "cached_kb": 572996,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "A",
+    "round": 10,
+    "pkg": "dev.xgimitv.home.spike.a",
+    "state": "COLD",
+    "total_ms": 1311,
+    "wait_ms": 1315,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 34276,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 66912,
+    "mem_available_kb": 682332,
+    "cached_kb": 573212,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "B",
+    "round": 10,
+    "pkg": "dev.xgimitv.home.spike.b",
+    "state": "COLD",
+    "total_ms": 1286,
+    "wait_ms": 1292,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 35395,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 75732,
+    "mem_available_kb": 691172,
+    "cached_kb": 573232,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "C",
+    "round": 10,
+    "pkg": "dev.xgimitv.home.spike.c",
+    "state": "COLD",
+    "total_ms": 728,
+    "wait_ms": 732,
+    "usable_cold": true,
+    "pkg_total_pss_kb": 27863,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 81992,
+    "mem_available_kb": 697440,
+    "cached_kb": 572996,
+    "zram_kb": null,
+    "raw_am_start": null
+   }
+  ],
+  "cold-stock": [
+   {
+    "arm": "stock",
+    "round": 1,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1247,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 90623,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 57168,
+    "mem_available_kb": 781636,
+    "cached_kb": 627508,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 2,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1281,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 91721,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 50344,
+    "mem_available_kb": 762840,
+    "cached_kb": 620036,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 3,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1255,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 91875,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 37200,
+    "mem_available_kb": 757532,
+    "cached_kb": 621648,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 4,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1234,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 92060,
+    "pss_kb": 75636,
+    "free_ram_kb": 781383,
+    "mem_free_kb": 40112,
+    "mem_available_kb": 753228,
+    "cached_kb": 613484,
+    "zram_kb": 77212,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 5,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1228,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 95067,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 53408,
+    "mem_available_kb": 757624,
+    "cached_kb": 607164,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 6,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1248,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 93806,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 44340,
+    "mem_available_kb": 752172,
+    "cached_kb": 607080,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 7,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1245,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 93434,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 51868,
+    "mem_available_kb": 760364,
+    "cached_kb": 606900,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 8,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1308,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 92401,
+    "pss_kb": 76953,
+    "free_ram_kb": 792309,
+    "mem_free_kb": 53680,
+    "mem_available_kb": 762172,
+    "cached_kb": 606668,
+    "zram_kb": 77244,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 9,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1236,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 94100,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 51876,
+    "mem_available_kb": 762180,
+    "cached_kb": 607340,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 10,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1205,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 94417,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 58804,
+    "mem_available_kb": 769816,
+    "cached_kb": 607344,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 11,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1263,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 96548,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 51556,
+    "mem_available_kb": 763252,
+    "cached_kb": 607248,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 12,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1265,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 92702,
+    "pss_kb": 77662,
+    "free_ram_kb": 803665,
+    "mem_free_kb": 44840,
+    "mem_available_kb": 756116,
+    "cached_kb": 607128,
+    "zram_kb": 77284,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 13,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1235,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 93540,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 47596,
+    "mem_available_kb": 759084,
+    "cached_kb": 607080,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 14,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1244,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 92864,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 40672,
+    "mem_available_kb": 752236,
+    "cached_kb": 607112,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 15,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1259,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 93760,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 52712,
+    "mem_available_kb": 760624,
+    "cached_kb": 603024,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 16,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1244,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 94380,
+    "pss_kb": 75038,
+    "free_ram_kb": 787558,
+    "mem_free_kb": 46228,
+    "mem_available_kb": 754696,
+    "cached_kb": 603352,
+    "zram_kb": 77444,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 17,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1227,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 93871,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 47512,
+    "mem_available_kb": 756180,
+    "cached_kb": 603172,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 18,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1236,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 92776,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 41868,
+    "mem_available_kb": 751152,
+    "cached_kb": 603224,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 19,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1247,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 92919,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 47736,
+    "mem_available_kb": 757032,
+    "cached_kb": 603728,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "stock",
+    "round": 20,
+    "pkg": "com.google.android.tvlauncher",
+    "state": "UNKNOWN (0)",
+    "total_ms": 0,
+    "wait_ms": 1200,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 94414,
+    "pss_kb": 72995,
+    "free_ram_kb": 786748,
+    "mem_free_kb": 50012,
+    "mem_available_kb": 760528,
+    "cached_kb": 604716,
+    "zram_kb": 77444,
+    "raw_am_start": null
+   }
+  ],
+  "cold-projectivy": [
+   {
+    "arm": "projectivy",
+    "round": 1,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 22,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 55962,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 53884,
+    "mem_available_kb": 799380,
+    "cached_kb": 638228,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 2,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 20,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 56127,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 53804,
+    "mem_available_kb": 799548,
+    "cached_kb": 638408,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 3,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 20,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 56135,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 52248,
+    "mem_available_kb": 798220,
+    "cached_kb": 638584,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 4,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 19,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 56267,
+    "pss_kb": 55923,
+    "free_ram_kb": 729475,
+    "mem_free_kb": 56576,
+    "mem_available_kb": 802624,
+    "cached_kb": 638580,
+    "zram_kb": 77368,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 5,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 19,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 57416,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 52088,
+    "mem_available_kb": 798140,
+    "cached_kb": 638564,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 6,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 19,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 56132,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 52628,
+    "mem_available_kb": 798688,
+    "cached_kb": 638560,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 7,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 23,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 56094,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 51084,
+    "mem_available_kb": 797156,
+    "cached_kb": 638564,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 8,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 17,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 56050,
+    "pss_kb": 55798,
+    "free_ram_kb": 727816,
+    "mem_free_kb": 50628,
+    "mem_available_kb": 796704,
+    "cached_kb": 638564,
+    "zram_kb": 77368,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 9,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 18,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 58642,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 51484,
+    "mem_available_kb": 798100,
+    "cached_kb": 639100,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 10,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 20,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 56131,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 52892,
+    "mem_available_kb": 799524,
+    "cached_kb": 639108,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 11,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 18,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 56143,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 51476,
+    "mem_available_kb": 798124,
+    "cached_kb": 639104,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 12,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 19,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 56182,
+    "pss_kb": 55870,
+    "free_ram_kb": 728917,
+    "mem_free_kb": 51112,
+    "mem_available_kb": 797768,
+    "cached_kb": 639104,
+    "zram_kb": 77368,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 13,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 18,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 57405,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 51992,
+    "mem_available_kb": 798660,
+    "cached_kb": 639112,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 14,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 19,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 56133,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 51848,
+    "mem_available_kb": 798532,
+    "cached_kb": 639112,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 15,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 18,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 56125,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 50112,
+    "mem_available_kb": 796808,
+    "cached_kb": 639116,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 16,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 21,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 56057,
+    "pss_kb": 55805,
+    "free_ram_kb": 726052,
+    "mem_free_kb": 49460,
+    "mem_available_kb": 796164,
+    "cached_kb": 639112,
+    "zram_kb": 77348,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 17,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 21,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 58317,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 49104,
+    "mem_available_kb": 796340,
+    "cached_kb": 639640,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 18,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 18,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 55941,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 50932,
+    "mem_available_kb": 798168,
+    "cached_kb": 639640,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 19,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 18,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 55885,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 49116,
+    "mem_available_kb": 796356,
+    "cached_kb": 639640,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 20,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 19,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 55861,
+    "pss_kb": 55605,
+    "free_ram_kb": 726576,
+    "mem_free_kb": 52232,
+    "mem_available_kb": 799488,
+    "cached_kb": 639636,
+    "zram_kb": 77348,
+    "raw_am_start": null
+   }
+  ],
+  "cold-projectivy2": [
+   {
+    "arm": "projectivy",
+    "round": 1,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 19,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 55575,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 81376,
+    "mem_available_kb": 669500,
+    "cached_kb": 550452,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 2,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 18,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 53885,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 82668,
+    "mem_available_kb": 670872,
+    "cached_kb": 550476,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 3,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 19,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 53833,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 81348,
+    "mem_available_kb": 669508,
+    "cached_kb": 550472,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 4,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 20,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 55099,
+    "pss_kb": 53611,
+    "free_ram_kb": 603745,
+    "mem_free_kb": 79636,
+    "mem_available_kb": 667804,
+    "cached_kb": 550476,
+    "zram_kb": 97476,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 5,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 19,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 53887,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 77700,
+    "mem_available_kb": 666092,
+    "cached_kb": 550424,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 6,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 19,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 53847,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 88724,
+    "mem_available_kb": 677140,
+    "cached_kb": 550440,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 7,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 20,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 53841,
+    "pss_kb": null,
+    "free_ram_kb": null,
+    "mem_free_kb": 88224,
+    "mem_available_kb": 676656,
+    "cached_kb": 550440,
+    "zram_kb": null,
+    "raw_am_start": null
+   },
+   {
+    "arm": "projectivy",
+    "round": 8,
+    "pkg": "com.spocky.projengmenu",
+    "state": "HOT",
+    "total_ms": 0,
+    "wait_ms": 20,
+    "usable_cold": false,
+    "pkg_total_pss_kb": 55029,
+    "pss_kb": 53529,
+    "free_ram_kb": 606217,
+    "mem_free_kb": 84816,
+    "mem_available_kb": 673196,
+    "cached_kb": 550372,
+    "zram_kb": 97476,
+    "raw_am_start": null
+   }
+  ]
+ },
+ "settled_pss": {
+  "batch1": [
+   {
+    "arm": "A",
+    "pkg": "dev.xgimitv.home.spike.a",
+    "pss_kb": 54004,
+    "total_pss_pkg_kb": 54006,
+    "free_ram_kb": 716390,
+    "mem_available_kb": 778028,
+    "zram_kb": 86724,
+    "pkg_meminfo_excerpt": "Applications Memory Usage (in Kilobytes):\nUptime: 10419066 Realtime: 10419066\n\n** MEMINFO in pid 11613 [dev.xgimitv.home.spike.a] **\n                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap\n                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free\n                ------   ------   ------   ------   ------   ------   ------   ------\n  Native Heap    19243    19216        8       16    19968    22992    20940     2051\n  Dalvik Heap     2670     2628        8      104     3420     5602     2801     2801\n Dalvik Other      720      364        4        5     1568                           \n        Stack      340      340        0        0      340                           \n       Ashmem        2        0        0        0       12                           \n    Other dev       68        0       68        0      328                           \n     .so mmap    18127      220    15316       28    40340                           \n    .jar mmap     2231        0      256        0    19264                           \n    .apk mmap     3342        0     1696        0    20028                           \n    .ttf mmap       61        0        4        0      204                           \n    .dex mmap     3432        8     3424        0     3444                           \n    .oat mmap     1010        0       36        0    11588                           \n    .art mmap     1941     1548       24      131    11220                   "
+   },
+   {
+    "arm": "B",
+    "pkg": "dev.xgimitv.home.spike.b",
+    "pss_kb": 55309,
+    "total_pss_pkg_kb": 55311,
+    "free_ram_kb": 724222,
+    "mem_available_kb": 787160,
+    "zram_kb": 86724,
+    "pkg_meminfo_excerpt": "Applications Memory Usage (in Kilobytes):\nUptime: 10521479 Realtime: 10521479\n\n** MEMINFO in pid 12622 [dev.xgimitv.home.spike.b] **\n                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap\n                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free\n                ------   ------   ------   ------   ------   ------   ------   ------\n  Native Heap    19351    19324        8       16    20076    23076    21044     2031\n  Dalvik Heap     3990     3952        4      104     4740     5584     2792     2792\n Dalvik Other      400      200        4        5     1092                           \n        Stack      340      340        0        0      340                           \n       Ashmem        2        0        0        0       12                           \n    Other dev       68        0       68        0      328                           \n     .so mmap    18127      220    15316       28    40336                           \n    .jar mmap     2077        0      252        0    18804                           \n    .apk mmap     3462        0     1812        0    20152                           \n    .ttf mmap       61        0        4        0      204                           \n    .dex mmap     3488        8     3480        0     3500                           \n    .oat mmap      989        0       36        0    11488                           \n    .art mmap     2141     1748       24      131    11424                   "
+   },
+   {
+    "arm": "C",
+    "pkg": "dev.xgimitv.home.spike.c",
+    "pss_kb": 40489,
+    "total_pss_pkg_kb": 40491,
+    "free_ram_kb": 736366,
+    "mem_available_kb": 791524,
+    "zram_kb": 86724,
+    "pkg_meminfo_excerpt": "Applications Memory Usage (in Kilobytes):\nUptime: 10621919 Realtime: 10621919\n\n** MEMINFO in pid 13640 [dev.xgimitv.home.spike.c] **\n                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap\n                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free\n                ------   ------   ------   ------   ------   ------   ------   ------\n  Native Heap    14711    14684        8       17    15452    18272    16880     1391\n  Dalvik Heap     1779     1740        4      104     2536     4102     2051     2051\n Dalvik Other      348      284        0        5      912                           \n        Stack      344      344        0        0      344                           \n       Ashmem        2        0        0        0       12                           \n    Other dev       68        0       68        0      324                           \n     .so mmap    15948      208    13400       28    36716                           \n    .jar mmap     2029        0      324        0    17768                           \n    .apk mmap     2128        0      488        0    18844                           \n    .ttf mmap       88        0        4        0      268                           \n    .dex mmap      224        8      216        0      232                           \n    .oat mmap     1009        0       36        0    11508                           \n    .art mmap     1029      624       20      131    10392                   "
+   }
+  ],
+  "batch2": [
+   {
+    "arm": "A",
+    "pkg": "dev.xgimitv.home.spike.a",
+    "pss_kb": 43321,
+    "total_pss_pkg_kb": 43323,
+    "free_ram_kb": 614158,
+    "mem_available_kb": 673988,
+    "zram_kb": 89168,
+    "pkg_meminfo_excerpt": "Applications Memory Usage (in Kilobytes):\nUptime: 12440327 Realtime: 12440327\n\n** MEMINFO in pid 31108 [dev.xgimitv.home.spike.a] **\n                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap\n                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free\n                ------   ------   ------   ------   ------   ------   ------   ------\n  Native Heap    19107    19088        0       16    19820    22896    20832     2063\n  Dalvik Heap     2642     2604        8      101     3392     5512     2756     2756\n Dalvik Other      715      364        4        5     1560                           \n        Stack      336      336        0        0      336                           \n       Ashmem        2        0        0        0       12                           \n    Other dev       68        0       68        0      328                           \n     .so mmap     9186      220      404       28    40364                           \n    .jar mmap     1673        0       96        0    19784                           \n    .apk mmap     2700        0     1456        0    20028                           \n    .ttf mmap       45        0        0        0      212                           \n    .dex mmap     3426        8     3416        0     3444                           \n    .oat mmap      733        0       32        0    11484                           \n    .art mmap     1902     1548       12      128    11208                   "
+   },
+   {
+    "arm": "B",
+    "pkg": "dev.xgimitv.home.spike.b",
+    "pss_kb": 42576,
+    "total_pss_pkg_kb": 42578,
+    "free_ram_kb": 612366,
+    "mem_available_kb": 679332,
+    "zram_kb": 89492,
+    "pkg_meminfo_excerpt": "Applications Memory Usage (in Kilobytes):\nUptime: 12542929 Realtime: 12542929\n\n** MEMINFO in pid 32122 [dev.xgimitv.home.spike.b] **\n                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap\n                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free\n                ------   ------   ------   ------   ------   ------   ------   ------\n  Native Heap    19351    19332        0       16    20064    23104    21099     2004\n  Dalvik Heap     1590     1556        4      102     2340     5564     2782     2782\n Dalvik Other      523      316        4        5     1224                           \n        Stack      336      336        0        0      336                           \n       Ashmem        2        0        0        0       12                           \n    Other dev       68        0       68        0      328                           \n     .so mmap     9186      220      404       28    40364                           \n    .jar mmap     1536        0       56        0    19196                           \n    .apk mmap     2820        0     1572        0    20152                           \n    .ttf mmap       45        0        0        0      212                           \n    .dex mmap     3482        8     3472        0     3500                           \n    .oat mmap      746        0       32        0    11588                           \n    .art mmap     2101     1748       12      128    11408                   "
+   },
+   {
+    "arm": "C",
+    "pkg": "dev.xgimitv.home.spike.c",
+    "pss_kb": 43289,
+    "total_pss_pkg_kb": 43291,
+    "free_ram_kb": 630028,
+    "mem_available_kb": 684904,
+    "zram_kb": 89492,
+    "pkg_meminfo_excerpt": "Applications Memory Usage (in Kilobytes):\nUptime: 12643917 Realtime: 12643917\n\n** MEMINFO in pid 1157 [dev.xgimitv.home.spike.c] **\n                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap\n                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free\n                ------   ------   ------   ------   ------   ------   ------   ------\n  Native Heap    15247    15228        0       17    15976    18856    17394     1461\n  Dalvik Heap     1867     1832        4      102     2624     4120     2060     2060\n Dalvik Other      347      284        0        5      912                           \n        Stack      356      356        0        0      356                           \n       Ashmem        2        0        0        0       12                           \n    Other dev       68        0       68        0      324                           \n     .so mmap     8347      208      404       29    36700                           \n    .jar mmap     1530        0      136        0    18144                           \n    .apk mmap     1485        0      248        0    18844                           \n    .ttf mmap       64        0        0        0      276                           \n    .dex mmap      224        8      216        0      232                           \n    .oat mmap      751        0       32        0    11568                           \n    .art mmap      995      628       16      127    10380                    "
+   }
+  ]
+ },
+ "idle_projectivy_end": [
+  {
+   "free_ram_kb": 605961,
+   "zram_kb": 97476,
+   "projectivy_pss_kb": 55269,
+   "tvlauncher_pss_kb": 102993,
+   "mem_available_kb": 672636
+  },
+  {
+   "free_ram_kb": 595981,
+   "zram_kb": 97472,
+   "projectivy_pss_kb": 55125,
+   "tvlauncher_pss_kb": 103001,
+   "mem_available_kb": 662064
+  },
+  {
+   "free_ram_kb": 628870,
+   "zram_kb": 97472,
+   "projectivy_pss_kb": 57809,
+   "tvlauncher_pss_kb": 103009,
+   "mem_available_kb": 671996
+  }
+ ],
+ "jank_runs": {
+  "jank-J1": [
+   {
+    "frames": 1587,
+    "max_ms": 47.41,
+    "p50_ms": 9.86,
+    "p90_ms": 13.69,
+    "p99_ms": 22.78,
+    "over16": 78,
+    "over32": 3,
+    "over48": 0,
+    "longest_run_over32": 2,
+    "mode": "paced",
+    "platform_total_frames": 1587,
+    "platform_janky_frames": 65,
+    "truncated_groups": 0,
+    "arm": "A",
+    "repeat": 1,
+    "frames_over_32ms": [
+     [
+      67,
+      34.9
+     ],
+     [
+      1558,
+      47.4
+     ],
+     [
+      1559,
+      35.8
+     ]
+    ]
+   },
+   {
+    "frames": 1587,
+    "max_ms": 48.07,
+    "p50_ms": 9.79,
+    "p90_ms": 13.63,
+    "p99_ms": 25.26,
+    "over16": 81,
+    "over32": 4,
+    "over48": 1,
+    "longest_run_over32": 2,
+    "mode": "paced",
+    "platform_total_frames": 1587,
+    "platform_janky_frames": 71,
+    "truncated_groups": 0,
+    "arm": "A",
+    "repeat": 2,
+    "frames_over_32ms": [
+     [
+      0,
+      34.1
+     ],
+     [
+      67,
+      33.3
+     ],
+     [
+      1558,
+      48.1
+     ],
+     [
+      1559,
+      36.7
+     ]
+    ]
+   },
+   {
+    "frames": 1586,
+    "max_ms": 48.63,
+    "p50_ms": 9.7,
+    "p90_ms": 13.64,
+    "p99_ms": 22.93,
+    "over16": 80,
+    "over32": 4,
+    "over48": 1,
+    "longest_run_over32": 2,
+    "mode": "paced",
+    "platform_total_frames": 1586,
+    "platform_janky_frames": 65,
+    "truncated_groups": 0,
+    "arm": "A",
+    "repeat": 3,
+    "frames_over_32ms": [
+     [
+      33,
+      41.1
+     ],
+     [
+      34,
+      33.8
+     ],
+     [
+      1557,
+      48.6
+     ],
+     [
+      1558,
+      36.6
+     ]
+    ]
+   },
+   {
+    "frames": 99,
+    "max_ms": 68.94,
+    "p50_ms": 32.37,
+    "p90_ms": 51.06,
+    "p99_ms": 68.94,
+    "over16": 69,
+    "over32": 51,
+    "over48": 17,
+    "longest_run_over32": 22,
+    "mode": "burst",
+    "platform_total_frames": 99,
+    "platform_janky_frames": 67,
+    "truncated_groups": 0,
+    "arm": "A",
+    "repeat": 1,
+    "frames_over_32ms": [
+     [
+      1,
+      38.2
+     ],
+     [
+      2,
+      43.0
+     ],
+     [
+      3,
+      33.3
+     ],
+     [
+      4,
+      51.6
+     ],
+     [
+      5,
+      68.9
+     ],
+     [
+      6,
+      51.1
+     ],
+     [
+      7,
+      55.8
+     ],
+     [
+      8,
+      47.5
+     ],
+     [
+      9,
+      38.5
+     ],
+     [
+      10,
+      54.2
+     ],
+     [
+      11,
+      48.8
+     ],
+     [
+      12,
+      58.8
+     ],
+     [
+      13,
+      34.9
+     ],
+     [
+      14,
+      34.8
+     ],
+     [
+      15,
+      49.9
+     ],
+     [
+      16,
+      49.5
+     ],
+     [
+      17,
+      50.3
+     ],
+     [
+      18,
+      51.1
+     ],
+     [
+      19,
+      51.0
+     ],
+     [
+      20,
+      39.7
+     ],
+     [
+      21,
+      45.3
+     ],
+     [
+      22,
+      39.7
+     ],
+     [
+      24,
+      50.3
+     ],
+     [
+      25,
+      40.4
+     ],
+     [
+      26,
+      41.7
+     ],
+     [
+      27,
+      45.8
+     ],
+     [
+      28,
+      33.2
+     ],
+     [
+      30,
+      51.6
+     ],
+     [
+      32,
+      47.5
+     ],
+     [
+      33,
+      37.3
+     ],
+     [
+      34,
+      35.6
+     ],
+     [
+      35,
+      32.3
+     ],
+     [
+      36,
+      39.9
+     ],
+     [
+      37,
+      32.4
+     ],
+     [
+      38,
+      42.9
+     ],
+     [
+      40,
+      32.9
+     ],
+     [
+      41,
+      51.7
+     ],
+     [
+      42,
+      45.1
+     ],
+     [
+      43,
+      33.4
+     ],
+     [
+      44,
+      37.4
+     ],
+     [
+      47,
+      43.4
+     ],
+     [
+      49,
+      38.6
+     ],
+     [
+      50,
+      45.4
+     ],
+     [
+      51,
+      33.5
+     ],
+     [
+      52,
+      40.1
+     ],
+     [
+      53,
+      40.0
+     ],
+     [
+      54,
+      33.3
+     ],
+     [
+      55,
+      34.0
+     ],
+     [
+      72,
+      58.0
+     ],
+     [
+      73,
+      46.0
+     ],
+     [
+      74,
+      49.3
+     ]
+    ]
+   },
+   {
+    "frames": 96,
+    "max_ms": 71.99,
+    "p50_ms": 35.69,
+    "p90_ms": 54.5,
+    "p99_ms": 71.99,
+    "over16": 89,
+    "over32": 53,
+    "over48": 21,
+    "longest_run_over32": 18,
+    "mode": "burst",
+    "platform_total_frames": 96,
+    "platform_janky_frames": 88,
+    "truncated_groups": 0,
+    "arm": "A",
+    "repeat": 2,
+    "frames_over_32ms": [
+     [
+      1,
+      33.4
+     ],
+     [
+      2,
+      51.5
+     ],
+     [
+      3,
+      52.8
+     ],
+     [
+      4,
+      68.4
+     ],
+     [
+      5,
+      48.7
+     ],
+     [
+      6,
+      59.3
+     ],
+     [
+      7,
+      54.5
+     ],
+     [
+      8,
+      72.0
+     ],
+     [
+      9,
+      58.1
+     ],
+     [
+      10,
+      67.2
+     ],
+     [
+      11,
+      52.2
+     ],
+     [
+      12,
+      50.9
+     ],
+     [
+      13,
+      54.3
+     ],
+     [
+      14,
+      54.4
+     ],
+     [
+      15,
+      61.8
+     ],
+     [
+      16,
+      37.5
+     ],
+     [
+      18,
+      36.5
+     ],
+     [
+      19,
+      42.8
+     ],
+     [
+      20,
+      40.0
+     ],
+     [
+      21,
+      59.6
+     ],
+     [
+      22,
+      60.7
+     ],
+     [
+      23,
+      42.1
+     ],
+     [
+      25,
+      36.9
+     ],
+     [
+      26,
+      44.7
+     ],
+     [
+      27,
+      51.0
+     ],
+     [
+      28,
+      41.7
+     ],
+     [
+      29,
+      49.9
+     ],
+     [
+      30,
+      44.8
+     ],
+     [
+      31,
+      51.9
+     ],
+     [
+      32,
+      39.0
+     ],
+     [
+      33,
+      40.3
+     ],
+     [
+      34,
+      44.7
+     ],
+     [
+      35,
+      43.8
+     ],
+     [
+      36,
+      36.6
+     ],
+     [
+      37,
+      38.8
+     ],
+     [
+      38,
+      44.3
+     ],
+     [
+      39,
+      40.2
+     ],
+     [
+      40,
+      48.2
+     ],
+     [
+      41,
+      46.0
+     ],
+     [
+      42,
+      44.9
+     ],
+     [
+      44,
+      46.1
+     ],
+     [
+      45,
+      43.8
+     ],
+     [
+      46,
+      33.4
+     ],
+     [
+      47,
+      37.9
+     ],
+     [
+      48,
+      35.0
+     ],
+     [
+      49,
+      39.0
+     ],
+     [
+      51,
+      40.7
+     ],
+     [
+      52,
+      39.3
+     ],
+     [
+      68,
+      58.5
+     ],
+     [
+      69,
+      46.9
+     ],
+     [
+      70,
+      46.5
+     ],
+     [
+      73,
+      33.0
+     ],
+     [
+      74,
+      35.7
+     ]
+    ]
+   },
+   {
+    "frames": 104,
+    "max_ms": 69.21,
+    "p50_ms": 29.57,
+    "p90_ms": 53.44,
+    "p99_ms": 68.97,
+    "over16": 94,
+    "over32": 43,
+    "over48": 14,
+    "longest_run_over32": 14,
+    "mode": "burst",
+    "platform_total_frames": 104,
+    "platform_janky_frames": 93,
+    "truncated_groups": 0,
+    "arm": "A",
+    "repeat": 3,
+    "frames_over_32ms": [
+     [
+      1,
+      34.4
+     ],
+     [
+      4,
+      53.4
+     ],
+     [
+      5,
+      69.2
+     ],
+     [
+      6,
+      69.0
+     ],
+     [
+      7,
+      68.3
+     ],
+     [
+      8,
+      46.4
+     ],
+     [
+      9,
+      42.4
+     ],
+     [
+      10,
+      35.8
+     ],
+     [
+      11,
+      52.1
+     ],
+     [
+      12,
+      56.0
+     ],
+     [
+      13,
+      65.0
+     ],
+     [
+      14,
+      48.9
+     ],
+     [
+      15,
+      40.8
+     ],
+     [
+      16,
+      48.1
+     ],
+     [
+      17,
+      43.2
+     ],
+     [
+      19,
+      39.9
+     ],
+     [
+      20,
+      55.4
+     ],
+     [
+      21,
+      56.1
+     ],
+     [
+      22,
+      58.8
+     ],
+     [
+      23,
+      46.6
+     ],
+     [
+      24,
+      41.0
+     ],
+     [
+      25,
+      45.4
+     ],
+     [
+      26,
+      35.8
+     ],
+     [
+      30,
+      38.9
+     ],
+     [
+      31,
+      36.2
+     ],
+     [
+      32,
+      55.3
+     ],
+     [
+      33,
+      47.6
+     ],
+     [
+      34,
+      41.1
+     ],
+     [
+      35,
+      46.3
+     ],
+     [
+      36,
+      39.0
+     ],
+     [
+      38,
+      43.2
+     ],
+     [
+      39,
+      35.9
+     ],
+     [
+      40,
+      43.3
+     ],
+     [
+      41,
+      47.1
+     ],
+     [
+      42,
+      33.6
+     ],
+     [
+      43,
+      39.3
+     ],
+     [
+      44,
+      43.5
+     ],
+     [
+      45,
+      46.2
+     ],
+     [
+      48,
+      41.1
+     ],
+     [
+      55,
+      37.2
+     ],
+     [
+      76,
+      58.0
+     ],
+     [
+      77,
+      46.2
+     ],
+     [
+      78,
+      46.4
+     ]
+    ]
+   },
+   {
+    "frames": 1587,
+    "max_ms": 49.58,
+    "p50_ms": 9.77,
+    "p90_ms": 13.64,
+    "p99_ms": 22.71,
+    "over16": 75,
+    "over32": 4,
+    "over48": 1,
+    "longest_run_over32": 3,
+    "mode": "paced",
+    "platform_total_frames": 1587,
+    "platform_janky_frames": 61,
+    "truncated_groups": 0,
+    "arm": "B",
+    "repeat": 1,
+    "frames_over_32ms": [
+     [
+      67,
+      35.3
+     ],
+     [
+      1558,
+      49.6
+     ],
+     [
+      1559,
+      38.1
+     ],
+     [
+      1560,
+      38.3
+     ]
+    ]
+   },
+   {
+    "frames": 1587,
+    "max_ms": 47.68,
+    "p50_ms": 9.41,
+    "p90_ms": 13.29,
+    "p99_ms": 21.81,
+    "over16": 61,
+    "over32": 4,
+    "over48": 0,
+    "longest_run_over32": 3,
+    "mode": "paced",
+    "platform_total_frames": 1587,
+    "platform_janky_frames": 48,
+    "truncated_groups": 0,
+    "arm": "B",
+    "repeat": 2,
+    "frames_over_32ms": [
+     [
+      67,
+      34.5
+     ],
+     [
+      1558,
+      47.7
+     ],
+     [
+      1559,
+      38.5
+     ],
+     [
+      1560,
+      37.9
+     ]
+    ]
+   },
+   {
+    "frames": 1587,
+    "max_ms": 47.9,
+    "p50_ms": 9.66,
+    "p90_ms": 13.3,
+    "p99_ms": 21.68,
+    "over16": 64,
+    "over32": 3,
+    "over48": 0,
+    "longest_run_over32": 3,
+    "mode": "paced",
+    "platform_total_frames": 1587,
+    "platform_janky_frames": 46,
+    "truncated_groups": 0,
+    "arm": "B",
+    "repeat": 3,
+    "frames_over_32ms": [
+     [
+      1558,
+      47.9
+     ],
+     [
+      1559,
+      37.9
+     ],
+     [
+      1560,
+      38.3
+     ]
+    ]
+   },
+   {
+    "frames": 101,
+    "max_ms": 74.12,
+    "p50_ms": 27.43,
+    "p90_ms": 50.15,
+    "p99_ms": 70.78,
+    "over16": 68,
+    "over32": 37,
+    "over48": 11,
+    "longest_run_over32": 11,
+    "mode": "burst",
+    "platform_total_frames": 101,
+    "platform_janky_frames": 68,
+    "truncated_groups": 0,
+    "arm": "B",
+    "repeat": 1,
+    "frames_over_32ms": [
+     [
+      3,
+      35.4
+     ],
+     [
+      4,
+      50.6
+     ],
+     [
+      6,
+      38.4
+     ],
+     [
+      7,
+      59.0
+     ],
+     [
+      8,
+      59.3
+     ],
+     [
+      9,
+      37.4
+     ],
+     [
+      11,
+      37.3
+     ],
+     [
+      12,
+      42.6
+     ],
+     [
+      13,
+      45.3
+     ],
+     [
+      15,
+      51.8
+     ],
+     [
+      16,
+      46.4
+     ],
+     [
+      17,
+      40.5
+     ],
+     [
+      18,
+      44.4
+     ],
+     [
+      19,
+      43.1
+     ],
+     [
+      21,
+      38.5
+     ],
+     [
+      22,
+      45.0
+     ],
+     [
+      23,
+      56.7
+     ],
+     [
+      24,
+      44.5
+     ],
+     [
+      25,
+      39.3
+     ],
+     [
+      26,
+      56.5
+     ],
+     [
+      27,
+      74.1
+     ],
+     [
+      28,
+      58.8
+     ],
+     [
+      29,
+      37.9
+     ],
+     [
+      30,
+      42.4
+     ],
+     [
+      31,
+      41.4
+     ],
+     [
+      34,
+      38.5
+     ],
+     [
+      40,
+      34.1
+     ],
+     [
+      41,
+      40.8
+     ],
+     [
+      43,
+      41.1
+     ],
+     [
+      45,
+      40.3
+     ],
+     [
+      49,
+      38.4
+     ],
+     [
+      52,
+      36.4
+     ],
+     [
+      54,
+      39.5
+     ],
+     [
+      56,
+      38.5
+     ],
+     [
+      74,
+      70.8
+     ],
+     [
+      75,
+      62.0
+     ],
+     [
+      76,
+      50.1
+     ]
+    ]
+   },
+   {
+    "frames": 101,
+    "max_ms": 68.21,
+    "p50_ms": 29.28,
+    "p90_ms": 43.71,
+    "p99_ms": 62.48,
+    "over16": 87,
+    "over32": 40,
+    "over48": 5,
+    "longest_run_over32": 10,
+    "mode": "burst",
+    "platform_total_frames": 101,
+    "platform_janky_frames": 85,
+    "truncated_groups": 0,
+    "arm": "B",
+    "repeat": 2,
+    "frames_over_32ms": [
+     [
+      2,
+      46.7
+     ],
+     [
+      3,
+      32.1
+     ],
+     [
+      4,
+      43.0
+     ],
+     [
+      5,
+      35.2
+     ],
+     [
+      6,
+      43.4
+     ],
+     [
+      7,
+      44.7
+     ],
+     [
+      8,
+      38.9
+     ],
+     [
+      9,
+      37.7
+     ],
+     [
+      10,
+      39.4
+     ],
+     [
+      11,
+      39.8
+     ],
+     [
+      13,
+      43.5
+     ],
+     [
+      14,
+      53.6
+     ],
+     [
+      15,
+      68.2
+     ],
+     [
+      16,
+      47.3
+     ],
+     [
+      17,
+      43.0
+     ],
+     [
+      18,
+      51.0
+     ],
+     [
+      19,
+      40.9
+     ],
+     [
+      21,
+      40.4
+     ],
+     [
+      22,
+      62.5
+     ],
+     [
+      23,
+      42.9
+     ],
+     [
+      24,
+      34.3
+     ],
+     [
+      25,
+      39.7
+     ],
+     [
+      26,
+      43.7
+     ],
+     [
+      27,
+      32.8
+     ],
+     [
+      30,
+      34.4
+     ],
+     [
+      34,
+      36.8
+     ],
+     [
+      35,
+      38.4
+     ],
+     [
+      37,
+      36.6
+     ],
+     [
+      40,
+      42.6
+     ],
+     [
+      41,
+      40.0
+     ],
+     [
+      43,
+      33.4
+     ],
+     [
+      44,
+      41.1
+     ],
+     [
+      46,
+      41.3
+     ],
+     [
+      47,
+      38.5
+     ],
+     [
+      48,
+      42.4
+     ],
+     [
+      51,
+      40.9
+     ],
+     [
+      54,
+      34.8
+     ],
+     [
+      73,
+      56.0
+     ],
+     [
+      74,
+      44.2
+     ],
+     [
+      75,
+      45.2
+     ]
+    ]
+   },
+   {
+    "frames": 97,
+    "max_ms": 69.71,
+    "p50_ms": 29.19,
+    "p90_ms": 51.07,
+    "p99_ms": 69.71,
+    "over16": 87,
+    "over32": 38,
+    "over48": 11,
+    "longest_run_over32": 11,
+    "mode": "burst",
+    "platform_total_frames": 97,
+    "platform_janky_frames": 85,
+    "truncated_groups": 0,
+    "arm": "B",
+    "repeat": 3,
+    "frames_over_32ms": [
+     [
+      1,
+      35.3
+     ],
+     [
+      2,
+      67.2
+     ],
+     [
+      3,
+      52.2
+     ],
+     [
+      4,
+      46.7
+     ],
+     [
+      5,
+      35.7
+     ],
+     [
+      6,
+      58.3
+     ],
+     [
+      8,
+      47.5
+     ],
+     [
+      9,
+      43.5
+     ],
+     [
+      10,
+      45.8
+     ],
+     [
+      11,
+      36.9
+     ],
+     [
+      12,
+      43.1
+     ],
+     [
+      13,
+      42.6
+     ],
+     [
+      14,
+      53.1
+     ],
+     [
+      15,
+      57.6
+     ],
+     [
+      16,
+      46.5
+     ],
+     [
+      17,
+      51.1
+     ],
+     [
+      18,
+      35.4
+     ],
+     [
+      20,
+      48.3
+     ],
+     [
+      21,
+      69.7
+     ],
+     [
+      22,
+      68.6
+     ],
+     [
+      23,
+      53.5
+     ],
+     [
+      24,
+      36.9
+     ],
+     [
+      27,
+      34.3
+     ],
+     [
+      30,
+      47.0
+     ],
+     [
+      31,
+      38.0
+     ],
+     [
+      33,
+      42.2
+     ],
+     [
+      34,
+      44.2
+     ],
+     [
+      36,
+      38.2
+     ],
+     [
+      38,
+      38.3
+     ],
+     [
+      41,
+      32.5
+     ],
+     [
+      44,
+      35.2
+     ],
+     [
+      48,
+      39.9
+     ],
+     [
+      49,
+      35.3
+     ],
+     [
+      52,
+      35.5
+     ],
+     [
+      63,
+      39.3
+     ],
+     [
+      69,
+      56.6
+     ],
+     [
+      70,
+      45.1
+     ],
+     [
+      71,
+      46.7
+     ]
+    ]
+   },
+   {
+    "frames": 578,
+    "max_ms": 31.38,
+    "p50_ms": 6.34,
+    "p90_ms": 8.57,
+    "p99_ms": 12.43,
+    "over16": 3,
+    "over32": 0,
+    "over48": 0,
+    "longest_run_over32": 0,
+    "mode": "paced",
+    "platform_total_frames": 578,
+    "platform_janky_frames": 2,
+    "truncated_groups": 0,
+    "arm": "C",
+    "repeat": 1,
+    "frames_over_32ms": []
+   },
+   {
+    "frames": 580,
+    "max_ms": 30.14,
+    "p50_ms": 6.32,
+    "p90_ms": 8.09,
+    "p99_ms": 12.28,
+    "over16": 3,
+    "over32": 0,
+    "over48": 0,
+    "longest_run_over32": 0,
+    "mode": "paced",
+    "platform_total_frames": 580,
+    "platform_janky_frames": 2,
+    "truncated_groups": 0,
+    "arm": "C",
+    "repeat": 2,
+    "frames_over_32ms": []
+   },
+   {
+    "frames": 577,
+    "max_ms": 28.75,
+    "p50_ms": 6.42,
+    "p90_ms": 8.46,
+    "p99_ms": 12.18,
+    "over16": 3,
+    "over32": 0,
+    "over48": 0,
+    "longest_run_over32": 0,
+    "mode": "paced",
+    "platform_total_frames": 577,
+    "platform_janky_frames": 2,
+    "truncated_groups": 0,
+    "arm": "C",
+    "repeat": 3,
+    "frames_over_32ms": []
+   },
+   {
+    "frames": 92,
+    "max_ms": 39.48,
+    "p50_ms": 29.1,
+    "p90_ms": 30.38,
+    "p99_ms": 39.48,
+    "over16": 89,
+    "over32": 2,
+    "over48": 0,
+    "longest_run_over32": 1,
+    "mode": "burst",
+    "platform_total_frames": 92,
+    "platform_janky_frames": 82,
+    "truncated_groups": 0,
+    "arm": "C",
+    "repeat": 1,
+    "frames_over_32ms": [
+     [
+      3,
+      32.4
+     ],
+     [
+      5,
+      39.5
+     ]
+    ]
+   },
+   {
+    "frames": 53,
+    "max_ms": 31.35,
+    "p50_ms": 13.16,
+    "p90_ms": 15.68,
+    "p99_ms": 31.35,
+    "over16": 4,
+    "over32": 0,
+    "over48": 0,
+    "longest_run_over32": 0,
+    "mode": "burst",
+    "platform_total_frames": 53,
+    "platform_janky_frames": 2,
+    "truncated_groups": 0,
+    "arm": "C",
+    "repeat": 2,
+    "frames_over_32ms": []
+   },
+   {
+    "frames": 52,
+    "max_ms": 26.86,
+    "p50_ms": 12.97,
+    "p90_ms": 15.25,
+    "p99_ms": 26.86,
+    "over16": 4,
+    "over32": 0,
+    "over48": 0,
+    "longest_run_over32": 0,
+    "mode": "burst",
+    "platform_total_frames": 52,
+    "platform_janky_frames": 3,
+    "truncated_groups": 0,
+    "arm": "C",
+    "repeat": 3,
+    "frames_over_32ms": []
+   }
+  ],
+  "jank-J2": [
+   {
+    "frames": 740,
+    "max_ms": 71.69,
+    "p50_ms": 6.4,
+    "p90_ms": 10.46,
+    "p99_ms": 28.63,
+    "over16": 13,
+    "over32": 3,
+    "over48": 3,
+    "longest_run_over32": 3,
+    "mode": "paced",
+    "platform_total_frames": 740,
+    "platform_janky_frames": 11,
+    "truncated_groups": 0,
+    "arm": "C",
+    "repeat": 1,
+    "frames_over_32ms": [
+     [
+      44,
+      71.7
+     ],
+     [
+      45,
+      61.1
+     ],
+     [
+      46,
+      62.0
+     ]
+    ]
+   },
+   {
+    "frames": 743,
+    "max_ms": 13.76,
+    "p50_ms": 6.44,
+    "p90_ms": 9.81,
+    "p99_ms": 12.68,
+    "over16": 0,
+    "over32": 0,
+    "over48": 0,
+    "longest_run_over32": 0,
+    "mode": "paced",
+    "platform_total_frames": 743,
+    "platform_janky_frames": 0,
+    "truncated_groups": 0,
+    "arm": "C",
+    "repeat": 2,
+    "frames_over_32ms": []
+   },
+   {
+    "frames": 738,
+    "max_ms": 14.78,
+    "p50_ms": 6.42,
+    "p90_ms": 10.21,
+    "p99_ms": 12.93,
+    "over16": 0,
+    "over32": 0,
+    "over48": 0,
+    "longest_run_over32": 0,
+    "mode": "paced",
+    "platform_total_frames": 738,
+    "platform_janky_frames": 0,
+    "truncated_groups": 0,
+    "arm": "C",
+    "repeat": 3,
+    "frames_over_32ms": []
+   },
+   {
+    "frames": 46,
+    "max_ms": 17.25,
+    "p50_ms": 9.35,
+    "p90_ms": 13.98,
+    "p99_ms": 17.25,
+    "over16": 2,
+    "over32": 0,
+    "over48": 0,
+    "longest_run_over32": 0,
+    "mode": "burst",
+    "platform_total_frames": 46,
+    "platform_janky_frames": 0,
+    "truncated_groups": 0,
+    "arm": "C",
+    "repeat": 1,
+    "frames_over_32ms": []
+   },
+   {
+    "frames": 46,
+    "max_ms": 15.66,
+    "p50_ms": 8.55,
+    "p90_ms": 14.03,
+    "p99_ms": 15.66,
+    "over16": 0,
+    "over32": 0,
+    "over48": 0,
+    "longest_run_over32": 0,
+    "mode": "burst",
+    "platform_total_frames": 46,
+    "platform_janky_frames": 0,
+    "truncated_groups": 0,
+    "arm": "C",
+    "repeat": 2,
+    "frames_over_32ms": []
+   },
+   {
+    "frames": 51,
+    "max_ms": 19.07,
+    "p50_ms": 9.24,
+    "p90_ms": 13.45,
+    "p99_ms": 19.07,
+    "over16": 1,
+    "over32": 0,
+    "over48": 0,
+    "longest_run_over32": 0,
+    "mode": "burst",
+    "platform_total_frames": 51,
+    "platform_janky_frames": 1,
+    "truncated_groups": 0,
+    "arm": "C",
+    "repeat": 3,
+    "frames_over_32ms": []
+   }
+  ],
+  "jank-J3": [
+   {
+    "frames": 1588,
+    "max_ms": 46.34,
+    "p50_ms": 9.62,
+    "p90_ms": 13.9,
+    "p99_ms": 29.13,
+    "over16": 94,
+    "over32": 4,
+    "over48": 0,
+    "longest_run_over32": 2,
+    "mode": "paced",
+    "platform_total_frames": 1588,
+    "platform_janky_frames": 83,
+    "truncated_groups": 0,
+    "arm": "A",
+    "repeat": 1,
+    "frames_over_32ms": [
+     [
+      33,
+      33.3
+     ],
+     [
+      67,
+      46.3
+     ],
+     [
+      68,
+      34.5
+     ],
+     [
+      70,
+      36.6
+     ]
+    ]
+   },
+   {
+    "frames": 1588,
+    "max_ms": 32.09,
+    "p50_ms": 9.81,
+    "p90_ms": 13.62,
+    "p99_ms": 24.31,
+    "over16": 86,
+    "over32": 1,
+    "over48": 0,
+    "longest_run_over32": 1,
+    "mode": "paced",
+    "platform_total_frames": 1588,
+    "platform_janky_frames": 69,
+    "truncated_groups": 0,
+    "arm": "A",
+    "repeat": 2,
+    "frames_over_32ms": [
+     [
+      67,
+      32.1
+     ]
+    ]
+   },
+   {
+    "frames": 1588,
+    "max_ms": 34.98,
+    "p50_ms": 9.62,
+    "p90_ms": 13.48,
+    "p99_ms": 22.64,
+    "over16": 68,
+    "over32": 1,
+    "over48": 0,
+    "longest_run_over32": 1,
+    "mode": "paced",
+    "platform_total_frames": 1588,
+    "platform_janky_frames": 60,
+    "truncated_groups": 0,
+    "arm": "A",
+    "repeat": 3,
+    "frames_over_32ms": [
+     [
+      33,
+      35.0
+     ]
+    ]
+   },
+   {
+    "frames": 100,
+    "max_ms": 72.59,
+    "p50_ms": 26.97,
+    "p90_ms": 51.48,
+    "p99_ms": 67.84,
+    "over16": 63,
+    "over32": 41,
+    "over48": 13,
+    "longest_run_over32": 10,
+    "mode": "burst",
+    "platform_total_frames": 100,
+    "platform_janky_frames": 63,
+    "truncated_groups": 0,
+    "arm": "A",
+    "repeat": 1,
+    "frames_over_32ms": [
+     [
+      2,
+      34.6
+     ],
+     [
+      4,
+      67.8
+     ],
+     [
+      5,
+      72.6
+     ],
+     [
+      6,
+      64.2
+     ],
+     [
+      7,
+      40.5
+     ],
+     [
+      8,
+      47.9
+     ],
+     [
+      9,
+      52.5
+     ],
+     [
+      10,
+      43.9
+     ],
+     [
+      11,
+      56.0
+     ],
+     [
+      12,
+      43.6
+     ],
+     [
+      13,
+      44.6
+     ],
+     [
+      15,
+      38.0
+     ],
+     [
+      16,
+      51.5
+     ],
+     [
+      17,
+      45.4
+     ],
+     [
+      18,
+      37.2
+     ],
+     [
+      19,
+      50.2
+     ],
+     [
+      20,
+      46.3
+     ],
+     [
+      21,
+      50.8
+     ],
+     [
+      22,
+      45.7
+     ],
+     [
+      23,
+      41.4
+     ],
+     [
+      25,
+      42.3
+     ],
+     [
+      26,
+      55.5
+     ],
+     [
+      27,
+      55.3
+     ],
+     [
+      30,
+      39.4
+     ],
+     [
+      32,
+      42.3
+     ],
+     [
+      33,
+      36.7
+     ],
+     [
+      34,
+      39.7
+     ],
+     [
+      35,
+      40.1
+     ],
+     [
+      36,
+      39.5
+     ],
+     [
+      38,
+      35.5
+     ],
+     [
+      39,
+      42.8
+     ],
+     [
+      41,
+      33.5
+     ],
+     [
+      42,
+      54.5
+     ],
+     [
+      43,
+      60.1
+     ],
+     [
+      44,
+      33.5
+     ],
+     [
+      45,
+      57.8
+     ],
+     [
+      46,
+      37.2
+     ],
+     [
+      50,
+      36.1
+     ],
+     [
+      53,
+      36.3
+     ],
+     [
+      54,
+      40.4
+     ],
+     [
+      55,
+      36.6
+     ]
+    ]
+   },
+   {
+    "frames": 102,
+    "max_ms": 69.34,
+    "p50_ms": 28.95,
+    "p90_ms": 47.68,
+    "p99_ms": 67.62,
+    "over16": 66,
+    "over32": 47,
+    "over48": 9,
+    "longest_run_over32": 13,
+    "mode": "burst",
+    "platform_total_frames": 102,
+    "platform_janky_frames": 64,
+    "truncated_groups": 0,
+    "arm": "A",
+    "repeat": 2,
+    "frames_over_32ms": [
+     [
+      2,
+      46.8
+     ],
+     [
+      3,
+      61.3
+     ],
+     [
+      4,
+      64.2
+     ],
+     [
+      5,
+      42.1
+     ],
+     [
+      6,
+      60.0
+     ],
+     [
+      7,
+      69.3
+     ],
+     [
+      8,
+      51.3
+     ],
+     [
+      9,
+      67.6
+     ],
+     [
+      10,
+      58.0
+     ],
+     [
+      11,
+      45.6
+     ],
+     [
+      12,
+      54.2
+     ],
+     [
+      13,
+      40.9
+     ],
+     [
+      15,
+      34.7
+     ],
+     [
+      16,
+      47.3
+     ],
+     [
+      17,
+      45.9
+     ],
+     [
+      18,
+      43.2
+     ],
+     [
+      19,
+      47.0
+     ],
+     [
+      20,
+      44.6
+     ],
+     [
+      21,
+      33.7
+     ],
+     [
+      22,
+      39.1
+     ],
+     [
+      23,
+      48.7
+     ],
+     [
+      24,
+      47.7
+     ],
+     [
+      25,
+      47.3
+     ],
+     [
+      26,
+      44.6
+     ],
+     [
+      27,
+      34.6
+     ],
+     [
+      30,
+      42.1
+     ],
+     [
+      32,
+      35.2
+     ],
+     [
+      33,
+      43.4
+     ],
+     [
+      34,
+      45.0
+     ],
+     [
+      35,
+      38.4
+     ],
+     [
+      36,
+      42.9
+     ],
+     [
+      37,
+      43.7
+     ],
+     [
+      38,
+      38.3
+     ],
+     [
+      39,
+      46.7
+     ],
+     [
+      40,
+      46.4
+     ],
+     [
+      41,
+      44.4
+     ],
+     [
+      42,
+      47.8
+     ],
+     [
+      44,
+      38.8
+     ],
+     [
+      45,
+      39.2
+     ],
+     [
+      47,
+      36.1
+     ],
+     [
+      48,
+      40.4
+     ],
+     [
+      49,
+      45.0
+     ],
+     [
+      50,
+      32.3
+     ],
+     [
+      51,
+      43.7
+     ],
+     [
+      52,
+      35.4
+     ],
+     [
+      53,
+      38.8
+     ],
+     [
+      54,
+      36.1
+     ]
+    ]
+   },
+   {
+    "frames": 98,
+    "max_ms": 74.22,
+    "p50_ms": 26.18,
+    "p90_ms": 52.51,
+    "p99_ms": 74.22,
+    "over16": 60,
+    "over32": 44,
+    "over48": 14,
+    "longest_run_over32": 26,
+    "mode": "burst",
+    "platform_total_frames": 98,
+    "platform_janky_frames": 59,
+    "truncated_groups": 0,
+    "arm": "A",
+    "repeat": 3,
+    "frames_over_32ms": [
+     [
+      2,
+      33.9
+     ],
+     [
+      3,
+      51.5
+     ],
+     [
+      4,
+      57.9
+     ],
+     [
+      5,
+      45.3
+     ],
+     [
+      6,
+      60.7
+     ],
+     [
+      7,
+      60.8
+     ],
+     [
+      8,
+      74.2
+     ],
+     [
+      9,
+      57.7
+     ],
+     [
+      10,
+      52.5
+     ],
+     [
+      11,
+      55.3
+     ],
+     [
+      12,
+      46.9
+     ],
+     [
+      13,
+      44.7
+     ],
+     [
+      14,
+      32.9
+     ],
+     [
+      15,
+      45.0
+     ],
+     [
+      16,
+      41.6
+     ],
+     [
+      17,
+      51.1
+     ],
+     [
+      18,
+      50.4
+     ],
+     [
+      19,
+      45.6
+     ],
+     [
+      20,
+      38.2
+     ],
+     [
+      21,
+      41.8
+     ],
+     [
+      22,
+      41.3
+     ],
+     [
+      23,
+      39.4
+     ],
+     [
+      24,
+      51.2
+     ],
+     [
+      25,
+      39.9
+     ],
+     [
+      26,
+      40.8
+     ],
+     [
+      27,
+      42.5
+     ],
+     [
+      30,
+      43.8
+     ],
+     [
+      31,
+      42.9
+     ],
+     [
+      33,
+      41.8
+     ],
+     [
+      34,
+      45.8
+     ],
+     [
+      35,
+      33.5
+     ],
+     [
+      36,
+      36.6
+     ],
+     [
+      39,
+      41.5
+     ],
+     [
+      40,
+      54.0
+     ],
+     [
+      41,
+      35.3
+     ],
+     [
+      42,
+      60.2
+     ],
+     [
+      44,
+      55.1
+     ],
+     [
+      45,
+      45.8
+     ],
+     [
+      46,
+      46.0
+     ],
+     [
+      47,
+      34.3
+     ],
+     [
+      49,
+      42.1
+     ],
+     [
+      50,
+      39.4
+     ],
+     [
+      51,
+      39.9
+     ],
+     [
+      53,
+      33.1
+     ]
+    ]
+   },
+   {
+    "frames": 1588,
+    "max_ms": 35.51,
+    "p50_ms": 9.41,
+    "p90_ms": 13.43,
+    "p99_ms": 22.22,
+    "over16": 71,
+    "over32": 1,
+    "over48": 0,
+    "longest_run_over32": 1,
+    "mode": "paced",
+    "platform_total_frames": 1588,
+    "platform_janky_frames": 61,
+    "truncated_groups": 0,
+    "arm": "B",
+    "repeat": 1,
+    "frames_over_32ms": [
+     [
+      67,
+      35.5
+     ]
+    ]
+   },
+   {
+    "frames": 1588,
+    "max_ms": 28.35,
+    "p50_ms": 9.62,
+    "p90_ms": 13.45,
+    "p99_ms": 21.95,
+    "over16": 71,
+    "over32": 0,
+    "over48": 0,
+    "longest_run_over32": 0,
+    "mode": "paced",
+    "platform_total_frames": 1588,
+    "platform_janky_frames": 58,
+    "truncated_groups": 0,
+    "arm": "B",
+    "repeat": 2,
+    "frames_over_32ms": []
+   },
+   {
+    "frames": 1588,
+    "max_ms": 34.71,
+    "p50_ms": 9.69,
+    "p90_ms": 13.22,
+    "p99_ms": 21.89,
+    "over16": 62,
+    "over32": 1,
+    "over48": 0,
+    "longest_run_over32": 1,
+    "mode": "paced",
+    "platform_total_frames": 1588,
+    "platform_janky_frames": 54,
+    "truncated_groups": 0,
+    "arm": "B",
+    "repeat": 3,
+    "frames_over_32ms": [
+     [
+      67,
+      34.7
+     ]
+    ]
+   },
+   {
+    "frames": 97,
+    "max_ms": 62.97,
+    "p50_ms": 25.87,
+    "p90_ms": 44.26,
+    "p99_ms": 62.97,
+    "over16": 64,
+    "over32": 35,
+    "over48": 8,
+    "longest_run_over32": 20,
+    "mode": "burst",
+    "platform_total_frames": 97,
+    "platform_janky_frames": 62,
+    "truncated_groups": 0,
+    "arm": "B",
+    "repeat": 1,
+    "frames_over_32ms": [
+     [
+      2,
+      41.4
+     ],
+     [
+      3,
+      60.9
+     ],
+     [
+      4,
+      34.1
+     ],
+     [
+      5,
+      54.0
+     ],
+     [
+      6,
+      62.6
+     ],
+     [
+      7,
+      48.1
+     ],
+     [
+      8,
+      46.4
+     ],
+     [
+      9,
+      53.5
+     ],
+     [
+      10,
+      41.4
+     ],
+     [
+      11,
+      42.4
+     ],
+     [
+      12,
+      34.2
+     ],
+     [
+      13,
+      63.0
+     ],
+     [
+      14,
+      36.4
+     ],
+     [
+      15,
+      39.7
+     ],
+     [
+      16,
+      60.8
+     ],
+     [
+      17,
+      44.3
+     ],
+     [
+      18,
+      41.5
+     ],
+     [
+      19,
+      52.2
+     ],
+     [
+      20,
+      44.2
+     ],
+     [
+      21,
+      39.2
+     ],
+     [
+      24,
+      36.7
+     ],
+     [
+      26,
+      35.2
+     ],
+     [
+      27,
+      42.6
+     ],
+     [
+      29,
+      39.2
+     ],
+     [
+      31,
+      32.7
+     ],
+     [
+      32,
+      33.0
+     ],
+     [
+      33,
+      39.5
+     ],
+     [
+      35,
+      34.2
+     ],
+     [
+      38,
+      34.6
+     ],
+     [
+      43,
+      39.6
+     ],
+     [
+      44,
+      38.4
+     ],
+     [
+      45,
+      34.8
+     ],
+     [
+      48,
+      35.3
+     ],
+     [
+      51,
+      38.0
+     ],
+     [
+      52,
+      38.1
+     ]
+    ]
+   },
+   {
+    "frames": 102,
+    "max_ms": 62.38,
+    "p50_ms": 20.77,
+    "p90_ms": 43.32,
+    "p99_ms": 60.85,
+    "over16": 64,
+    "over32": 32,
+    "over48": 8,
+    "longest_run_over32": 16,
+    "mode": "burst",
+    "platform_total_frames": 102,
+    "platform_janky_frames": 64,
+    "truncated_groups": 0,
+    "arm": "B",
+    "repeat": 2,
+    "frames_over_32ms": [
+     [
+      3,
+      37.6
+     ],
+     [
+      4,
+      51.5
+     ],
+     [
+      7,
+      46.0
+     ],
+     [
+      8,
+      62.4
+     ],
+     [
+      9,
+      41.0
+     ],
+     [
+      10,
+      43.3
+     ],
+     [
+      11,
+      60.9
+     ],
+     [
+      12,
+      60.5
+     ],
+     [
+      13,
+      37.0
+     ],
+     [
+      14,
+      34.7
+     ],
+     [
+      15,
+      35.0
+     ],
+     [
+      16,
+      50.3
+     ],
+     [
+      17,
+      42.5
+     ],
+     [
+      18,
+      51.1
+     ],
+     [
+      19,
+      44.5
+     ],
+     [
+      20,
+      36.3
+     ],
+     [
+      21,
+      42.3
+     ],
+     [
+      22,
+      41.1
+     ],
+     [
+      24,
+      39.2
+     ],
+     [
+      25,
+      50.5
+     ],
+     [
+      26,
+      53.7
+     ],
+     [
+      27,
+      36.9
+     ],
+     [
+      28,
+      43.0
+     ],
+     [
+      33,
+      33.3
+     ],
+     [
+      34,
+      40.6
+     ],
+     [
+      36,
+      38.4
+     ],
+     [
+      37,
+      35.6
+     ],
+     [
+      41,
+      38.7
+     ],
+     [
+      44,
+      38.5
+     ],
+     [
+      49,
+      39.5
+     ],
+     [
+      52,
+      33.7
+     ],
+     [
+      53,
+      37.8
+     ]
+    ]
+   },
+   {
+    "frames": 98,
+    "max_ms": 64.75,
+    "p50_ms": 22.29,
+    "p90_ms": 45.38,
+    "p99_ms": 64.75,
+    "over16": 60,
+    "over32": 28,
+    "over48": 7,
+    "longest_run_over32": 6,
+    "mode": "burst",
+    "platform_total_frames": 98,
+    "platform_janky_frames": 59,
+    "truncated_groups": 0,
+    "arm": "B",
+    "repeat": 3,
+    "frames_over_32ms": [
+     [
+      4,
+      34.4
+     ],
+     [
+      5,
+      56.3
+     ],
+     [
+      7,
+      54.3
+     ],
+     [
+      8,
+      50.4
+     ],
+     [
+      9,
+      43.5
+     ],
+     [
+      11,
+      51.4
+     ],
+     [
+      12,
+      43.7
+     ],
+     [
+      13,
+      32.9
+     ],
+     [
+      14,
+      36.4
+     ],
+     [
+      15,
+      58.2
+     ],
+     [
+      16,
+      43.2
+     ],
+     [
+      18,
+      40.5
+     ],
+     [
+      19,
+      64.8
+     ],
+     [
+      20,
+      45.9
+     ],
+     [
+      21,
+      39.3
+     ],
+     [
+      22,
+      45.4
+     ],
+     [
+      27,
+      53.4
+     ],
+     [
+      28,
+      43.0
+     ],
+     [
+      32,
+      38.3
+     ],
+     [
+      34,
+      34.4
+     ],
+     [
+      35,
+      44.7
+     ],
+     [
+      36,
+      41.2
+     ],
+     [
+      39,
+      45.5
+     ],
+     [
+      41,
+      37.6
+     ],
+     [
+      44,
+      38.1
+     ],
+     [
+      45,
+      39.7
+     ],
+     [
+      49,
+      39.3
+     ],
+     [
+      52,
+      42.1
+     ]
+    ]
+   }
+  ]
+ },
+ "macrobenchmark_time_to_initial_display_ms": {
+  "A-partial": {
+   "min": 982.275329,
+   "median": 1047.723288,
+   "max": 1158.600245,
+   "stddev": 51.140384098955096
+  },
+  "A-none": {
+   "min": 1380.906411,
+   "median": 1469.140578,
+   "max": 1511.934328,
+   "stddev": 40.219303589258864
+  },
+  "B-partial": {
+   "min": 946.77308,
+   "median": 1007.3223295,
+   "max": 1360.853744,
+   "stddev": 136.41037250664309
+  },
+  "B-none": {
+   "min": 1389.709745,
+   "median": 1429.586328,
+   "max": 1493.095245,
+   "stddev": 30.502862907738447
+  },
+  "B-full": {
+   "min": 981.808247,
+   "median": 1028.3320375,
+   "max": 1087.311579,
+   "stddev": 30.100887222185893
+  },
+  "C-partial": {
+   "min": 790.811997,
+   "median": 835.66733,
+   "max": 902.169913,
+   "stddev": 37.468011373004174
+  },
+  "C-none": {
+   "min": 797.199997,
+   "median": 842.767664,
+   "max": 919.52433,
+   "stddev": 36.968840704771665
+  }
+ }
+}

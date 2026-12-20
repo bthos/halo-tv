@@ -1,0 +1,22 @@
+package k;
+import android.app.Activity;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.KeyEvent;
+import android.widget.TextView;
+public class KeyProbe extends Activity {
+    TextView tv; StringBuilder sb = new StringBuilder();
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        tv = new TextView(this); tv.setTextSize(28); tv.setText("press keys");
+        setContentView(tv);
+    }
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+            String s = KeyEvent.keyCodeToString(e.getKeyCode()) + " (" + e.getKeyCode() + ") scan=" + e.getScanCode() + " dev=" + e.getDevice().getName();
+            Log.i("KEYP", s);
+            sb.insert(0, s + "\n"); tv.setText(sb.toString());
+        }
+        return true;
+    }
+}

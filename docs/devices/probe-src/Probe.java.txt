@@ -1,0 +1,54 @@
+package p;
+import android.app.Activity;
+import android.content.*;
+import android.os.*;
+import android.util.Log;
+public class Probe extends Activity {
+  static final String T = "PROBE";
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    final String op = getIntent().getStringExtra("op");
+    final int arg = getIntent().getIntExtra("arg", -1);
+    Log.i(T, "op=" + op + " arg=" + arg);
+    if ("power".equals(op) || "fast".equals(op)) {
+      Intent i = new Intent("power".equals(op) ? "com.xgimi.action.POWER_WINDOW" : "com.xgimi.fast.menu");
+      i.setComponent(new ComponentName("com.xgimi.misckey", "com.xgimi.misckey.component.MiscKeyService"));
+      try { Log.i(T, "startService -> " + startService(i)); } catch (Throwable t) { Log.i(T, "startService failed " + t); }
+      finish(); return;
+    }
+    Intent i = new Intent("xgimi.service.SOUNDERMODESERVICE").setPackage("com.xgimi.soundermodeservice");
+    boolean ok;
+    try {
+      ok = bindService(i, new ServiceConnection() {
+        public void onServiceConnected(ComponentName n, IBinder s) {
+          Log.i(T, "connected " + n + " descriptor=" + safeDesc(s));
+          try {
+            Log.i(T, "getCurrentSoundMode=" + callInt(s, 1, -1, false));
+            Log.i(T, "getCurrenLenStatus=" + callStr(s, 3));
+            if ("set".equals(op)) { callInt(s, 2, arg, true); Log.i(T, "setCurrentSoundMode(" + arg + ") sent"); }
+          } catch (Throwable t) { Log.i(T, "transact failed " + t); }
+          finish();
+        }
+        public void onServiceDisconnected(ComponentName n) { Log.i(T, "disconnected"); }
+      }, BIND_AUTO_CREATE);
+    } catch (Throwable t) { Log.i(T, "bind threw " + t); finish(); return; }
+    Log.i(T, "bindService returned " + ok);
+    if (!ok) finish();
+  }
+  static String safeDesc(IBinder s) { try { return s.getInterfaceDescriptor(); } catch (Throwable t) { return "?" + t; } }
+  static int callInt(IBinder s, int code, int arg, boolean hasArg) throws RemoteException {
+    Parcel d = Parcel.obtain(), r = Parcel.obtain();
+    try {
+      d.writeInterfaceToken("com.xgimi.aidl.IGimiSound");
+      if (hasArg) d.writeInt(arg);
+      s.transact(code, d, r, 0);
+      r.readException();
+      return hasArg ? 0 : r.readInt();
+    } finally { d.recycle(); r.recycle(); }
+  }
+  static String callStr(IBinder s, int code) throws RemoteException {
+    Parcel d = Parcel.obtain(), r = Parcel.obtain();
+    try { d.writeInterfaceToken("com.xgimi.aidl.IGimiSound"); s.transact(code, d, r, 0); r.readException(); return r.readString(); }
+    finally { d.recycle(); r.recycle(); }
+  }
+}

@@ -9,17 +9,29 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The `am start -W` fixtures follow the AOSP output format and the two unusable shapes we actually hit on the
- * XK03H (HOT, and `UNKNOWN (0)` with TotalTime 0). The spike must replace the COLD fixture with a capture from the unit.
+ * The `am start -W` fixtures are captures from the XK03H (2026-12-20, `adb shell`, line ends normalised to LF; the CRLF test
+ * puts them back): a COLD start of a spike app, and Projectivy brought to the front (HOT, TotalTime 0, with the "not started"
+ * warning line). `UNKNOWN (0)` is the shape the stock launcher returns on the unit while Projectivy takes the task back.
  */
 class BenchParsersTest {
     private val cold = """
-        Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=dev.spike/.MainActivity }
+        Starting: Intent { cmp=dev.xgimitv.home.spike.c/dev.xgimitv.home.spike.MainActivity }
         Status: ok
         LaunchState: COLD
-        Activity: dev.spike/.MainActivity
-        TotalTime: 523
-        WaitTime: 531
+        Activity: dev.xgimitv.home.spike.c/dev.xgimitv.home.spike.MainActivity
+        TotalTime: 733
+        WaitTime: 735
+        Complete
+    """.trimIndent()
+
+    private val hotBroughtToFront = """
+        Starting: Intent { cmp=com.spocky.projengmenu/.ui.home.MainActivity }
+        Warning: Activity not started, its current task has been brought to the front
+        Status: ok
+        LaunchState: HOT
+        Activity: com.spocky.projengmenu/.ui.home.MainActivity
+        TotalTime: 0
+        WaitTime: 21
         Complete
     """.trimIndent()
 
@@ -27,8 +39,8 @@ class BenchParsersTest {
     fun parsesAColdStart() {
         val s = assertNotNull(AmStartParser.parse(cold))
         assertEquals("COLD", s.launchState)
-        assertEquals(523, s.totalTimeMs)
-        assertEquals(531, s.waitTimeMs)
+        assertEquals(733, s.totalTimeMs)
+        assertEquals(735, s.waitTimeMs)
         assertTrue(s.usableColdStart)
     }
 
@@ -44,9 +56,17 @@ class BenchParsersTest {
     }
 
     @Test
+    fun aTaskBroughtToTheFrontIsParsedAndIsNotACold() {
+        val s = assertNotNull(AmStartParser.parse(hotBroughtToFront.replace("\n", "\r\n")))
+        assertEquals("HOT", s.launchState)
+        assertEquals(21, s.waitTimeMs)
+        assertFalse(s.usableColdStart)
+    }
+
+    @Test
     fun unknownStateWithZeroTotalTimeIsNotUsable() {
-        // What Projectivy returned on 2026-12-18: LaunchState: UNKNOWN (0), TotalTime: 0.
-        val text = cold.replace("LaunchState: COLD", "LaunchState: UNKNOWN (0)").replace("TotalTime: 523", "TotalTime: 0")
+        // What Projectivy returned on 2026-12-18: LaunchState: UNKNOWN (0), TotalTime: 0. The stock launcher returns it too.
+        val text = cold.replace("LaunchState: COLD", "LaunchState: UNKNOWN (0)").replace("TotalTime: 733", "TotalTime: 0")
         val s = assertNotNull(AmStartParser.parse(text))
         assertFalse(s.usableColdStart)
     }

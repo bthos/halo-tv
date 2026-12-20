@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "dapeng",
+  "verified": false,
+  "match": {
+    "product_name": ["Product_dapeng"],
+    "device": ["horse_popular"],
+    "sdk_min": 34,
+    "sdk_max": 34
+  },
+  "home": {
+    "strategy": "keep-stock",
+    "stock_pkgs": ["com.xgimi.home"],
+    "direct_boot_aware": true
+  },
+  "input": {},
+  "protected": ["com.xgimi.home", "com.xgimi.upgrade", "com.xgimi.xrmservice"]
+}

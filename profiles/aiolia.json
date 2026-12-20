@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "aiolia",
+  "verified": true,
+  "match": {
+    "product_name": ["aiolia"],
+    "device": ["xgimigalileo"],
+    "model": ["XK03H"],
+    "sdk_min": 28,
+    "sdk_max": 34
+  },
+  "home": {
+    "strategy": "redirect-only",
+    "stock_pkgs": ["com.google.android.tvlauncher"],
+    "direct_boot_aware": false
+  },
+  "input": {
+    "action": "com.xgimi.action.hdmiPlayer",
+    "component": "com.xgimi.xhplayer/.InputActivity"
+  },
+  "protected": [
+    "com.xgimi.upgrade",
+    "com.xgimi.xrmservice",
+    "com.xgimi.tvinput",
+    "com.xgimi.xhplayer",
+    "com.xgimi.autokst",
+    "com.xgimi.misckey",
+    "com.xgimi.windowsystem",
+    "com.google.android.tvlauncher"
+  ]
+}

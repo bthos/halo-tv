@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "generic",
+  "verified": false,
+  "match": { "sdk_min": 28, "sdk_max": 99 },
+  "home": { "strategy": "keep-stock", "stock_pkgs": [] },
+  "input": {},
+  "protected": []
+}
