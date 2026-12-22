@@ -1,4 +1,4 @@
-/* Alcove colour engine. A theme is a function of two values:
+/* Halo TV colour engine. A theme is a function of two values:
      --hue    which colour family (a theme picks it)
      --floor  how many wedge steps the user could NOT tell apart on this wall, 1 (black wall) to 5 (washed out)
    Everything below is derived. Never write a colour literal in a component. */

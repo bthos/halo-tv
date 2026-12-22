@@ -1,0 +1,468 @@
+package dev.xgimitv.home.ui
+
+import android.graphics.drawable.Drawable
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import dev.xgimitv.home.MainActivity
+import dev.xgimitv.home.R
+import dev.xgimitv.home.core.confirm.ArmedConfirm
+import dev.xgimitv.home.core.confirm.ConfirmPolicy
+import dev.xgimitv.home.core.home.Announcement
+import dev.xgimitv.home.core.home.AppItem
+import dev.xgimitv.home.core.home.BackResult
+import dev.xgimitv.home.core.home.ContentItem
+import dev.xgimitv.home.core.home.ContentKind
+import dev.xgimitv.home.core.home.Endcap
+import dev.xgimitv.home.core.home.EndcapItem
+import dev.xgimitv.home.core.home.Focus
+import dev.xgimitv.home.core.home.HaTileItem
+import dev.xgimitv.home.core.home.HomeFocus
+import dev.xgimitv.home.core.home.HomeItem
+import dev.xgimitv.home.core.home.HomeModel
+import dev.xgimitv.home.core.home.InfoItem
+import dev.xgimitv.home.core.home.InputItem
+import dev.xgimitv.home.core.home.Key
+import dev.xgimitv.home.core.home.TileState
+import dev.xgimitv.home.core.home.TileStatus
+import dev.xgimitv.home.core.home.Viewport
+import dev.xgimitv.home.core.home.Zone
+import dev.xgimitv.home.core.launch.LaunchAction
+import dev.xgimitv.home.core.status.ChipId
+import dev.xgimitv.home.core.status.ChipTone
+import dev.xgimitv.home.core.status.StatusChip
+import dev.xgimitv.home.core.text.RuText
+import dev.xgimitv.home.core.tip.CardAction
+import dev.xgimitv.home.core.tip.Tip
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/**
+ * S1, the cross: status strip up, room left, shelf right, apps down, the Tip in the centre. Focus moves only through
+ * [HomeFocus]; the zones are built once from [model] and nothing on them moves while the page is visible.
+ */
+class HomePage(
+    private val activity: MainActivity,
+    private val ui: Ui,
+    var model: HomeModel,
+    private val appIcon: (String) -> Drawable?,
+    private val inputStatus: (String) -> TileStatus?,
+) : Page() {
+    private val views = HashMap<String, View>()
+    private val tiles = HashMap<String, Tile>()
+    private var focus: Focus = HomeFocus.initial(model)
+
+    private var armed = ArmedConfirm()
+    private var armedId: String? = null
+    private val disarmLater = Runnable { disarm() }
+
+    private val clock = ui.text("", 40, weight = Weight.DISPLAY)
+    private var bigClock: TextView? = null
+    private var date: TextView? = null
+    private val chips = ui.row()
+    private val roomColumn = ui.column()
+    private val tipBox: FrameLayout = ui.frame()
+    private var tipCard: FrameLayout? = null
+    private var tipButton: Button? = null
+    private var rebuildingStrip = false
+    private var roomWindow = Viewport.of(model.room.size, ROOM_ROWS)
+
+    override val view: FrameLayout = ui.screen().apply {
+        addView(
+            ui.frame().apply {
+                addView(clock, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
+                addView(chips, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.CENTER_VERTICAL))
+            },
+            ui.at(96, 54, 1728, 72),
+        )
+        addView(roomColumn, ui.at(96, 154, 360, 704))
+        addView(tipBox, ui.at(504, 346, 912, 416))
+        addView(ui.column().also { column -> addTiles(column, model.content, Zone.CONTENT) }, ui.at(1464, 154, 360, 704))
+        addView(dock(), ui.at(96, 898, 1728, 128))
+    }
+
+    init {
+        addTiles(roomColumn, model.room, Zone.ROOM)
+        showRoomWindow()
+        renderChips()
+        renderTip()
+        tick()
+    }
+
+    override fun focus(restoreId: String?) {
+        focusTo(restoreId?.let(model::focusOf) ?: HomeFocus.initial(model))
+    }
+
+    override fun onKey(code: Int): Boolean {
+        val key = when (code) {
+            KeyEvent.KEYCODE_DPAD_UP -> Key.UP
+            KeyEvent.KEYCODE_DPAD_DOWN -> Key.DOWN
+            KeyEvent.KEYCODE_DPAD_LEFT -> Key.LEFT
+            KeyEvent.KEYCODE_DPAD_RIGHT -> Key.RIGHT
+            else -> return false
+        }
+        focusTo(HomeFocus.move(model, focus, key))
+        return true
+    }
+
+    override fun onBack(): Boolean {
+        disarm()
+        when (val result = HomeFocus.back(model, focus)) {
+            is BackResult.MoveTo -> focusTo(result.focus)
+            BackResult.DismissTip -> model.tip?.let { tip ->
+                activity.dismissTip(tip)
+                model = model.copy(tipHidden = true)
+                renderTip()
+                focusTo(Focus.Tip)
+            }
+            BackResult.Nothing -> Unit
+        }
+        return true
+    }
+
+    /** The clock and date; called on every minute tick. */
+    fun tick() {
+        val now = System.currentTimeMillis()
+        val zone = ZoneId.systemDefault()
+        val time = RuText.clock(now, zone)
+        clock.text = time
+        bigClock?.text = time
+        date?.text = DATE.format(Instant.ofEpochMilli(now).atZone(zone))
+    }
+
+    /** The strip is the one part that may change while Home is visible (D-A9). */
+    fun refreshStrip(next: List<StatusChip>) {
+        if (next == model.strip) return
+        val focusedChip = (focus as? Focus.In)?.takeIf { it.zone == Zone.STRIP }?.let(model::idOf)
+        model = model.copy(strip = next)
+        // Removing a focused chip makes Android hand focus to some other view for a moment; that move is not the user's.
+        rebuildingStrip = true
+        renderChips()
+        rebuildingStrip = false
+        if (focusedChip != null) focusTo(model.focusOf(focusedChip) ?: HomeFocus.hub(model))
+    }
+
+    /** New input state, drawn in place. */
+    fun updateInputs() {
+        model.room.forEachIndexed { index, item -> if (item is InputItem) bind(item, index, model.room.size, Zone.ROOM, false) }
+    }
+
+    private fun focusTo(next: Focus) {
+        // Rows outside the room window are GONE and refuse focus, so the window moves first.
+        if (next is Focus.In && next.zone == Zone.ROOM) {
+            roomWindow = roomWindow.moved(next.index - roomWindow.focus)
+            showRoomWindow()
+        }
+        views[model.idOf(next)]?.requestFocus()
+    }
+
+    private fun focused(id: String) {
+        if (rebuildingStrip) return
+        focus = model.focusOf(id) ?: return
+        if (armedId != null && armedId != id) disarm()
+    }
+
+    private fun showRoomWindow() {
+        for (i in 0 until roomColumn.childCount) {
+            roomColumn.getChildAt(i).visibility = if (i in roomWindow.visible) View.VISIBLE else View.GONE
+        }
+    }
+
+    // ---- room and shelf ----
+
+    private fun addTiles(column: LinearLayout, items: List<HomeItem>, zone: Zone) {
+        items.forEachIndexed { index, item ->
+            val info = item is InfoItem && item.status == null
+            val tile = Tile(ui, shortLabel(item), icon(item), if (info && shortLabel(item) == item.label) 2 else 1)
+            tiles[item.id] = tile
+            views[item.id] = tile.view
+            bind(item, index, items.size, zone, false)
+            FocusStyle.apply(ui, tile.view, Tile.RADIUS) { has ->
+                if (has) focused(item.id)
+                // D-A7: a setup tile shows how to set it up while it is focused.
+                if (item is ContentItem && item.setup) bind(item, index, items.size, zone, has)
+            }
+            if (item !is InfoItem) tile.view.setOnClickListener { activate(item) }
+            column.addView(tile.view, ui.size(Ui.MATCH, 128, top = if (index == 0) 0 else 16))
+        }
+    }
+
+    private fun shortLabel(item: HomeItem): String = when {
+        item.id == ROOM_INFO -> "Комната"
+        item is ContentItem && item.setup -> "Тренды"
+        else -> item.label
+    }
+
+    private fun icon(item: HomeItem): Int = when (item) {
+        is InputItem -> R.drawable.ic_cable
+        is HaTileItem -> R.drawable.ic_lightbulb
+        is InfoItem -> R.drawable.ic_house
+        is ContentItem -> when {
+            item.setup -> R.drawable.ic_key
+            item.kind == ContentKind.CONTINUE -> R.drawable.ic_play
+            item.kind == ContentKind.WATCHLIST -> R.drawable.ic_bookmark
+            item.kind == ContentKind.TRENDING -> R.drawable.ic_trending_up
+            else -> R.drawable.ic_tv
+        }
+        is AppItem, is EndcapItem -> error("dock items are not tiles")
+    }
+
+    /** Draws the status line of a room or shelf tile and what a screen reader says for it. */
+    private fun bind(item: HomeItem, index: Int, count: Int, zone: Zone, focused: Boolean) {
+        val tile = tiles.getValue(item.id)
+        var spoken: String? = null
+        when (item) {
+            is InputItem -> {
+                val status = inputStatus(item.input)
+                tile.status(status?.text, status?.state ?: TileState.OFF)
+                spoken = status?.text
+            }
+            is HaTileItem ->
+                if (item.id == armedId) {
+                    tile.status(ArmedConfirm.LABEL, TileState.ARMED, R.drawable.ic_alert)
+                    spoken = ArmedConfirm.LABEL
+                } else {
+                    tile.status(item.status.text, item.status.state)
+                    spoken = item.status.text
+                }
+            is InfoItem -> {
+                val status = if (item.id == ROOM_INFO) "не настроена" else item.status
+                tile.status(status, icon = R.drawable.ic_info)
+                spoken = item.status
+            }
+            is ContentItem -> {
+                when {
+                    !item.setup -> tile.status(item.status)
+                    focused -> tile.status(item.status)
+                    else -> tile.status(item.label, icon = R.drawable.ic_info)
+                }
+                spoken = item.status
+            }
+            is AppItem, is EndcapItem -> error("dock items are not tiles")
+        }
+        tile.view.contentDescription = Announcement.of(item.label, spoken, index + 1, count, zone)
+    }
+
+    // ---- dock ----
+
+    private fun dock(): LinearLayout = ui.row(Gravity.TOP).apply {
+        model.dock.forEachIndexed { index, item ->
+            val endcap = item as? EndcapItem
+            val glyph: ImageView = when {
+                endcap != null -> ui.icon(if (endcap.kind == Endcap.APPS) R.drawable.ic_grid else R.drawable.ic_settings, 32)
+                else -> ImageView(ui.context).apply {
+                    setImageDrawable(appIcon((item as AppItem).packageName))
+                    layoutParams = LinearLayout.LayoutParams(ui.px(48), ui.px(48))
+                }
+            }
+            val tile = ui.column().apply {
+                setPadding(ui.px(20), ui.px(20), ui.px(20), ui.px(20))
+                background = ui.rounded(if (endcap != null) ui.colors.surface2 else ui.colors.surface1, Tile.RADIUS)
+                // The glyph is centred in the 48 px box an app icon takes, so labels line up.
+                addView(
+                    ui.row(Gravity.CENTER).apply { addView(glyph) },
+                    ui.size(48, 48),
+                )
+                addView(
+                    ui.text(item.label, 24, weight = Weight.STRONG).apply { ellipsize = TextUtils.TruncateAt.END },
+                    ui.size(Ui.MATCH, Ui.WRAP, top = 8),
+                )
+                contentDescription = Announcement.of(item.label, null, index + 1, model.dock.size, Zone.DOCK)
+                setOnClickListener { activate(item) }
+            }
+            views[item.id] = tile
+            FocusStyle.apply(ui, tile, Tile.RADIUS) { has -> if (has) focused(item.id) }
+            addView(tile, ui.size(200, 128, left = if (index == 0) 0 else 16))
+        }
+    }
+
+    // ---- strip ----
+
+    private fun renderChips() {
+        chips.removeAllViews()
+        views.keys.removeAll { it.startsWith("chip:") }
+        model.strip.forEachIndexed { index, chip ->
+            val id = model.ids(Zone.STRIP)[index]
+            val ink = when (chip.tone) {
+                ChipTone.WARN -> ui.colors.warn
+                ChipTone.OK -> ui.colors.ok
+                ChipTone.NEUTRAL -> ui.colors.fg1
+            }
+            val view = ui.row().apply {
+                setPadding(ui.px(20), ui.px(8), ui.px(20), ui.px(8))
+                background = ui.rounded(ui.colors.surface1, PILL)
+                addView(ui.icon(chipIcon(chip.id), 24, ink))
+                addView(ui.text(chip.text, 24, ink), ui.size(Ui.WRAP, Ui.WRAP, left = 8))
+                contentDescription = Announcement.of(chip.text, null, index + 1, model.strip.size, Zone.STRIP)
+                // A live microphone is announced at once, without waiting for focus.
+                if (chip.id == ChipId.MIC) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE
+                setOnClickListener { activity.openChip(chip, id) }
+            }
+            views[id] = view
+            FocusStyle.apply(ui, view, PILL) { has -> if (has) focused(id) }
+            chips.addView(view, ui.size(Ui.WRAP, Ui.WRAP, left = if (index == 0) 0 else 16))
+        }
+    }
+
+    private fun chipIcon(id: ChipId): Int = when (id) {
+        ChipId.MIC -> R.drawable.ic_mic
+        ChipId.HA_RELINK -> R.drawable.ic_link_off
+        ChipId.HA_OFFLINE -> R.drawable.ic_cloud_off
+        ChipId.WALL -> R.drawable.ic_sun
+        ChipId.LOG -> R.drawable.ic_bell
+        ChipId.WARM -> R.drawable.ic_check
+    }
+
+    // ---- the Tip ----
+
+    /**
+     * The card is created once and keeps focus; only its content changes (hidden after "не сейчас"). A model never
+     * gains or loses its Tip while the page lives.
+     */
+    private fun renderTip() {
+        val tip = model.tip
+        if (tip == null) {
+            tipBox.addView(noTip(), FrameLayout.LayoutParams(-1, -1))
+            return
+        }
+        val card = tipCard ?: ui.frame().also { card ->
+            card.background = ui.rounded(ui.colors.surface1, CARD_RADIUS)
+            card.setOnClickListener { activateTip() }
+            views[HomeModel.TIP_ID] = card
+            // Ring only: scaling a 912 x 416 card would push it into the message slot.
+            FocusStyle.apply(ui, card, CARD_RADIUS, scale = false) { has -> if (has) focused(HomeModel.TIP_ID) }
+            tipBox.addView(card, FrameLayout.LayoutParams(-1, -1))
+            tipCard = card
+        }
+        card.removeAllViews()
+        if (model.tipHidden) {
+            card.contentDescription = HIDDEN
+            card.addView(
+                ui.text(HIDDEN, 40, ui.colors.fg2, Weight.STRONG, lines = 2, lineHeight = 1.15f),
+                FrameLayout.LayoutParams(ui.px(848), -2, Gravity.CENTER_VERTICAL).apply { leftMargin = ui.px(32) },
+            )
+            return
+        }
+        card.addView(tipText(tip), ui.at(32, 28, 728, Ui.WRAP))
+        card.addView(badge(tip.action), ui.at(784, 32, 96, 96))
+        val button = Button(ui, tip.actionLabel, R.drawable.ic_play, primary = true)
+        tipButton = button
+        card.addView(
+            button.view,
+            FrameLayout.LayoutParams(-2, ui.px(72), Gravity.BOTTOM or Gravity.START).apply {
+                leftMargin = ui.px(32)
+                bottomMargin = ui.px(32)
+            },
+        )
+        describeTip(tip, tip.actionLabel)
+    }
+
+    private fun describeTip(tip: Tip, action: String) {
+        tipCard?.contentDescription = listOf(tip.kicker, tip.title, tip.receipt, action).joinToString(", ")
+    }
+
+    private fun tipText(tip: Tip): LinearLayout = ui.column().apply {
+        addView(ui.text(tip.kicker, 24, ui.colors.fg2))
+        addView(
+            ui.text(tip.title, 52, weight = Weight.DISPLAY, lines = 2, lineHeight = 1.1f),
+            ui.size(Ui.MATCH, Ui.WRAP, top = 8),
+        )
+        addView(ui.receipt(tip.receipt), ui.size(Ui.WRAP, Ui.WRAP, top = 16))
+    }
+
+    private fun badge(action: CardAction): View {
+        val target = (action as? CardAction.Launch)?.action
+        val content = when (target) {
+            is LaunchAction.App -> ImageView(ui.context).apply {
+                setImageDrawable(appIcon(target.packageName))
+                layoutParams = LinearLayout.LayoutParams(ui.px(64), ui.px(64))
+            }
+            is LaunchAction.Input -> ui.icon(R.drawable.ic_cable, 56)
+            is LaunchAction.Uri -> ui.icon(R.drawable.ic_play, 56)
+            null -> ui.icon(R.drawable.ic_lightbulb, 56)
+        }
+        return ui.row(Gravity.CENTER).apply {
+            background = ui.rounded(ui.colors.surface3, 24)
+            addView(content)
+        }
+    }
+
+    private fun noTip(): View = ui.column(Gravity.CENTER).apply {
+        bigClock = ui.text("", 80, weight = Weight.DISPLAY, lineHeight = 1.1f).also { addView(it, ui.size(Ui.WRAP, Ui.WRAP)) }
+        date = ui.text("", 32, ui.colors.fg2).also { addView(it, ui.size(Ui.WRAP, Ui.WRAP, top = 16)) }
+    }
+
+    // ---- actions ----
+
+    private fun activateTip() {
+        val tip = model.tip ?: return
+        if (model.tipHidden) return
+        if (!ConfirmPolicy.required(tip) || confirm(HomeModel.TIP_ID)) activity.runTip(tip)
+    }
+
+    private fun activate(item: HomeItem) {
+        when (item) {
+            is AppItem -> activity.openApp(item.packageName, item.label)
+            is EndcapItem -> activity.openEndcap(item.kind, item.id)
+            is InputItem -> activity.openInput(LaunchAction.Input(item.input))
+            is HaTileItem -> if (!ConfirmPolicy.required(item) || confirm(item.id)) activity.haUnavailable()
+            // Shelf screens belong to media-shelf, which is not built; setup and info tiles never act (D-A7).
+            is ContentItem, is InfoItem -> Unit
+        }
+    }
+
+    /** One OK on an item that needs two: true when this is the second one inside the window. */
+    private fun confirm(id: String): Boolean {
+        if (armedId != id) disarm()
+        val step = armed.press(System.currentTimeMillis())
+        armed = step.state
+        view.removeCallbacks(disarmLater)
+        if (step.fire) {
+            show(null)
+        } else {
+            show(id)
+            view.postDelayed(disarmLater, ArmedConfirm.WINDOW_MS)
+        }
+        return step.fire
+    }
+
+    private fun disarm() {
+        view.removeCallbacks(disarmLater)
+        armed = armed.onFocusLost()
+        show(null)
+    }
+
+    /** Redraws what was armed and what is armed now. */
+    private fun show(id: String?) {
+        val before = armedId
+        armedId = id
+        for (changed in listOfNotNull(before, id).distinct()) {
+            if (changed == HomeModel.TIP_ID) {
+                val tip = model.tip ?: continue
+                val isArmed = id == changed
+                val action = if (isArmed) ArmedConfirm.LABEL else tip.actionLabel
+                tipButton?.set(action, if (isArmed) R.drawable.ic_alert else R.drawable.ic_play, armed = isArmed)
+                describeTip(tip, action)
+            } else {
+                val index = model.room.indexOfFirst { it.id == changed }
+                if (index >= 0) bind(model.room[index], index, model.room.size, Zone.ROOM, false)
+            }
+        }
+    }
+
+    private companion object {
+        const val ROOM_ROWS = 5
+        const val ROOM_INFO = "info:room"
+        const val CARD_RADIUS = 28
+        const val PILL = 999
+        const val HIDDEN = "Предложение скрыто до следующего включения"
+        val DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.forLanguageTag("ru"))
+    }
+}

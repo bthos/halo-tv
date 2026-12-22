@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window shows Ember's wall before the first frame, so starting does not flash. -->
+    <style name="Theme.Halo" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/wall</item>
+    </style>
+
+    <color name="wall">#FF120C07</color>
+</resources>

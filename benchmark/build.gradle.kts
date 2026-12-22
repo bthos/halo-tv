@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.android.test)
 }
 
-// Macrobenchmark cold start of any spike arm: pass the package with `-e spike.pkg <package>` to `am instrument`.
+// Macrobenchmark cold start of the launcher on a connected device.
 android {
     namespace = "dev.xgimitv.home.benchmark"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
@@ -15,12 +15,6 @@ android {
 
     targetProjectPath = ":launcher"
     experimentalProperties["android.experimental.self-instrumenting"] = true
-    flavorDimensions += "arm"
-    productFlavors {
-        create("a") { dimension = "arm" }
-        create("b") { dimension = "arm" }
-        create("c") { dimension = "arm" }
-    }
 
     buildTypes {
         create("benchmark") {

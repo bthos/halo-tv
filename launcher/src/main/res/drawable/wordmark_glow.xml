@@ -1,0 +1,10 @@
+<!-- The halo behind the wordmark's ring; omitted on a light wall. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="250dp" android:height="64dp" android:viewportWidth="250" android:viewportHeight="64">
+    <path android:strokeColor="#FFFFE3C2" android:strokeAlpha="0.07" android:strokeWidth="10" android:pathData="M15,32a17,17 0 1,0 34,0a17,17 0 1,0 -34,0Z" />
+    <path android:strokeColor="#FFFFE3C2" android:strokeAlpha="0.07" android:strokeWidth="14" android:pathData="M15,32a17,17 0 1,0 34,0a17,17 0 1,0 -34,0Z" />
+    <path android:strokeColor="#FFFFE3C2" android:strokeAlpha="0.07" android:strokeWidth="18" android:pathData="M15,32a17,17 0 1,0 34,0a17,17 0 1,0 -34,0Z" />
+    <path android:strokeColor="#FFFFE3C2" android:strokeAlpha="0.07" android:strokeWidth="22" android:pathData="M15,32a17,17 0 1,0 34,0a17,17 0 1,0 -34,0Z" />
+    <path android:strokeColor="#FFFFE3C2" android:strokeAlpha="0.07" android:strokeWidth="26" android:pathData="M15,32a17,17 0 1,0 34,0a17,17 0 1,0 -34,0Z" />
+    <path android:strokeColor="#FFFFE3C2" android:strokeAlpha="0.07" android:strokeWidth="30" android:pathData="M15,32a17,17 0 1,0 34,0a17,17 0 1,0 -34,0Z" />
+</vector>

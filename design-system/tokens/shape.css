@@ -8,4 +8,20 @@
      (--surface-1..3) and focus is a ring plus a scale. */
   --focus-scale: 1.04;
   --focus-outline: var(--ring-w) solid var(--ring-color);
+
+  /* Halo: a soft static glow outside the ring in the ring's tint. Six flat spread layers, no blur; the first one keeps
+     the 4 px gap the wall colour. It takes no space and never animates on its own. */
+  --halo-tint: color-mix(in srgb, var(--ring-color) 7%, transparent);
+  --ring-edge: calc(var(--ring-gap) + var(--ring-w));
+  --focus-glow:
+    0 0 0 var(--ring-edge) var(--bg),
+    0 0 0 calc(var(--ring-edge) + 2px) var(--halo-tint),
+    0 0 0 calc(var(--ring-edge) + 4px) var(--halo-tint),
+    0 0 0 calc(var(--ring-edge) + 6px) var(--halo-tint),
+    0 0 0 calc(var(--ring-edge) + 8px) var(--halo-tint),
+    0 0 0 calc(var(--ring-edge) + 10px) var(--halo-tint),
+    0 0 0 calc(var(--ring-edge) + 12px) var(--halo-tint);
 }
+
+/* No halo on a light wall. */
+[data-theme="daylight"] { --halo-tint: transparent; }

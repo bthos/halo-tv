@@ -1,0 +1,6 @@
+<!-- Lucide "house" (ISC), lucide-static 0.469.0 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:pathData="M15 21V13C15 12.448 14.552 12 14 12H10C9.448 12 9 12.448 9 13V21M3 10C3 9.411 3.259 8.852 3.709 8.472L10.709 2.473C11.454 1.843 12.546 1.843 13.291 2.473L20.291 8.472C20.741 8.852 21 9.411 21 10V19C21 20.105 20.105 21 19 21H5C3.895 21 3 20.105 3 19V10Z" />
+</vector>

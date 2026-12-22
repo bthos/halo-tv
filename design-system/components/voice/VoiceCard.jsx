@@ -6,7 +6,7 @@ const COPY = {
   sending: { icon: 'mic', title: 'Home Assistant думает', note: 'Микрофон выключен' },
   silent: { icon: 'mic-off', title: 'Ничего не слышно', note: 'Нажмите кнопку поиска ещё раз и говорите ближе' },
   offline: { icon: 'wifi-off', title: 'Нет связи с Home Assistant', note: 'Запрос не отправлен' },
-  denied: { icon: 'mic-off', title: 'Нет доступа к микрофону', note: 'Разрешите в настройках Alcove' },
+  denied: { icon: 'mic-off', title: 'Нет доступа к микрофону', note: 'Разрешите в настройках Halo TV' },
 };
 const LEVELS = [0.35, 0.6, 0.9, 0.5, 1, 0.7, 0.4];
 

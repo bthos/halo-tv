@@ -1,0 +1,6 @@
+<!-- Lucide "link-2-off" (ISC), lucide-static 0.469.0 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:pathData="M9 17H7C4.239 17 2 14.761 2 12C2 9.239 4.239 7 7 7M15 7H17C18.894 7 20.625 8.07 21.472 9.764C22.319 11.458 22.136 13.485 21 15M8 12H12M2 2 22 22" />
+</vector>

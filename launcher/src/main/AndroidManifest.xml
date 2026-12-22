@@ -5,29 +5,58 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
+    <!-- What the app list, the dock seed and the input probe have to see (targetSdk 34 hides packages otherwise). -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.SETTINGS" />
+        </intent>
+        <!-- The input player named by profiles/aiolia.json. -->
+        <intent>
+            <action android:name="com.xgimi.action.hdmiPlayer" />
+        </intent>
     </queries>
 
     <application
+        android:name=".HaloApp"
         android:allowBackup="false"
-        android:icon="@drawable/ic_spike"
-        android:label="Spike"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        android:banner="@drawable/banner"
+        android:icon="@drawable/ic_launcher"
+        android:label="Halo TV"
+        android:theme="@style/Theme.Halo">
 
         <!-- Lets Macrobenchmark and `dumpsys gfxinfo` see a non-debuggable release build. -->
-        <profileable android:shell="true" tools:targetApi="29" />
+        <profileable
+            android:shell="true"
+            tools:targetApi="29" />
 
-        <!-- A normal launchable activity. Deliberately not a HOME activity: Projectivy keeps Home. -->
+        <!-- Declaring HOME only offers the app as a home screen; which one is default stays the user's choice. -->
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="landscape"
+            android:stateNotNeeded="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
     </application>

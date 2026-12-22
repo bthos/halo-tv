@@ -1,0 +1,50 @@
+<!-- @dsCard group="Halo TV Home" viewport="1280x720" -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Halo TV Home</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../styles.css">
+<style>
+  /* Kit chrome only: scaling and the demo controls sit outside the product frame. */
+  html, body { height: 100%; overflow: hidden; background: #000; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; height: 48px; display: flex; gap: 16px; align-items: center; padding: 0 16px; background: #111; color: #ccc; font: 14px/1 system-ui, sans-serif; z-index: 10; }
+  #bar select, #bar input { font: inherit; }
+  #bar .hint { margin-left: auto; color: #888; }
+  #wrap { position: fixed; top: 48px; left: 0; right: 0; bottom: 0; overflow: hidden; }
+  #scale { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; transform-origin: top left; }
+  #wash { position: absolute; inset: 0; pointer-events: none; background: #9a948c; opacity: 0; z-index: 5; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <label>Тема <select id="theme"><option value="ember">Ember</option><option value="moon">Moon</option><option value="graphite">Graphite</option><option value="moss">Moss</option><option value="daylight">Daylight</option></select></label>
+  <label>Этаж стены <input id="floor" type="range" min="1" max="5" step="1" value="2"> <span id="floorv">2</span></label>
+  <label>Засветка <input id="wash-r" type="range" min="0" max="40" value="0"></label>
+  <span class="hint">стрелки · Enter = OK · V = кнопка поиска · Esc = назад</span>
+</div>
+<div id="wrap"><div id="scale"><div class="frame" id="frame" data-theme="ember"><div id="root"></div></div><div id="wash"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.development.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js"></script>
+<script src="../../_ds_preview.js"></script>
+<script>
+  const frame = document.getElementById('frame'), scale = document.getElementById('scale'), wrap = document.getElementById('wrap');
+  const fit = () => { const k = Math.min(wrap.clientWidth / 1920, wrap.clientHeight / 1080); scale.style.transform = 'scale(' + k + ')'; scale.style.left = Math.max(0, (wrap.clientWidth - 1920 * k) / 2) + 'px'; };
+  addEventListener('resize', fit); fit();
+  const floor = document.getElementById('floor'), fv = document.getElementById('floorv');
+  window.setFloor = (n) => { frame.style.setProperty('--floor', n); floor.value = n; fv.textContent = n; };
+  floor.oninput = () => setFloor(floor.value);
+  document.getElementById('theme').onchange = (e) => frame.setAttribute('data-theme', e.target.value);
+  document.getElementById('wash-r').oninput = (e) => document.getElementById('wash').style.opacity = e.target.value / 100;
+  // allow ?theme=moon&floor=3 for static checks
+  const q = new URLSearchParams(location.search);
+  if (q.get('theme')) { frame.setAttribute('data-theme', q.get('theme')); document.getElementById('theme').value = q.get('theme'); }
+  if (q.get('floor')) setFloor(q.get('floor'));
+</script>
+<script type="text/babel">
+  DS.mount('#root', { App: './App.jsx' }, ({ App }) => <App onFloor={window.setFloor} />);
+</script>
+</body>
+</html>

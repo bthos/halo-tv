@@ -1,6 +1,6 @@
-.ds-focusable { transition: transform var(--dur-focus) var(--ease-out), outline-color var(--dur-focus) var(--ease-out); outline: var(--ring-w) solid transparent; outline-offset: var(--ring-gap); cursor: default; }
+.ds-focusable { transition: transform var(--dur-focus) var(--ease-out), outline-color var(--dur-focus) var(--ease-out), box-shadow var(--dur-focus) var(--ease-out); outline: var(--ring-w) solid transparent; outline-offset: var(--ring-gap); cursor: default; }
 .ds-focusable:focus { outline: none; }
-.ds-focusable:focus-visible, .ds-focusable[data-focused="true"] { outline: var(--focus-outline); outline-offset: var(--ring-gap); transform: scale(var(--focus-scale)); }
+.ds-focusable:focus-visible, .ds-focusable[data-focused="true"] { outline: var(--focus-outline); outline-offset: var(--ring-gap); box-shadow: var(--focus-glow); transform: scale(var(--focus-scale)); }
 
 .ds-icon { display: inline-block; flex: none; background-color: currentColor; -webkit-mask: var(--ds-icon-url) center / contain no-repeat; mask: var(--ds-icon-url) center / contain no-repeat; }
 
@@ -8,3 +8,7 @@
 .ds-button[data-variant="primary"] { background: var(--accent); color: var(--fg-on-accent); }
 .ds-button[data-variant="quiet"] { background: transparent; color: var(--fg-2); }
 .ds-button[disabled] { opacity: 0.45; }
+
+/* The wordmark: a small ring with the same halo, then "Halo TV". */
+.ds-wordmark { display: inline-flex; align-items: center; gap: 0.45em; font-family: var(--font-display); font-weight: var(--fw-display); letter-spacing: var(--tracking-display); }
+.ds-wordmark::before { content: ""; flex: none; width: 0.9em; height: 0.9em; border: 0.16em solid var(--accent); border-radius: var(--r-pill); box-shadow: 0 0 0 0.05em var(--halo-tint), 0 0 0 0.1em var(--halo-tint), 0 0 0 0.15em var(--halo-tint), 0 0 0 0.2em var(--halo-tint); }

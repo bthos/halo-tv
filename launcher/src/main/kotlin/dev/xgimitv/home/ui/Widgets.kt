@@ -1,0 +1,182 @@
+package dev.xgimitv.home.ui
+
+import android.animation.ValueAnimator
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.RectF
+import android.graphics.drawable.Drawable
+import android.view.Gravity
+import android.view.View
+import android.view.animation.LinearInterpolator
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import dev.xgimitv.home.R
+import dev.xgimitv.home.core.confirm.ArmedConfirm
+import dev.xgimitv.home.core.home.TileState
+
+/**
+ * The background of an armed item: the danger surface and a bar that drains over the confirm window, so the time
+ * limit is visible without colour. With animations off the bar stays full.
+ */
+class DrainFill(
+    private val color: Int,
+    private val bar: Int,
+    private val radius: Float,
+    private val barHeight: Float,
+    animate: Boolean,
+) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val clip = Path()
+    private var left = 1f
+
+    init {
+        if (animate) {
+            ValueAnimator.ofFloat(1f, 0f).apply {
+                duration = ArmedConfirm.WINDOW_MS
+                interpolator = LinearInterpolator()
+                addUpdateListener {
+                    left = it.animatedValue as Float
+                    invalidateSelf()
+                }
+                start()
+            }
+        }
+    }
+
+    override fun draw(canvas: Canvas) {
+        val box = RectF(bounds)
+        clip.rewind()
+        clip.addRoundRect(box, radius, radius, Path.Direction.CW)
+        canvas.save()
+        canvas.clipPath(clip)
+        paint.color = color
+        canvas.drawRect(box, paint)
+        paint.color = bar
+        canvas.drawRect(box.left, box.bottom - barHeight, box.left + box.width() * left, box.bottom, paint)
+        canvas.restore()
+    }
+
+    override fun setAlpha(alpha: Int) {
+        paint.alpha = alpha
+    }
+
+    override fun setColorFilter(colorFilter: ColorFilter?) {
+        paint.colorFilter = colorFilter
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+}
+
+fun Ui.drain(radius: Int): DrainFill =
+    DrainFill(colors.dangerSurface, colors.accent, px(radius).toFloat(), px(6).toFloat(), animate)
+
+/** A room or shelf tile: icon and label on top, one status line (two for a how-to) below. */
+class Tile(private val ui: Ui, label: String, icon: Int, labelLines: Int = 1) {
+    private val glyph = ui.icon(icon, 32)
+    private val labelView = ui.text(label, 32, weight = Weight.STRONG, lines = labelLines, lineHeight = 1.15f)
+    private val statusGlyph = ui.icon(R.drawable.ic_info, 24, ui.colors.fg2)
+    private val statusView = ui.text("", 24, ui.colors.fg2, lines = 2, lineHeight = 1.2f)
+    private val statusRow = ui.row().apply {
+        addView(statusGlyph)
+        addView(statusView, ui.size(0, Ui.WRAP, weight = 1f))
+    }
+
+    val view: LinearLayout = ui.column().apply {
+        setPadding(ui.px(20), ui.px(20), ui.px(16), ui.px(20))
+        background = ui.rounded(ui.colors.surface1, RADIUS)
+        addView(
+            ui.row().apply {
+                addView(glyph)
+                addView(labelView, ui.size(0, Ui.WRAP, left = 16, weight = 1f))
+            },
+            ui.size(Ui.MATCH, Ui.WRAP),
+        )
+        addView(View(ui.context), ui.size(Ui.MATCH, 0, weight = 1f))
+        addView(statusRow, ui.size(Ui.MATCH, Ui.WRAP))
+    }
+
+    fun status(text: String?, state: TileState = TileState.OFF, icon: Int? = null) {
+        val colors = ui.colors
+        val armed = state == TileState.ARMED
+        val ink = if (armed) colors.onDangerSurface else colors.fg1
+        val statusInk = when (state) {
+            TileState.OFF -> colors.fg2
+            TileState.ON -> colors.ok
+            TileState.STALE -> colors.warn
+            TileState.PENDING -> colors.fg1
+            TileState.ARMED -> colors.onDangerSurface
+        }
+        view.background = when (state) {
+            TileState.ARMED -> ui.drain(RADIUS)
+            TileState.ON, TileState.PENDING -> ui.rounded(colors.surface2, RADIUS)
+            TileState.OFF, TileState.STALE -> ui.rounded(colors.surface1, RADIUS)
+        }
+        glyph.imageTintList = android.content.res.ColorStateList.valueOf(ink)
+        labelView.setTextColor(ink)
+        statusRow.visibility = if (text == null) View.GONE else View.VISIBLE
+        statusView.text = text.orEmpty()
+        statusView.setTextColor(statusInk)
+        statusGlyph.visibility = if (icon == null) View.GONE else View.VISIBLE
+        if (icon != null) {
+            statusGlyph.setImageResource(icon)
+            statusGlyph.imageTintList = android.content.res.ColorStateList.valueOf(statusInk)
+            (statusView.layoutParams as LinearLayout.LayoutParams).leftMargin = ui.px(8)
+        } else {
+            (statusView.layoutParams as LinearLayout.LayoutParams).leftMargin = 0
+        }
+    }
+
+    companion object {
+        const val RADIUS = 20
+    }
+}
+
+/** A button; [Button.set] changes its face (label, icon, primary or armed) without moving it. */
+class Button(private val ui: Ui, label: String, icon: Int? = null, private val primary: Boolean = false) {
+    private val glyph: ImageView = ui.icon(R.drawable.ic_play, 32)
+    private val labelView: TextView = ui.text(label, 32, weight = Weight.STRONG)
+
+    val view: LinearLayout = ui.row(Gravity.CENTER).apply {
+        minimumHeight = ui.px(72)
+        setPadding(ui.px(32), 0, ui.px(32), 0)
+        addView(glyph)
+        addView(labelView)
+    }
+
+    init {
+        set(label, icon)
+    }
+
+    fun set(label: String, icon: Int?, armed: Boolean = false) {
+        val ink = when {
+            armed -> ui.colors.onDangerSurface
+            primary -> ui.colors.onAccent
+            else -> ui.colors.fg1
+        }
+        view.background = if (armed) ui.drain(RADIUS) else ui.rounded(if (primary) ui.colors.accent else ui.colors.surface2, RADIUS)
+        glyph.visibility = if (icon == null) View.GONE else View.VISIBLE
+        if (icon != null) {
+            glyph.setImageResource(icon)
+            glyph.imageTintList = android.content.res.ColorStateList.valueOf(ink)
+        }
+        (labelView.layoutParams as LinearLayout.LayoutParams).leftMargin = if (icon == null) 0 else ui.px(16)
+        labelView.setTextColor(ink)
+        labelView.text = label
+        view.contentDescription = label
+    }
+
+    companion object {
+        const val RADIUS = 16
+    }
+}
+
+/** The receipt line: an accent bar and one sentence of evidence (C5). */
+fun Ui.receipt(text: String): LinearLayout = row().apply {
+    addView(View(context).apply { setBackgroundColor(colors.accent) }, size(3, Ui.MATCH))
+    addView(this@receipt.text(text, 24, colors.fg2), size(Ui.WRAP, Ui.WRAP, left = 16))
+}

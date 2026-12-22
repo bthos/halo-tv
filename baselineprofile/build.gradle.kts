@@ -3,8 +3,8 @@ plugins {
     alias(libs.plugins.androidx.baselineprofile)
 }
 
-// Producer of the app baseline profile for arm b. Needs an API 33+ device (the XK03H is API 30 and locked), so
-// profile generation runs on a Gradle Managed Device; see docs/benchmarks for what was actually used.
+// Producer of the launcher's baseline profile. Needs an API 33+ device (the XK03H is API 30 and locked), so profile
+// generation runs on a Gradle Managed Device; see docs/benchmarks for what was actually used.
 android {
     namespace = "dev.xgimitv.home.baselineprofile"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
@@ -16,10 +16,7 @@ android {
     }
 
     targetProjectPath = ":launcher"
-
-    // Only arm b gets a profile.
     experimentalProperties["android.experimental.self-instrumenting"] = true
-    defaultConfig.missingDimensionStrategy("arm", "b")
 
     testOptions.managedDevices.localDevices {
         create("pixel6Api33") {

@@ -131,7 +131,7 @@ class HomeBuilderTest {
         assertNull(hidden.tip)
 
         val self = (1..6).map { LaunchEvent(dev.xgimitv.home.core.system.LauncherIds.PACKAGE, now - it * DAY - 10 * 60_000) }
-        val withSelf = HomeBuilder.build(inputs(installed = installed + (dev.xgimitv.home.core.system.LauncherIds.PACKAGE to "Alcove"), ctx = TipContext(now, UTC, events = self)))
+        val withSelf = HomeBuilder.build(inputs(installed = installed + (dev.xgimitv.home.core.system.LauncherIds.PACKAGE to "Halo TV"), ctx = TipContext(now, UTC, events = self)))
         assertNull(withSelf.tip)
     }
 
