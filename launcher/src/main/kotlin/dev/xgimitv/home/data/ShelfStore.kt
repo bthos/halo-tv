@@ -125,6 +125,22 @@ class ShelfStore(context: Context) {
         file(name).delete()
     }
 
+    // ---- backdrops of «Продолжить» ----
+
+    private val backdrops = File(directory, "backdrops")
+
+    fun backdrop(name: String): File = File(backdrops, name)
+
+    fun backdropNames(): Set<String> = backdrops.list()?.toHashSet() ?: emptySet()
+
+    /** Written outside the backdrop folder, so a sync that runs meanwhile does not take it for a stranger. */
+    fun stageBackdrop(name: String, bytes: ByteArray): File? = stageFile(file("backdrop-$name"), bytes)
+
+    fun commitBackdrop(staged: File, name: String) {
+        backdrops.mkdirs()
+        commitFile(staged, backdrop(name))
+    }
+
     private fun readFile(file: File): String? = try {
         if (file.isFile) file.readText() else null
     } catch (e: IOException) {

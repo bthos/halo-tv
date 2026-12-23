@@ -10,6 +10,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import dev.xgimitv.home.MediaAccessService
+import dev.xgimitv.home.core.screensaver.DreamSelection
+import dev.xgimitv.home.core.screensaver.DreamSettings
 import dev.xgimitv.home.core.system.AccessFacts
 import dev.xgimitv.home.core.system.AccessRow
 import dev.xgimitv.home.core.system.AccessRows
@@ -34,9 +36,28 @@ class SystemAccess(private val context: Context) {
                 homeRoleHeld = Build.VERSION.SDK_INT >= 29 && role!!.isRoleHeld(RoleManager.ROLE_HOME),
                 mediaGranted = context.getSystemService(NotificationManager::class.java)
                     .isNotificationListenerAccessGranted(ComponentName(context, MediaAccessService::class.java)),
+                // No row without a system screen that can choose the screensaver.
+                screensaver = if (intent(SystemScreen.SCREENSAVER) == null) null else dreamSelection() == DreamSelection.OURS,
             ),
         )
     }
+
+    /** What the system would start on idle; [DreamSelection.OFF] where the settings cannot be read. */
+    fun dreamSelection(): DreamSelection = try {
+        val resolver = context.contentResolver
+        // Hidden constants of Settings.Secure, readable by an app on API 30.
+        DreamSettings.selection(
+            Settings.Secure.getString(resolver, "screensaver_enabled"),
+            Settings.Secure.getString(resolver, "screensaver_components"),
+            context.packageName,
+            LauncherIds.DREAM_SERVICE,
+        )
+    } catch (e: SecurityException) {
+        DreamSelection.OFF
+    }
+
+    fun screenOffTimeoutMs(): Long =
+        Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, DEFAULT_TIMEOUT_MS).toLong()
 
     /** What HOME opens now is this launcher. */
     fun homeIsOurs(): Boolean =
@@ -86,6 +107,11 @@ class SystemAccess(private val context: Context) {
             Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
         )
         SystemScreen.NOTIFICATION_ACCESS -> real(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        // AOSP TV Settings has the screen under its class name; on the XK03H the action resolves to nothing.
+        SystemScreen.SCREENSAVER -> real(
+            Intent().setClassName(TV_SETTINGS, "$TV_SETTINGS.device.display.daydream.DaydreamActivity"),
+            Intent(Settings.ACTION_DREAM_SETTINGS),
+        )
         SystemScreen.SETTINGS -> Intent(Settings.ACTION_SETTINGS)
     }
 
@@ -96,5 +122,6 @@ class SystemAccess(private val context: Context) {
 
     private companion object {
         const val TV_SETTINGS = "com.android.tv.settings"
+        const val DEFAULT_TIMEOUT_MS = 5 * 60_000
     }
 }

@@ -3,8 +3,8 @@ plugins {
     application
 }
 
-// Host-side CLI. Today: `card validate <cards.json>`. The doctor | handover | restore | bench commands wire the
-// planner, Installer and bench parsers to a real adb transport and arrive with the launcher build.
+// Host-side CLI: `card validate <cards.json>` and, for development, `screensaver enable|disable|status`. The doctor |
+// handover | restore | bench commands wire the planner, Installer and bench parsers to the adb transport later.
 // Talks to the projector only through AdbTransport, so every rule is testable with an in-memory fake.
 dependencies {
     implementation(project(":core"))

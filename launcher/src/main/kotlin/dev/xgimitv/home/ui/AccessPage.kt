@@ -73,11 +73,16 @@ class AccessPage(private val activity: MainActivity, private val ui: Ui, private
     }
 
     private inner class RowView(id: AccessId) {
-        private val label = if (id == AccessId.HOME) "Открывать по кнопке HOME" else "Показывать, что на паузе"
-        private val gives = if (id == AccessId.HOME) {
-            "Кнопка HOME и включение проектора открывают Halo TV"
-        } else {
-            "Главная предложит продолжить то, что стоит на паузе. Уведомления не читаются"
+        private val label = when (id) {
+            AccessId.HOME -> "Открывать по кнопке HOME"
+            AccessId.MEDIA -> "Показывать, что на паузе"
+            AccessId.SCREENSAVER -> "Показывать заставку на простое"
+        }
+        private val gives = when (id) {
+            AccessId.HOME -> "Кнопка HOME и включение проектора открывают Halo TV"
+            AccessId.MEDIA ->
+                "Главная предложит продолжить то, что стоит на паузе, заставка покажет, что играет. Уведомления не читаются"
+            AccessId.SCREENSAVER -> "Заставка Halo TV поверх любого приложения"
         }
         private val check = ui.icon(R.drawable.ic_check, 32, ui.colors.ok)
         private val state: TextView = ui.text("", 28, weight = Weight.STRONG)
@@ -147,6 +152,11 @@ class AccessPage(private val activity: MainActivity, private val ui: Ui, private
                 "Отключить: в доступе к уведомлениям Halo TV → выключить"
             } else {
                 "В доступе к уведомлениям включите Halo TV"
+            }
+            SystemScreen.SCREENSAVER -> if (on) {
+                "Отключить: выберите там другую заставку или выключите её"
+            } else {
+                "В открывшемся списке заставок выберите Halo TV"
             }
             SystemScreen.SETTINGS -> error("the fallback has its own text")
         }

@@ -11,6 +11,7 @@ data class WatchProvider(val name: String, val packageName: String?, val launcha
 
 object TmdbParser {
     const val POSTER_BASE = "https://image.tmdb.org/t/p/w342"
+    const val BACKDROP_BASE = "https://image.tmdb.org/t/p/w1280"
 
     /**
      * The titles of a list response. Broken items and people are skipped. Null means the response is unusable and the
@@ -43,6 +44,7 @@ object TmdbParser {
             year = date?.take(4)?.toIntOrNull(),
             posterUrl = item.string("poster_path")?.takeIf { it.startsWith("/") }?.let { POSTER_BASE + it },
             rating = item.double("vote_average")?.takeIf { it > 0 },
+            backdropUrl = item.string("backdrop_path")?.takeIf { it.startsWith("/") }?.let { BACKDROP_BASE + it },
         )
     }
 

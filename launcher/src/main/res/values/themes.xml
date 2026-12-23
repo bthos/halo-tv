@@ -5,5 +5,10 @@
         <item name="android:windowBackground">@color/wall</item>
     </style>
 
+    <!-- The screensaver's first frame is black. -->
+    <style name="Theme.Halo.Saver">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+
     <color name="wall">#FF120C07</color>
 </resources>

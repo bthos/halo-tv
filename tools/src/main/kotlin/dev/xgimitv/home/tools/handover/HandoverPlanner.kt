@@ -92,7 +92,7 @@ object HandoverPlanner {
         }
     }
 
-    private fun restore(key: String, previous: String?): AdbStep =
+    internal fun restore(key: String, previous: String?): AdbStep =
         if (previous == null || previous.isBlank() || previous == "null") {
             AdbStep("Delete $key (it was not set)", "shell settings delete secure $key", mutating = true)
         } else {

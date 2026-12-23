@@ -80,10 +80,14 @@ import dev.xgimitv.home.core.tip.Leaving
 import dev.xgimitv.home.core.tip.PausedMedia
 import dev.xgimitv.home.core.tip.Tip
 import dev.xgimitv.home.core.tip.TipAction
-import dev.xgimitv.home.core.tip.TipContext
 import dev.xgimitv.home.core.tip.TipRouter
 import dev.xgimitv.home.data.InstalledApp
 import dev.xgimitv.home.data.PushedFiles
+import dev.xgimitv.home.core.screensaver.DayPart
+import dev.xgimitv.home.core.screensaver.SaverHost
+import dev.xgimitv.home.data.tipContext
+import dev.xgimitv.home.saver.ScreensaverActivity
+import dev.xgimitv.home.ui.SaverPage
 import dev.xgimitv.home.ui.AccessPage
 import dev.xgimitv.home.ui.AboutDataPage
 import dev.xgimitv.home.ui.AppsPage
@@ -165,12 +169,19 @@ class MainActivity : Activity() {
         override fun run() {
             firstFrameDrawn = true
             app.shelf.refreshDue(situation())
+            app.shelf.syncBackdrops()
             ticker.postDelayed(this, REFRESH_TICK_MS)
         }
     }
 
     /** A system screen was opened from here (Настройки, Доступы): coming back returns to the same page, not to Home. */
     private var inSystemSettings = false
+
+    /** The row of the page a system screen or a preview was opened from, to stay on that page and focus it again. */
+    private var returnTo: String? = null
+
+    /** The Home-only screensaver (AC-4): starts after the remote has been idle on Home. */
+    private val startScreensaver = Runnable { startActivity(ScreensaverActivity.intent(this, preview = false)) }
 
     /** The access whose system screen is open, so focus can move on once it is granted. */
     private var accessOpened: AccessId? = null
@@ -261,7 +272,9 @@ class MainActivity : Activity() {
         app.media.cancelResume()
         // Some system screens only cover the launcher, so this is where the state is read again (AC-3).
         inSystemSettings = false
+        returnTo = null
         (page as? AccessPage)?.refresh(accessOpened)
+        (page as? SaverPage)?.bind()
         accessOpened = null
         // Only now: opening it in onActivityResult would have this resume take its flags back.
         roleRefused?.let {
@@ -270,12 +283,28 @@ class MainActivity : Activity() {
         }
         // After the first frame: a refresh never happens before it (AC-1).
         ticker.postDelayed(refreshTick, FIRST_REFRESH_MS)
+        armScreensaver()
     }
 
     override fun onPause() {
         super.onPause()
         resumed = false
         ticker.removeCallbacks(refreshTick)
+        ticker.removeCallbacks(startScreensaver)
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        app.saver.ranOut = false
+        armScreensaver()
+    }
+
+    /** Counts the idle time again. It runs only while Home itself is in front and the system does not do it. */
+    private fun armScreensaver() {
+        ticker.removeCallbacks(startScreensaver)
+        if (!resumed || app.saver.ranOut) return
+        val delay = SaverHost.homeTimerMs(app.saver.facts(settled.config), homeInFront = nav.top == null) ?: return
+        ticker.postDelayed(startScreensaver, delay)
     }
 
     override fun onStop() {
@@ -325,6 +354,8 @@ class MainActivity : Activity() {
         if (dpad && current != null) {
             // The page sees the press; the release of a handled press is swallowed with it.
             if (event.action == KeyEvent.ACTION_DOWN && current.onKey(event.keyCode)) {
+                // The framework does not see this press, and the idle count must.
+                onUserInteraction()
                 handledKey = event.keyCode
                 return true
             }
@@ -369,9 +400,9 @@ class MainActivity : Activity() {
         model = buildHome()
         modelStale = false
         contentStale = false
-        if (inSystemSettings) {
+        if (inSystemSettings || returnTo != null) {
             inSystemSettings = false
-            render("system")
+            render(returnTo ?: "system")
         } else {
             // A first run that is interrupted (HOME, screen off) goes on from the step it was on.
             nav = when {
@@ -392,18 +423,7 @@ class MainActivity : Activity() {
                 grownDock = store.grownDock,
                 roomInputs = roomInputs(),
                 shelf = app.shelf.availability(),
-                ctx = TipContext(
-                    nowMs = settled.atMs,
-                    zone = ZoneId.systemDefault(),
-                    suggestionsEnabled = store.suggestions,
-                    events = store.events,
-                    inputWake = app.inputs.lastWake,
-                    dismissals = store.dismissals,
-                    justClosed = settled.justClosed,
-                    cards = settled.cards,
-                    paused = settled.paused,
-                    shelf = app.shelf.facts(settled.justClosedKey, settled.atMs),
-                ),
+                ctx = app.tipContext(settled.atMs, settled.cards, settled.paused, settled.justClosed, settled.justClosedKey),
                 status = statusInputs(),
             ),
         )
@@ -460,6 +480,7 @@ class MainActivity : Activity() {
         pageLayer.addView(next.view)
         redrawCard(entering = false)
         next.focus(restoreId)
+        armScreensaver()
     }
 
     private fun createPage(screen: Screen?): Page {
@@ -499,6 +520,9 @@ class MainActivity : Activity() {
             Screen.CHANNELS -> ChannelsPage(this, ui)
             Screen.SETUP -> SetupPage(this, ui, setupMode)
             Screen.ADD_CHANNELS -> SourcesPage(this, ui)
+            Screen.SAVER, Screen.SAVER_SCENE, Screen.SAVER_LIGHT, Screen.SAVER_TIME,
+            Screen.SAVER_MUSIC, Screen.SAVER_OVERLAY, Screen.SAVER_NET,
+            -> SaverPage(this, ui, screen)
             // Home Assistant is a separate feature; nothing pushes this screen yet.
             Screen.SETTINGS_HA -> error("$screen is not built")
         }
@@ -705,6 +729,7 @@ class MainActivity : Activity() {
         launchedKey = "title:${title.key}"
         val store = app.shelf.store
         store.continued = ContinueList.record(store.continued, title, pkg, System.currentTimeMillis())
+        app.shelf.syncBackdrops()
     }
 
     fun toggleWatch(title: ShelfTitle) {
@@ -828,6 +853,8 @@ class MainActivity : Activity() {
         // Мой список is the user's own and stays (M-6).
         app.shelf.store.continued = emptyList()
         app.shelf.store.channelLaunches = emptyList()
+        // The pictures of what was in «Продолжить» go with it.
+        app.shelf.syncBackdrops()
         modelStale = true
     }
 
@@ -849,6 +876,21 @@ class MainActivity : Activity() {
         false
     }
 
+    // ---- screensaver ----
+
+    /** «Показать сейчас» and the other previews; back on the row [rowId] when it ends. */
+    fun previewScreensaver(rowId: String, scene: String? = null, part: DayPart? = null) {
+        returnTo = rowId
+        startActivity(ScreensaverActivity.intent(this, preview = true, scene = scene, part = part))
+    }
+
+    /** The system screen of [id], from a row of «Заставка». */
+    fun openSaverAccess(id: AccessId, rowId: String) {
+        val row = app.access.rows().firstOrNull { it.id == id } ?: return
+        returnTo = rowId
+        openAccess(row, app.access.screen(row))
+    }
+
     // ---- accesses ----
 
     fun openAccess(row: AccessRow, screen: SystemScreen) {
@@ -868,6 +910,9 @@ class MainActivity : Activity() {
         // Never a dead OK: a screen that will not start gives way to Settings with the way written out.
         if (screen != SystemScreen.SETTINGS && intent != null && openSystemScreen(intent)) {
             inSystemSettings = true
+        } else if (row.id == AccessId.SCREENSAVER) {
+            // No menu path to it is verified on the device, so none is written out.
+            failed("Не удалось открыть экран заставки")
         } else {
             // A toast stays readable over Settings; queued twice, the long path stays up long enough to read.
             repeat(2) { Toast.makeText(this, AccessPage.menuPath(row), Toast.LENGTH_LONG).show() }

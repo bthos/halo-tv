@@ -14,6 +14,7 @@ import dev.xgimitv.home.core.confirm.ArmedConfirm
 import dev.xgimitv.home.core.home.AppOrder
 import dev.xgimitv.home.core.home.Screen
 import dev.xgimitv.home.core.legal.AboutData
+import dev.xgimitv.home.core.screensaver.SaverHost
 import dev.xgimitv.home.core.theme.Palette
 import dev.xgimitv.home.core.theme.Theme
 import dev.xgimitv.home.core.theme.WallCalibration
@@ -52,6 +53,9 @@ class SettingsPage(private val activity: MainActivity, private val ui: Ui, about
         row("access", "Доступы", "включено ${accesses.count { it.on }} из ${accesses.size}") {
             activity.show(Screen.ACCESS, "access")
         }
+        val saver = activity.app.saver
+        val scene = SaverPage.sceneName(saver.settings().pinned)
+        row("saver", "Заставка", SaverHost.summary(saver.facts(), scene)) { activity.show(Screen.SAVER, "saver") }
         row("shelf", "Полка", "о данных") { activity.show(Screen.SETTINGS_ABOUT_DATA, "shelf") }
         row("howto", "Как управлять", "показать схему") { activity.show(Screen.HOW_TO, "howto") }
         row("system", "Система", "настройки Android") { activity.openSystemSettings() }

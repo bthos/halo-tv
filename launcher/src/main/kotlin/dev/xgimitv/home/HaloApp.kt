@@ -13,6 +13,7 @@ import dev.xgimitv.home.data.PushedFiles
 import dev.xgimitv.home.data.Store
 import dev.xgimitv.home.data.TvInputs
 import dev.xgimitv.home.data.SystemAccess
+import dev.xgimitv.home.saver.Saver
 import dev.xgimitv.home.ui.Fonts
 
 /** The adapters, wired by hand (D-5). They live as long as the process. */
@@ -29,4 +30,5 @@ class HaloApp : Application() {
     val shelf by lazy { Shelf(ShelfStore(this), network) }
     val posters by lazy { Posters(this) }
     val access by lazy { SystemAccess(this) }
+    val saver by lazy { Saver(this) }
 }

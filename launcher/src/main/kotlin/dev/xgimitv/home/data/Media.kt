@@ -2,6 +2,8 @@ package dev.xgimitv.home.data
 
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Bitmap
+import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
@@ -9,13 +11,17 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import dev.xgimitv.home.MediaAccessService
+import dev.xgimitv.home.core.screensaver.SessionTrack
 import dev.xgimitv.home.core.system.Playback
 import dev.xgimitv.home.core.system.ResumeStep
 import dev.xgimitv.home.core.system.ResumeWait
 import dev.xgimitv.home.core.system.SessionState
 import dev.xgimitv.home.core.tip.PausedMedia
 
-/** What other apps have paused, read from their media sessions; nothing without the notification-listener access. */
+/** A media session as the screensaver shows it. */
+class NowPlaying(val track: SessionTrack, val art: Bitmap?)
+
+/** What other apps play or have paused, read from their media sessions; nothing without the notification-listener access. */
 class Media(private val context: Context) {
     private val manager get() = context.getSystemService(MediaSessionManager::class.java)
     private val listener = ComponentName(context, MediaAccessService::class.java)
@@ -29,6 +35,79 @@ class Media(private val context: Context) {
             .map { PausedMedia(it.packageName, it.metadata?.description?.title?.toString()) }
     } catch (e: SecurityException) {
         emptyList() // access not granted
+    }
+
+    /** Follows the sessions until [SessionWatch.close]. */
+    fun watchSessions(): SessionWatch = SessionWatch()
+
+    /** Kept up to date by callbacks, so a look once a second costs no calls into other processes. */
+    inner class SessionWatch : MediaSessionManager.OnActiveSessionsChangedListener {
+        private inner class Session(val controller: MediaController) : MediaController.Callback() {
+            var metadata: MediaMetadata? = controller.metadata
+            var playback: Playback = playback(controller)
+            var shown: NowPlaying? = null
+
+            override fun onMetadataChanged(metadata: MediaMetadata?) {
+                this.metadata = metadata
+                shown = null
+            }
+
+            override fun onPlaybackStateChanged(state: PlaybackState?) {
+                playback = playback(controller)
+                shown = null
+            }
+
+            fun now(): NowPlaying = shown ?: run {
+                val data = metadata
+                val art = data?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                    ?: data?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                    ?: data?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+                fun text(vararg keys: String) = keys.firstNotNullOfOrNull { data?.getString(it)?.takeIf(String::isNotBlank) }
+                NowPlaying(
+                    SessionTrack(
+                        packageName = controller.packageName,
+                        playback = playback,
+                        title = text(MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE),
+                        artist = text(MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST),
+                        album = text(MediaMetadata.METADATA_KEY_ALBUM),
+                        hasArt = art != null,
+                        artUri = text(
+                            MediaMetadata.METADATA_KEY_ALBUM_ART_URI,
+                            MediaMetadata.METADATA_KEY_ART_URI,
+                            MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI,
+                        ),
+                    ),
+                    art,
+                ).also { shown = it }
+            }
+        }
+
+        private var sessions: List<Session> = emptyList()
+
+        init {
+            try {
+                manager.addOnActiveSessionsChangedListener(this, listener, main)
+                onActiveSessionsChanged(manager.getActiveSessions(listener))
+            } catch (e: SecurityException) {
+                sessions = emptyList() // access not granted
+            }
+        }
+
+        override fun onActiveSessionsChanged(controllers: MutableList<MediaController>?) {
+            sessions.forEach { it.controller.unregisterCallback(it) }
+            sessions = controllers.orEmpty().map { controller ->
+                Session(controller).also { controller.registerCallback(it, main) }
+            }
+        }
+
+        /** In the system's priority order. */
+        fun current(): List<NowPlaying> = sessions.map { it.now() }
+
+        fun close() {
+            sessions.forEach { it.controller.unregisterCallback(it) }
+            sessions = emptyList()
+            manager.removeOnActiveSessionsChangedListener(this)
+        }
     }
 
     /**

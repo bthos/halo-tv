@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- The screensaver keeps the projector awake while it is up; granted at install. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <!-- What the app list, the dock and the input probe have to see (targetSdk 34 hides packages otherwise). -->
     <queries>
         <intent>
@@ -52,6 +55,12 @@
         <intent>
             <action android:name="android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS" />
         </intent>
+        <intent>
+            <action android:name="android.settings.DREAM_SETTINGS" />
+        </intent>
+        <package android:name="com.android.tv.settings" />
+        <!-- XGIMI's power menu, for the offer to turn the display off while music plays. -->
+        <package android:name="com.xgimi.misckey" />
     </queries>
 
     <!-- Users' playlists and streams are often plain http; the TMDB and RTVE addresses are https literals. -->
@@ -88,6 +97,28 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The screensaver. The system stores this class name as the user's choice: never rename it. -->
+        <service
+            android:name=".saver.HaloDreamService"
+            android:exported="true"
+            android:icon="@drawable/banner"
+            android:label="Halo TV"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+
+        <!-- The same scenes over Home: «Показать сейчас» and the Home-only mode. -->
+        <activity
+            android:name=".saver.ScreensaverActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Halo.Saver" />
 
         <!-- Only for MediaSessionManager (the paused-media card); the user grants the access from «Доступы». -->
         <service

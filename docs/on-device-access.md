@@ -5,11 +5,11 @@ Everything here is done on the TV with the remote. No computer and no adb.
 ## Where to grant access
 
 - First run: step 2 of 3, **Доступы**. **Позже** or BACK skips it.
-- Any time later: **Настройки → Доступы** (the row shows how many are on, e.g. «включено 1 из 2»).
+- Any time later: **Настройки → Доступы** (the row shows how many are on, e.g. «включено 1 из 3»).
 
 Each row shows **включено** or **выключено**. Press OK on a row to open the system screen that changes it, then come back: the state updates by itself. A grant made or withdrawn outside Halo TV shows too.
 
-If the TV has no direct screen for a row, Android Settings opens and a message shows the menu path. Halo TV works without either access.
+If the TV has no direct screen for a row, Android Settings opens and a message shows the menu path. Halo TV works without any of them.
 
 ## Открывать по кнопке HOME
 
@@ -35,7 +35,7 @@ The accessibility service reacts only to the HOME key and to the stock home scre
 
 ## Показывать, что на паузе
 
-Home offers to continue what is paused. Notifications are not read.
+Home offers to continue what is paused, and the screensaver shows what is playing. Notifications are not read.
 
 OK opens notification access; turn **Halo TV** on. Path, if Settings opens instead:
 Apps (Приложения) → Special app access (Специальный доступ) → Notification access (Уведомления) → **Halo TV**
@@ -45,6 +45,12 @@ Apps (Приложения) → Special app access (Специальный до�
 ### Known limit: YouTube
 
 **Продолжить** opens the app and, for up to 15 seconds, waits to press play for you. YouTube reopens the video paused and does not tell Android about it until playback starts, so **press Play in YouTube yourself**.
+
+## Показывать заставку на простое
+
+Makes the Halo TV screensaver appear over any app. The row is there only if the TV has a system screen for choosing a screensaver.
+
+OK opens that screen; choose **Halo TV**. To turn it off, choose another screensaver there or switch screensavers off. Settings, scenes and the Home-only mode: [Screensaver](screensaver.md).
 
 ## Removing an app from the dock (hold OK)
 

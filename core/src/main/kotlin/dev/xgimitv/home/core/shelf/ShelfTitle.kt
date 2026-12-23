@@ -20,6 +20,8 @@ data class ShelfTitle(
     val ageLabel: String? = null,
     val genres: List<String> = emptyList(),
     val expiring: Boolean = false,
+    /** A wide picture of at most 1280 px, for the screensaver. */
+    val backdropUrl: String? = null,
 ) {
     /** `tmdb:movie:<id>`, `tmdb:tv:<id>`, `rtve:pr:<id>` or `rtve:v:<id>`. */
     val key: String

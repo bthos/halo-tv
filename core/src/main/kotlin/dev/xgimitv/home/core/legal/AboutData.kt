@@ -17,12 +17,17 @@ object AboutData {
 
     private const val JUSTWATCH = "Где смотреть — данные JustWatch."
 
+    /** Courtesy credits for the screensaver's footage and photograph, both public domain. */
+    private const val SCENE_CREDITS =
+        "Заставка: камин — National Park Service / Gregory Purifoy, звёздное небо — Joshua Tree National Park, NPS."
+
     /** The JustWatch line appears only when watch-provider data is shown on screen. */
     fun lines(providerDataShown: Boolean): List<String> =
         buildList {
             add(TMDB_NOTICE)
             add(TMDB_GLOSS)
             add(RTVE_NOTICE)
+            add(SCENE_CREDITS)
             if (providerDataShown) add(JUSTWATCH)
         }
 }

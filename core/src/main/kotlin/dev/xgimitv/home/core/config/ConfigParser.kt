@@ -1,6 +1,8 @@
 package dev.xgimitv.home.core.config
 
 import dev.xgimitv.home.core.launch.LaunchAction
+import dev.xgimitv.home.core.screensaver.ScreensaverSettings
+import dev.xgimitv.home.core.screensaver.SettingsCodec
 import dev.xgimitv.home.core.setup.Secret
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -46,7 +48,8 @@ object ConfigParser {
         val columns = columns(obj["columns"], warnings)
         val openOnStart = openOnStart(obj["open_on_start"], warnings)
         val shelf = shelf(obj["shelf"], warnings)
-        return ConfigResult.Valid(Config(dock, hidden, renames, columns, openOnStart, shelf), warnings)
+        val screensaver = screensaver(obj["screensaver"], warnings)
+        return ConfigResult.Valid(Config(dock, hidden, renames, columns, openOnStart, shelf, screensaver), warnings)
     }
 
     private fun strings(element: JsonElement?, key: String, warnings: MutableList<String>): List<String> {
@@ -91,6 +94,17 @@ object ConfigParser {
         val action = (element as? JsonPrimitive)?.contentOrNull?.let(LaunchAction::parse)
         if (action == null) warnings += "open_on_start is not a valid action (app:<pkg>, input:hdmi1, intent:<uri>); ignored"
         return action
+    }
+
+    private fun screensaver(element: JsonElement?, warnings: MutableList<String>): ScreensaverSettings {
+        if (element == null) return ScreensaverSettings()
+        if (element !is JsonObject) {
+            warnings += "screensaver must be an object; ignored"
+            return ScreensaverSettings()
+        }
+        val decoded = SettingsCodec.decode(element)
+        warnings += decoded.warnings
+        return decoded.settings
     }
 
     private fun shelf(element: JsonElement?, warnings: MutableList<String>): ShelfConfig {

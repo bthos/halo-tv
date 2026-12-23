@@ -1,9 +1,12 @@
 package dev.xgimitv.home.data
 
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 
 /** [status] is null when nothing came back; [body] is there only for a 2xx answer within the cap. */
 class Fetched(val status: Int?, val body: ByteArray?) {
@@ -29,6 +32,7 @@ object Web {
         headers: Map<String, String> = emptyMap(),
         truncate: Boolean = false,
         cancelled: () -> Boolean = { false },
+        timeoutMs: Int = TIMEOUT_MS,
     ): Fetched {
         var address = url
         var send = headers
@@ -38,8 +42,8 @@ object Web {
                 val target = URL(address)
                 if (target.protocol != "http" && target.protocol != "https") return Fetched(null, null)
                 val connection = target.openConnection() as HttpURLConnection
-                connection.connectTimeout = TIMEOUT_MS
-                connection.readTimeout = TIMEOUT_MS
+                connection.connectTimeout = timeoutMs
+                connection.readTimeout = timeoutMs
                 // Followed by hand: the platform does not cross http/https, and headers must not reach another host.
                 connection.instanceFollowRedirects = false
                 for ((name, value) in send) connection.setRequestProperty(name, value)
@@ -81,5 +85,67 @@ object Web {
             return Fetched(null, null)
         }
         return Fetched(null, null) // too many redirects
+    }
+
+    /**
+     * Blocking. Streams an https file of at most [bytes] into [into], following redirects that stay on https. There is
+     * no limit on the whole download, only on connecting and on a stall. Returns the SHA-256 of what was written, or
+     * null when the file did not arrive whole; [into] is then the caller's to delete.
+     */
+    fun download(
+        url: String,
+        into: File,
+        bytes: Long,
+        connectMs: Int,
+        stallMs: Int,
+        cancelled: () -> Boolean,
+    ): String? {
+        var address = url
+        try {
+            repeat(MAX_REDIRECTS + 1) {
+                val target = URL(address)
+                if (target.protocol != "https") return null
+                val connection = target.openConnection() as HttpURLConnection
+                connection.connectTimeout = connectMs
+                connection.readTimeout = stallMs
+                connection.instanceFollowRedirects = false
+                try {
+                    val status = connection.responseCode
+                    if (status in 300..399) {
+                        address = URL(target, connection.getHeaderField("Location") ?: return null).toString()
+                        return@repeat
+                    }
+                    if (status != 200) return null
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    connection.inputStream.use { input ->
+                        FileOutputStream(into).use { out ->
+                            val buffer = ByteArray(64 * 1024)
+                            var total = 0L
+                            while (true) {
+                                if (cancelled()) return null
+                                val n = input.read(buffer)
+                                if (n < 0) break
+                                total += n
+                                if (total > bytes) return null
+                                out.write(buffer, 0, n)
+                                digest.update(buffer, 0, n)
+                            }
+                            // Without this a rename can reach the disk before the data does.
+                            out.fd.sync()
+                        }
+                    }
+                    return digest.digest().joinToString("") { "%02x".format(it) }
+                } finally {
+                    connection.disconnect()
+                }
+            }
+        } catch (e: IOException) {
+            return null
+        } catch (e: IllegalArgumentException) {
+            return null
+        } catch (e: SecurityException) {
+            return null
+        }
+        return null // too many redirects
     }
 }

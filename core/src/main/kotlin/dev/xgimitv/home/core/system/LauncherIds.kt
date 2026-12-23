@@ -8,6 +8,9 @@ object LauncherIds {
 
     /** Full class name of the notification listener whose access lets the launcher see media sessions. */
     const val MEDIA_LISTENER = "dev.xgimitv.home.MediaAccessService"
+
+    /** Full class name of the screensaver. Never rename it: the system stores it as the user's choice. */
+    const val DREAM_SERVICE = "dev.xgimitv.home.saver.HaloDreamService"
 }
 
 /** Packages no handover may ever disable or uninstall, whatever a profile says. Observed on the XK03H (docs/devices). */

@@ -24,6 +24,7 @@ import dev.xgimitv.home.core.setup.CheckResult
 import dev.xgimitv.home.core.setup.PlaylistCheck
 import dev.xgimitv.home.core.setup.Secret
 import dev.xgimitv.home.core.shelf.ApiRequest
+import dev.xgimitv.home.core.shelf.Backdrops
 import dev.xgimitv.home.core.shelf.FetchTickets
 import dev.xgimitv.home.core.shelf.FeedKind
 import dev.xgimitv.home.core.shelf.RefreshPolicy
@@ -170,6 +171,7 @@ class Shelf(val store: ShelfStore, private val network: Network) {
 
     /** The network is back: what failed may be tried at once, whatever the interval says. */
     fun retryFailed() {
+        failedBackdrops.clear()
         for (kind in listOf(FeedKind.TMDB, FeedKind.NOW_NEXT, FeedKind.CATALOGUE)) {
             if (store.error(feed(kind)) != null) retry(kind)
         }
@@ -275,6 +277,39 @@ class Shelf(val store: ShelfStore, private val network: Network) {
         }
         store.watchlist = update(store.watchlist)
         store.continued = update(store.continued)
+        syncBackdrops()
+    }
+
+    // ---- backdrops ----
+
+    private val fetchingBackdrops = HashSet<String>()
+
+    /** Not tried again until the network comes back or the process starts anew. */
+    private val failedBackdrops = HashSet<String>()
+
+    /**
+     * The screensaver's pictures of what is in «Продолжить» (AC-12): what no longer belongs goes at once, what is
+     * missing is fetched. This is shelf traffic, made while the shelf is in use; the screensaver only reads.
+     */
+    fun syncBackdrops() {
+        val plan = Backdrops.plan(store.continued, store.backdropNames(), System.currentTimeMillis())
+        plan.delete.forEach { store.backdrop(it).delete() }
+        if (!online()) return
+        for (saved in plan.fetch) {
+            val url = saved.title.backdropUrl ?: continue
+            val name = Backdrops.fileName(saved.title.key)
+            if (name in failedBackdrops || !fetchingBackdrops.add(name)) continue
+            act({ Web.get(url, BACKDROP_CAP).body?.let { store.stageBackdrop(name, it) } }) { staged ->
+                fetchingBackdrops -= name
+                if (staged == null) {
+                    failedBackdrops += name
+                    return@act
+                }
+                // The title may have left the list while its picture was on the way.
+                val wanted = Backdrops.plan(store.continued, emptySet(), System.currentTimeMillis()).fetch
+                if (wanted.any { Backdrops.fileName(it.title.key) == name }) store.commitBackdrop(staged, name) else staged.delete()
+            }
+        }
     }
 
     /** `route · what happened`, without the query. */
@@ -542,6 +577,7 @@ class Shelf(val store: ShelfStore, private val network: Network) {
         const val LIVES_FILE = "lives.json"
         const val CATALOGUE_FILE = "catalogue.json"
         const val TMDB_CAP = 512 * 1024
+        const val BACKDROP_CAP = 2 * 1024 * 1024
         const val RTVE_CAP = 1024 * 1024
         const val PLAYLIST_CAP = 5 * 1024 * 1024
         const val MAX_ROW = 20
