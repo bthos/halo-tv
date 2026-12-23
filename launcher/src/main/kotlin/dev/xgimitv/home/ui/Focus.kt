@@ -16,8 +16,8 @@ import kotlin.math.roundToInt
  * Nothing here takes layout space. Change the look of focus here.
  */
 object FocusStyle {
-    private const val SCALE = 1.04f
-    private const val DURATION_MS = 120L
+    const val SCALE = 1.04f
+    const val DURATION_MS = 120L
     private const val GAP = 4
 
     /** The halo is six flat 2 px bands, 12 px in all, fading outwards: fixed alphas, no blur. */

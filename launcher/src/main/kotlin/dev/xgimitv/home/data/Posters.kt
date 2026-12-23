@@ -31,11 +31,12 @@ class Posters(context: Context) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
     }
 
-    fun load(url: String, view: ImageView, width: Int, height: Int) {
+    /** [onShown] runs once the image is in the view. */
+    fun load(url: String, view: ImageView, width: Int, height: Int, onShown: () -> Unit) {
         view.tag = url
         val cached = memory.get(url)
         view.setImageBitmap(cached)
-        if (cached != null) return
+        if (cached != null) return onShown()
         val asked = generation
         pool.execute {
             if (asked != generation) return@execute
@@ -45,7 +46,10 @@ class Posters(context: Context) {
             main.post {
                 if (asked != generation) return@post
                 memory.put(url, bitmap)
-                if (view.tag == url) view.setImageBitmap(bitmap)
+                if (view.tag == url) {
+                    view.setImageBitmap(bitmap)
+                    onShown()
+                }
             }
         }
     }

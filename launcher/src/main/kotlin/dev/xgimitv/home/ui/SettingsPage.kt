@@ -41,13 +41,23 @@ class SettingsPage(private val activity: MainActivity, private val ui: Ui, about
             store.appOrder = if (store.appOrder == AppOrder.USAGE) AppOrder.ALPHA else AppOrder.USAGE
             activity.settingsChanged("order")
         }
+        val confirm = if (store.confirmRemoval) "включено" else "выключено"
+        row("confirm_removal", "Спрашивать перед удалением из дока", confirm) {
+            store.confirmRemoval = !store.confirmRemoval
+            activity.settingsChanged("confirm_removal")
+        }
         // Home Assistant is not built yet, so the row only states that nothing is linked.
         row("ha", "Home Assistant", "не подключено", chevron = false, onClick = null)
+        val accesses = activity.app.access.rows()
+        row("access", "Доступы", "включено ${accesses.count { it.on }} из ${accesses.size}") {
+            activity.show(Screen.ACCESS, "access")
+        }
         row("shelf", "Полка", "о данных") { activity.show(Screen.SETTINGS_ABOUT_DATA, "shelf") }
         row("howto", "Как управлять", "показать схему") { activity.show(Screen.HOW_TO, "howto") }
         row("system", "Система", "настройки Android") { activity.openSystemSettings() }
         row("about", "О приложении", about, chevron = false, onClick = null)
-        view.addView(list, ui.at(96, 150, 1200, Ui.WRAP))
+        // More rows than fit: the list scrolls with focus.
+        view.addView(ui.scroller(list), ui.at(80, 134, 1232, 946))
     }
 
     override fun focus(restoreId: String?) {
@@ -77,7 +87,7 @@ class SettingsPage(private val activity: MainActivity, private val ui: Ui, about
         rows[id] = row
         // Ring only: 4 % of a 1200 px row would cross the safe area.
         FocusStyle.apply(ui, row, 20, scale = false) { focused -> if (!focused && id == "forget") disarm() }
-        list.addView(row, ui.size(Ui.MATCH, 80, top = if (list.childCount == 0) 0 else 8))
+        list.addView(row, ui.size(1200, 80, top = if (list.childCount == 0) 0 else 8))
     }
 
     /** Five swatches; OK or RIGHT takes the next theme, LEFT the previous one. */

@@ -248,7 +248,9 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
                     end = "могло измениться"
                 }
                 LiveView.Unknown -> {
-                    programme.text = if (shelf.online() && shelf.store.error("lives") == null) "Загружаю" else ""
+                    // Only while a fetch runs: with music playing none is started on open.
+                    val coming = shelf.refreshing(FeedKind.NOW_NEXT) && shelf.online() && shelf.store.error("lives") == null
+                    programme.text = if (coming) "Загружаю" else ""
                 }
             }
             if (askingForApp) {

@@ -19,32 +19,39 @@ import dev.xgimitv.home.core.confirm.ArmedConfirm
 import dev.xgimitv.home.core.home.TileState
 
 /**
- * The background of an armed item: the danger surface and a bar that drains over the confirm window, so the time
- * limit is visible without colour. With animations off the bar stays full.
+ * A face and a bar along its bottom that runs from [from] to [to], as fractions of the width, so a time limit is
+ * visible without colour. With animations off the bar stays full. Behind an armed item it drains over the confirm
+ * window; over a held tile it fills until the hold completes.
  */
-class DrainFill(
+class TimedBar(
     private val color: Int,
     private val bar: Int,
     private val radius: Float,
     private val barHeight: Float,
     animate: Boolean,
+    from: Float,
+    to: Float,
+    durationMs: Long,
 ) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val clip = Path()
-    private var left = 1f
-
-    init {
-        if (animate) {
-            ValueAnimator.ofFloat(1f, 0f).apply {
-                duration = ArmedConfirm.WINDOW_MS
-                interpolator = LinearInterpolator()
-                addUpdateListener {
-                    left = it.animatedValue as Float
-                    invalidateSelf()
-                }
-                start()
+    private var level = if (animate) from else 1f
+    private val animator = if (!animate) {
+        null
+    } else {
+        ValueAnimator.ofFloat(from, to).apply {
+            duration = durationMs
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                level = it.animatedValue as Float
+                invalidateSelf()
             }
+            start()
         }
+    }
+
+    fun stop() {
+        animator?.cancel()
     }
 
     override fun draw(canvas: Canvas) {
@@ -56,7 +63,7 @@ class DrainFill(
         paint.color = color
         canvas.drawRect(box, paint)
         paint.color = bar
-        canvas.drawRect(box.left, box.bottom - barHeight, box.left + box.width() * left, box.bottom, paint)
+        canvas.drawRect(box.left, box.bottom - barHeight, box.left + box.width() * level, box.bottom, paint)
         canvas.restore()
     }
 
@@ -72,8 +79,16 @@ class DrainFill(
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }
 
-fun Ui.drain(radius: Int): DrainFill =
-    DrainFill(colors.dangerSurface, colors.accent, px(radius).toFloat(), px(6).toFloat(), animate)
+fun Ui.drain(radius: Int): TimedBar = TimedBar(
+    colors.dangerSurface, colors.accent, px(radius).toFloat(), px(6).toFloat(), animate,
+    from = 1f, to = 0f, durationMs = ArmedConfirm.WINDOW_MS,
+)
+
+/** Over a tile under a held OK: a wash from the first moment and a bar that fills until the hold completes. */
+fun Ui.holdBar(radius: Int, durationMs: Long): TimedBar = TimedBar(
+    colors.dangerSurface and 0x00FFFFFF or (0x80 shl 24), colors.accent, px(radius).toFloat(), px(10).toFloat(), animate,
+    from = 0f, to = 1f, durationMs = durationMs,
+)
 
 /** A room or shelf tile: icon and label on top, one status line (two for a how-to) below. */
 class Tile(private val ui: Ui, label: String, icon: Int, labelLines: Int = 1) {

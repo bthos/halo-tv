@@ -85,7 +85,7 @@ class CalibrationPage(
         squares.clear()
         done = null
         val screen = ui.screen()
-        if (firstRun) screen.addView(ui.text("Первый запуск · шаг 1 из 2", 24, ui.colors.fg2), ui.at(96, 188, 800, Ui.WRAP))
+        if (firstRun) screen.addView(ui.text("Первый запуск · шаг 1 из 3", 24, ui.colors.fg2), ui.at(96, 188, 800, Ui.WRAP))
         screen.addView(
             ui.text(if (firstRun) "Настроим под вашу стену" else "Калибровка стены", 52, weight = Weight.DISPLAY, lineHeight = 1.15f),
             ui.at(96, 224, 1500, Ui.WRAP),

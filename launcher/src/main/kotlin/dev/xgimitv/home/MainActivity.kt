@@ -1,6 +1,7 @@
 package dev.xgimitv.home
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -14,10 +15,13 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.graphics.drawable.ColorDrawable
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.Toast
 import dev.xgimitv.home.core.config.Config
 import dev.xgimitv.home.core.history.UsageHistory
 import dev.xgimitv.home.core.home.AppGrid
@@ -46,6 +50,9 @@ import dev.xgimitv.home.core.playlist.Channel
 import dev.xgimitv.home.core.playlist.StreamLink
 import dev.xgimitv.home.core.probe.Capabilities
 import dev.xgimitv.home.core.probe.QuickAction
+import dev.xgimitv.home.core.system.AccessId
+import dev.xgimitv.home.core.system.AccessRow
+import dev.xgimitv.home.core.system.SystemScreen
 import dev.xgimitv.home.core.rank.LaunchEvent
 import dev.xgimitv.home.core.rtve.LiveChannel
 import dev.xgimitv.home.core.rtve.RtveLinks
@@ -77,6 +84,7 @@ import dev.xgimitv.home.core.tip.TipContext
 import dev.xgimitv.home.core.tip.TipRouter
 import dev.xgimitv.home.data.InstalledApp
 import dev.xgimitv.home.data.PushedFiles
+import dev.xgimitv.home.ui.AccessPage
 import dev.xgimitv.home.ui.AboutDataPage
 import dev.xgimitv.home.ui.AppsPage
 import dev.xgimitv.home.ui.CalibrationPage
@@ -161,8 +169,17 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Android Settings was opened from Настройки: coming back returns there, not to Home. */
+    /** A system screen was opened from here (Настройки, Доступы): coming back returns to the same page, not to Home. */
     private var inSystemSettings = false
+
+    /** The access whose system screen is open, so focus can move on once it is granted. */
+    private var accessOpened: AccessId? = null
+
+    /** The role dialog that is open: the row it was asked from, and when. */
+    private var roleAsked: Pair<AccessRow, Long>? = null
+
+    /** The row whose role dialog was never shown: its other screen is opened by the resume that follows. */
+    private var roleRefused: AccessRow? = null
 
     /** A setting changed what Home holds, so it is rebuilt the next time it is drawn. */
     private var modelStale = false
@@ -227,6 +244,8 @@ class MainActivity : Activity() {
         started = true
         registerReceiver(timeTick, IntentFilter(Intent.ACTION_TIME_TICK).apply { addAction(Intent.ACTION_TIMEZONE_CHANGED) })
         app.inputs.onChange = { (page as? HomePage)?.updateInputs() }
+        // Before the settle, so a network that appears while Home is being drawn still counts as new (AC-7).
+        app.network.watch(::networkBack)
         if (!needsSettle) return
         needsSettle = false
         val justClosed = launched
@@ -238,6 +257,17 @@ class MainActivity : Activity() {
         super.onResume()
         resumed = true
         dreaming = false
+        // The user is back: a resume still waiting for its app must not act later (AC-6).
+        app.media.cancelResume()
+        // Some system screens only cover the launcher, so this is where the state is read again (AC-3).
+        inSystemSettings = false
+        (page as? AccessPage)?.refresh(accessOpened)
+        accessOpened = null
+        // Only now: opening it in onActivityResult would have this resume take its flags back.
+        roleRefused?.let {
+            roleRefused = null
+            openWithoutRole(it)
+        }
         // After the first frame: a refresh never happens before it (AC-1).
         ticker.postDelayed(refreshTick, FIRST_REFRESH_MS)
     }
@@ -254,6 +284,7 @@ class MainActivity : Activity() {
         needsSettle = true
         unregisterReceiver(timeTick)
         app.inputs.onChange = null
+        app.network.unwatch()
         app.posters.cancel()
         leaveSetup()
     }
@@ -342,7 +373,12 @@ class MainActivity : Activity() {
             inSystemSettings = false
             render("system")
         } else {
-            nav = if (store.firstRunDone) NavStack.EMPTY else NavStack.EMPTY.push(Screen.CALIBRATION, null)
+            // A first run that is interrupted (HOME, screen off) goes on from the step it was on.
+            nav = when {
+                store.firstRunDone -> NavStack.EMPTY
+                nav.frames.isEmpty() -> NavStack.EMPTY.push(Screen.CALIBRATION, null)
+                else -> nav
+            }
             render(null)
         }
     }
@@ -413,7 +449,8 @@ class MainActivity : Activity() {
 
     private fun render(restoreId: String?) {
         ui = newUi()
-        root.setBackgroundColor(ui.colors.wall)
+        // On the window, not on the root view: the wall is then filled once per frame, not twice.
+        window.setBackgroundDrawable(ColorDrawable(ui.colors.wall))
         page?.dispose()
         app.posters.cancel()
         if (nav.frames.none { it.screen == Screen.RTVE }) search = null
@@ -447,6 +484,7 @@ class MainActivity : Activity() {
                 ::appIcon,
             )
             Screen.SETTINGS -> SettingsPage(this, ui, about())
+            Screen.ACCESS -> AccessPage(this, ui, firstRun = !store.firstRunDone)
             Screen.SETTINGS_ABOUT_DATA -> AboutDataPage(ui, providerDataShown = app.shelf.config.token != null)
             Screen.CALIBRATION -> CalibrationPage(
                 this,
@@ -586,6 +624,20 @@ class MainActivity : Activity() {
         if (force) app.shelf.retry(kind)
         app.shelf.refresh(kind, situation(), opened = true)
         (page as? HomePage)?.updateContent(buildHome().content)
+    }
+
+    /** The network has appeared: offline tiles and headers are redrawn and what is stale is fetched (AC-7). */
+    private fun networkBack() {
+        app.shelf.retryFailed()
+        val current = page
+        if (current is HomePage) {
+            app.shelf.refreshDue(situation())
+            current.updateContent(buildHome().content)
+        } else if (current is RtvePage) {
+            app.shelf.refresh(FeedKind.NOW_NEXT, situation(), opened = true)
+            app.shelf.refresh(FeedKind.CATALOGUE, situation(), opened = true)
+            current.onShelfChanged(FeedKind.NOW_NEXT)
+        }
     }
 
     private fun shelfChanged(kind: FeedKind) {
@@ -751,8 +803,9 @@ class MainActivity : Activity() {
             }
             is CardAction.HaTile -> haUnavailable()
             is TipAction.Resume -> {
-                app.media.play(action.packageName)
-                openApp(action.packageName, settled.labels[action.packageName] ?: tip.title)
+                if (openApp(action.packageName, settled.labels[action.packageName] ?: tip.title)) {
+                    app.media.resume(action.packageName)
+                }
             }
             TipAction.ChooseApp -> show(Screen.APPS, HomeModel.TIP_ID)
             is TipAction.Open -> openProposal(tip, action.link)
@@ -779,10 +832,71 @@ class MainActivity : Activity() {
     }
 
     fun openSystemSettings() {
-        if (app.opener.start(Intent(Settings.ACTION_SETTINGS))) {
+        if (openSystemScreen(Intent(Settings.ACTION_SETTINGS))) {
             inSystemSettings = true
         } else {
             failed("Не удалось открыть настройки Android")
+        }
+    }
+
+    /** In the launcher's own task, so BACK from it comes straight here and not to an older page of Settings. */
+    private fun openSystemScreen(intent: Intent): Boolean = try {
+        startActivity(intent)
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
+    } catch (e: SecurityException) {
+        false
+    }
+
+    // ---- accesses ----
+
+    fun openAccess(row: AccessRow, screen: SystemScreen) {
+        accessOpened = row.id
+        val intent = app.access.intent(screen)
+        if (screen == SystemScreen.HOME_ROLE) {
+            roleAsked = row to SystemClock.elapsedRealtime()
+            // The role dialog has to know who is asking.
+            try {
+                startActivityForResult(intent!!, REQUEST_HOME_ROLE)
+            } catch (e: ActivityNotFoundException) {
+                roleAsked = null
+                openWithoutRole(row)
+            }
+            return
+        }
+        // Never a dead OK: a screen that will not start gives way to Settings with the way written out.
+        if (screen != SystemScreen.SETTINGS && intent != null && openSystemScreen(intent)) {
+            inSystemSettings = true
+        } else {
+            // A toast stays readable over Settings; queued twice, the long path stays up long enough to read.
+            repeat(2) { Toast.makeText(this, AccessPage.menuPath(row), Toast.LENGTH_LONG).show() }
+            openSystemSettings()
+        }
+    }
+
+    /** A role dialog that closes at once was never shown (refused before): the chooser is opened instead. */
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != REQUEST_HOME_ROLE) return
+        val (row, atMs) = roleAsked ?: return
+        roleAsked = null
+        if (resultCode == RESULT_OK || SystemClock.elapsedRealtime() - atMs >= ROLE_DIALOG_SHOWN_MS) return
+        roleRefused = row
+    }
+
+    private fun openWithoutRole(row: AccessRow) {
+        val rest = row.copy(screens = row.screens - SystemScreen.HOME_ROLE)
+        openAccess(rest, app.access.screen(rest))
+    }
+
+    /** «Позже» or BACK on the first-run step goes to the next one. */
+    fun leaveAccess() {
+        if (app.store.firstRunDone) {
+            back()
+        } else {
+            nav = NavStack.EMPTY.push(Screen.HOW_TO, null)
+            render(null)
         }
     }
 
@@ -792,7 +906,7 @@ class MainActivity : Activity() {
         if (app.store.firstRunDone) {
             back()
         } else {
-            nav = NavStack.EMPTY.push(Screen.HOW_TO, null)
+            nav = NavStack.EMPTY.push(Screen.ACCESS, null)
             render(null)
         }
     }
@@ -888,5 +1002,7 @@ class MainActivity : Activity() {
         const val CARD_SOURCE = "Подсказка"
         private const val FIRST_REFRESH_MS = 1_000L
         private const val REFRESH_TICK_MS = 60_000L
+        private const val REQUEST_HOME_ROLE = 1
+        private const val ROLE_DIALOG_SHOWN_MS = 700L
     }
 }

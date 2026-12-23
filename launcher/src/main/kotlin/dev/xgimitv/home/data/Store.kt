@@ -46,6 +46,11 @@ class Store(context: Context) {
         get() = AppOrder.entries.firstOrNull { it.name == prefs.getString("app_order", null) } ?: AppOrder.USAGE
         set(value) = prefs.edit().putString("app_order", value.name).apply()
 
+    /** Whether a held OK on a dock app asks before it removes. */
+    var confirmRemoval: Boolean
+        get() = prefs.getBoolean("confirm_removal", true)
+        set(value) = prefs.edit().putBoolean("confirm_removal", value).apply()
+
     var suggestions: Boolean
         get() = prefs.getBoolean("suggestions", true)
         set(value) = prefs.edit().putBoolean("suggestions", value).apply()

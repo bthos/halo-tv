@@ -24,6 +24,7 @@ import dev.xgimitv.home.core.setup.CheckResult
 import dev.xgimitv.home.core.setup.PlaylistCheck
 import dev.xgimitv.home.core.setup.Secret
 import dev.xgimitv.home.core.shelf.ApiRequest
+import dev.xgimitv.home.core.shelf.FetchTickets
 import dev.xgimitv.home.core.shelf.FeedKind
 import dev.xgimitv.home.core.shelf.RefreshPolicy
 import dev.xgimitv.home.core.shelf.SavedTitle
@@ -43,7 +44,6 @@ import dev.xgimitv.home.core.tip.ShelfFacts
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 /** What a TMDB card adds once fetched. */
@@ -167,6 +167,14 @@ class Shelf(val store: ShelfStore, private val network: Network) {
 
     /** The user asked to try again: the last attempt no longer holds the next one back. */
     fun retry(kind: FeedKind) = store.forgetAttempt(feed(kind))
+
+    /** The network is back: what failed may be tried at once, whatever the interval says. */
+    fun retryFailed() {
+        for (kind in listOf(FeedKind.TMDB, FeedKind.NOW_NEXT, FeedKind.CATALOGUE)) {
+            if (store.error(feed(kind)) != null) retry(kind)
+        }
+        if (store.enabledSources.any { store.error(sourceFeed(it)) != null }) retry(FeedKind.PLAYLIST)
+    }
 
     fun refreshing(kind: FeedKind): Boolean = kind in inFlight
 
@@ -337,18 +345,20 @@ class Shelf(val store: ShelfStore, private val network: Network) {
     }
 
     private fun refreshPlaylists(config: ShelfConfig) {
+        class Wanted(val source: PlaylistSource, val address: String, val ticket: Int)
         val own = config.playlist?.value
-        val sources = store.enabledSources.mapNotNull { source -> (source.address ?: own)?.let { source to it } }
+        val sources = store.enabledSources.mapNotNull { source ->
+            (source.address ?: own)?.let { Wanted(source, it, tickets.current(source)) }
+        }
         run(FeedKind.PLAYLIST, {
-            sources.map { (source, address) ->
-                source to fetchPlaylist(source, Web.get(address, PLAYLIST_CAP, truncate = true))
-            }
+            sources.map { it to fetchPlaylist(it.source, Web.get(it.address, PLAYLIST_CAP, truncate = true)) }
         }) { results ->
             val now = System.currentTimeMillis()
-            for ((source, result) in results) {
+            for ((wanted, result) in results) {
+                val source = wanted.source
                 when {
-                    // Switched off while it was being fetched.
-                    source !in store.enabledSources -> result.staged?.delete()
+                    // Switched off, or given a newer list, while it was being fetched.
+                    !tickets.isCurrent(source, wanted.ticket) || source !in store.enabledSources -> result.staged?.delete()
                     result.staged != null -> keepSource(source, result.staged, result.count ?: 0, now)
                     else -> store.failed(sourceFeed(source), "плейлист")
                 }
@@ -423,7 +433,7 @@ class Shelf(val store: ShelfStore, private val network: Network) {
     fun saveOwnPlaylist(address: Secret, checked: CheckedPlaylist) {
         val staged = checked.staged ?: return
         store.saveSecrets(playlist = Secret(address.value.trim()))
-        generation(PlaylistSource.OWN)
+        tickets.supersede(PlaylistSource.OWN)
         states.remove(PlaylistSource.OWN)
         store.enabledSources = store.enabledSources + PlaylistSource.OWN
         keepSource(PlaylistSource.OWN, staged, checked.channels, System.currentTimeMillis())
@@ -443,10 +453,8 @@ class Shelf(val store: ShelfStore, private val network: Network) {
     /** Rows that are not on: loading, failed, just removed. What is on is read from [store]. */
     private val states = HashMap<PlaylistSource, SourceState>()
 
-    /** A fetch that was cancelled or overtaken carries an old number. */
-    private val generations = ConcurrentHashMap<PlaylistSource, Int>()
-
-    private fun generation(source: PlaylistSource): Int = ((generations[source] ?: 0) + 1).also { generations[source] = it }
+    /** A fetch that was cancelled or overtaken holds an old ticket. */
+    private val tickets = FetchTickets<PlaylistSource>()
 
     fun sourceState(source: PlaylistSource): SourceState =
         if (source in store.enabledSources) {
@@ -464,9 +472,9 @@ class Shelf(val store: ShelfStore, private val network: Network) {
         if (next !is SourceState.On) states[source] = next
         when (effect) {
             SourceEffect.FETCH -> fetchSource(source)
-            SourceEffect.CANCEL -> generation(source)
+            SourceEffect.CANCEL -> tickets.supersede(source)
             SourceEffect.DROP_CHANNELS -> {
-                generation(source)
+                tickets.supersede(source)
                 store.enabledSources = store.enabledSources - source
                 store.delete(sourceFile(source))
                 store.setChannelCount(source, 0)
@@ -478,11 +486,11 @@ class Shelf(val store: ShelfStore, private val network: Network) {
 
     private fun fetchSource(source: PlaylistSource) {
         val address = source.address ?: config.playlist?.value ?: return
-        val number = generation(source)
+        val ticket = tickets.supersede(source)
         act({
-            fetchPlaylist(source, Web.get(address, PLAYLIST_CAP, truncate = true, cancelled = { generations[source] != number }))
+            fetchPlaylist(source, Web.get(address, PLAYLIST_CAP, truncate = true, cancelled = { !tickets.isCurrent(source, ticket) }))
         }) { result ->
-            if (generations[source] != number) {
+            if (!tickets.isCurrent(source, ticket)) {
                 result.staged?.delete()
                 return@act
             }

@@ -10,7 +10,7 @@ class HowToPage(private val activity: MainActivity, private val ui: Ui, private 
     private val done = Button(ui, "Готово", primary = true)
 
     override val view: FrameLayout = ui.screen().apply {
-        if (firstRun) addView(ui.text("Первый запуск · шаг 2 из 2", 24, ui.colors.fg2), ui.at(96, 140, 800, Ui.WRAP))
+        if (firstRun) addView(ui.text("Первый запуск · шаг 3 из 3", 24, ui.colors.fg2), ui.at(96, 140, 800, Ui.WRAP))
         addView(ui.text("Как управлять", 52, weight = Weight.DISPLAY, lineHeight = 1.15f), ui.at(96, 176, 1200, Ui.WRAP))
         addView(zone("↑", "Статус", "журнал, микрофон, связь"), ui.at(700, 264, 520, 124))
         addView(zone("←", "Комната", "входы, свет, сцены"), ui.at(96, 452, 580, 124))

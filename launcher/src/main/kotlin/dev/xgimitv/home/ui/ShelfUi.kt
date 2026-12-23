@@ -96,10 +96,10 @@ private fun Ui.clipRounded(view: View, radius: Int) {
     view.clipToOutline = true
 }
 
-fun Ui.posterImage(posters: Posters, url: String?, width: Int, height: Int): ImageView = ImageView(context).apply {
+fun Ui.posterImage(posters: Posters, url: String?, width: Int, height: Int, onShown: () -> Unit = {}): ImageView = ImageView(context).apply {
     scaleType = ImageView.ScaleType.CENTER_CROP
     clipRounded(this, Tile.RADIUS)
-    if (url != null) posters.load(url, this, px(width), px(height))
+    if (url != null) posters.load(url, this, px(width), px(height), onShown)
 }
 
 /** A flat card in a poster's place: a placeholder, «Ещё», an entry whose name is gone. */
@@ -121,14 +121,20 @@ fun Ui.flatCard(value: String): FrameLayout = frame().apply {
 fun Ui.poster(posters: Posters, title: ShelfTitle, position: String, onClick: () -> Unit): FrameLayout {
     val card = frame()
     card.background = rounded(colors.surface1, Tile.RADIUS)
+    val name = text(title.name, 28, weight = Weight.STRONG, lines = 4).apply { gravity = Gravity.CENTER }
     card.addView(
-        text(title.name, 28, weight = Weight.STRONG, lines = 4).apply { gravity = Gravity.CENTER },
+        name,
         FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply {
             leftMargin = px(16)
             rightMargin = px(16)
         },
     )
-    card.addView(posterImage(posters, title.posterUrl, POSTER_WIDTH, POSTER_HEIGHT), FrameLayout.LayoutParams(-1, -1))
+    val image = posterImage(posters, title.posterUrl, POSTER_WIDTH, POSTER_HEIGHT) {
+        // The image covers the whole card: what is under it is no longer drawn each frame.
+        card.background = null
+        name.visibility = View.GONE
+    }
+    card.addView(image, FrameLayout.LayoutParams(-1, -1))
     val what = "${sourceName(title.source)} · ${kindName(title.kind)}"
     val caption = column().apply {
         setPadding(px(16), px(12), px(16), px(12))
