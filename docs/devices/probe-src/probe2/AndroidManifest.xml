@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.xgimitv.probe2">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="30"/>
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
+    <queries>
+        <package android:name="com.xgimi.xgimiservice"/>
+    </queries>
+    <application android:label="probe2" android:debuggable="true">
+        <activity android:name="p.Main" android:exported="true"/>
+        <service android:name="p.D" android:exported="true" android:label="Probe dream"
+                 android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </service>
+        <service android:name="p.M" android:exported="true"/>
+        <service android:name="p.L" android:exported="true"
+                 android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

@@ -1,0 +1,38 @@
+package p;
+import android.app.Service;
+import android.content.*;
+import android.media.MediaMetadata;
+import android.media.session.*;
+import android.os.IBinder;
+import android.util.Log;
+import java.util.List;
+public class M extends Service {
+  static final String T = "PROBE2";
+  @Override public IBinder onBind(Intent i) { return null; }
+  @Override public int onStartCommand(Intent in, int f, int id) {
+    try {
+      MediaSessionManager m = (MediaSessionManager) getSystemService(Context.MEDIA_SESSION_SERVICE);
+      List<MediaController> cs = m.getActiveSessions(new ComponentName(this, L.class));
+      Log.i(T, "sessions=" + cs.size());
+      for (MediaController c : cs) {
+        MediaMetadata md = c.getMetadata();
+        PlaybackState ps = c.getPlaybackState();
+        Log.i(T, "session pkg=" + c.getPackageName() + " state=" + (ps == null ? null : ps.getState()));
+        if (md == null) { Log.i(T, "  metadata null"); continue; }
+        for (String k : md.keySet()) {
+          String v;
+          android.graphics.Bitmap bm = null;
+          try { bm = md.getBitmap(k); } catch (Throwable t) {}
+          if (bm != null) v = "bitmap " + bm.getWidth() + "x" + bm.getHeight();
+          else {
+            CharSequence tx = md.getText(k);
+            v = tx != null ? tx.toString() : String.valueOf(md.getLong(k));
+          }
+          Log.i(T, "  " + k + "=" + v);
+        }
+      }
+    } catch (Throwable t) { Log.i(T, "meta failed " + t); }
+    stopSelf();
+    return START_NOT_STICKY;
+  }
+}

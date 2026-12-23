@@ -142,7 +142,20 @@ Method: `pm disable-user --user 0 <pkg>` (reversible) with a before-snapshot of 
 | `com.google.android.tvrecommendations`, `com.google.android.katniss`, `com.google.android.tts` | medium |
 
 Uninstalled: `com.spotify.tv.android` 9.2.4.2658 (reinstall from Google Play).
-Kept for now: `ru.twicker.lampa` (a replacement feature is being specified first).
+Uninstalled 2026-12-20 on the user's request: `ru.twicker.lampa` (257 MB resident; ideas come from its GitHub source instead).
+Spotify TV `com.spotify.tv.android` was reinstalled from Play Store on 2026-12-20 for a memory measurement, see below.
+
+### Spotify for Android TV, measured 2026-12-20 (PSS of the single process)
+
+| State | PSS |
+|---|---|
+| Playing, in front | 184-196 MB |
+| Playing, Home pressed (foreground media service) | 158 MB, falls to 138-145 MB |
+| Paused, 60 s later | 137 MB, still a foreground service, never freed by the system |
+| `RUNNING_CRITICAL` trim while playing | no effect (138 -> 140 MB) |
+| Playing with Zona in front (123 MB) | music continues, Spotify 142 MB |
+
+The Cast receiver measured 263 MB across four processes (same day). Bluetooth speaker mode adds about 19 MB. Installing Spotify stopped Projectivy (`installPackageLI`) and its Home redirect stayed dead until `am start -n com.spocky.projengmenu/.ui.home.MainActivity`.
 
 Checks right after: Projectivy's accessibility service still enabled and bound, Lampa still in front, free RAM 278 MB -> 337 MB, zram in use 300 MB -> 260 MB.
 Not checked: behaviour after a reboot (Projectivy must come up on its own; the stock `tvlauncher` fallback now has no `tvrecommendations`), the voice key (expected dead), TalkBack (expected dead).

@@ -1,0 +1,26 @@
+package p;
+import android.service.dreams.DreamService;
+import android.util.Log;
+import android.view.*;
+import android.widget.TextView;
+import android.graphics.Color;
+public class D extends DreamService {
+  static final String T = "PROBE2";
+  @Override public void onAttachedToWindow() {
+    super.onAttachedToWindow();
+    Log.i(T, "dream onAttachedToWindow");
+    setInteractive(false);
+    setFullscreen(true);
+    TextView v = new TextView(this);
+    v.setText("PROBE DREAM");
+    v.setTextSize(80);
+    v.setTextColor(Color.WHITE);
+    v.setBackgroundColor(Color.rgb(20, 12, 8));
+    v.setGravity(Gravity.CENTER);
+    setContentView(v);
+  }
+  @Override public void onDreamingStarted() { super.onDreamingStarted(); Log.i(T, "dream onDreamingStarted"); }
+  @Override public void onDreamingStopped() { super.onDreamingStopped(); Log.i(T, "dream onDreamingStopped"); }
+  @Override public void onDetachedFromWindow() { super.onDetachedFromWindow(); Log.i(T, "dream onDetachedFromWindow"); }
+  @Override public boolean dispatchKeyEvent(KeyEvent e) { Log.i(T, "dream key " + e); return super.dispatchKeyEvent(e); }
+}

@@ -1,0 +1,81 @@
+package p;
+import android.app.Activity;
+import android.content.*;
+import android.media.MediaMetadata;
+import android.media.session.*;
+import android.os.*;
+import android.util.Log;
+import java.util.List;
+public class Main extends Activity {
+  static final String T = "PROBE2";
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    final String op = getIntent().getStringExtra("op");
+    Log.i(T, "op=" + op);
+    if ("meta".equals(op)) { meta(); finish(); return; }
+    if ("led".equals(op) || "ledget".equals(op) || "ledoff".equals(op)) {
+      final boolean set = !"ledget".equals(op);
+      final boolean val = !"ledoff".equals(op);
+      Intent i = new Intent("com.xgimi.xgimiservice.services.XgimiServices").setPackage("com.xgimi.xgimiservice");
+      boolean ok;
+      try {
+        ok = bindService(i, new ServiceConnection() {
+          public void onServiceConnected(ComponentName n, IBinder s) {
+            Log.i(T, "connected " + n + " desc=" + desc(s));
+            try {
+              IBinder p = getProjector(s);
+              Log.i(T, "projector binder=" + p + " desc=" + (p == null ? null : desc(p)));
+              if (p != null) {
+                Log.i(T, "isLedOn=" + isLedOn(p));
+                if (set) { setLed(p, val); Log.i(T, "setLedOn(" + val + ") sent"); try { Thread.sleep(800); } catch (Exception e) {} Log.i(T, "isLedOn after=" + isLedOn(p)); }
+              }
+            } catch (Throwable t) { Log.i(T, "failed " + t); }
+            finish();
+          }
+          public void onServiceDisconnected(ComponentName n) { Log.i(T, "disconnected"); }
+        }, BIND_AUTO_CREATE);
+      } catch (Throwable t) { Log.i(T, "bind threw " + t); finish(); return; }
+      Log.i(T, "bindService returned " + ok);
+      if (!ok) finish();
+      return;
+    }
+    finish();
+  }
+  static String desc(IBinder s) { try { return s.getInterfaceDescriptor(); } catch (Throwable t) { return "?" + t; } }
+  static IBinder getProjector(IBinder svc) throws RemoteException {
+    Parcel d = Parcel.obtain(), r = Parcel.obtain();
+    try { d.writeInterfaceToken("com.xgimi.aidl.IXgimiService"); svc.transact(4, d, r, 0); r.readException(); return r.readStrongBinder(); }
+    finally { d.recycle(); r.recycle(); }
+  }
+  static boolean isLedOn(IBinder p) throws RemoteException {
+    Parcel d = Parcel.obtain(), r = Parcel.obtain();
+    try { d.writeInterfaceToken("com.xgimi.aidl.IGimiProjector"); p.transact(1, d, r, 0); r.readException(); return r.readInt() != 0; }
+    finally { d.recycle(); r.recycle(); }
+  }
+  static void setLed(IBinder p, boolean on) throws RemoteException {
+    Parcel d = Parcel.obtain(), r = Parcel.obtain();
+    try { d.writeInterfaceToken("com.xgimi.aidl.IGimiProjector"); d.writeInt(on ? 1 : 0); p.transact(2, d, r, 0); r.readException(); }
+    finally { d.recycle(); r.recycle(); }
+  }
+  void meta() {
+    try {
+      MediaSessionManager m = (MediaSessionManager) getSystemService(Context.MEDIA_SESSION_SERVICE);
+      List<MediaController> cs = m.getActiveSessions(new ComponentName(this, L.class));
+      Log.i(T, "sessions=" + cs.size());
+      for (MediaController c : cs) {
+        MediaMetadata md = c.getMetadata();
+        PlaybackState ps = c.getPlaybackState();
+        Log.i(T, "session pkg=" + c.getPackageName() + " state=" + (ps == null ? null : ps.getState()));
+        if (md == null) { Log.i(T, "  metadata null"); continue; }
+        for (String k : md.keySet()) {
+          Object v = null;
+          if (k.contains("ART") && !k.contains("URI") && !k.contains("ARTIST")) { v = md.getBitmap(k); }
+          else { v = md.getText(k); }
+          if (v == null) v = md.getLong(k);
+          if (v instanceof android.graphics.Bitmap) { android.graphics.Bitmap bm = (android.graphics.Bitmap) v; v = "bitmap " + bm.getWidth() + "x" + bm.getHeight(); }
+          Log.i(T, "  " + k + "=" + v);
+        }
+      }
+    } catch (Throwable t) { Log.i(T, "meta failed " + t); }
+  }
+}
