@@ -67,7 +67,7 @@ class RuTextTest {
 
     @Test
     fun updatedAtShowsTheClockOnlyForToday() {
-        assertEquals("обновлено 18:00", RuText.updatedAt(TestTime.utc(2026, 12, 19, 18, 0), now, UTC))
+        assertEquals("обновлено в 18:00", RuText.updatedAt(TestTime.utc(2026, 12, 19, 18, 0), now, UTC))
         assertEquals("обновлено вчера", RuText.updatedAt(TestTime.utc(2026, 12, 18, 18, 0), now, UTC))
         assertEquals("обновлено 15.12", RuText.updatedAt(TestTime.utc(2026, 12, 15, 18, 0), now, UTC))
     }

@@ -20,7 +20,7 @@ data class TileStatus(val state: TileState, val text: String)
 
 enum class Endcap { APPS, SETTINGS }
 
-enum class ContentKind { CONTINUE, WATCHLIST, TRENDING, CHANNELS }
+enum class ContentKind { CONTINUE, WATCHLIST, TRENDING, RTVE, CHANNELS }
 
 /** Anything that takes a place on Home. [id] is stable across rebuilds so focus can be restored by id. */
 sealed interface HomeItem {
@@ -41,6 +41,8 @@ data class ContentItem(
     val kind: ContentKind,
     val status: String,
     val setup: Boolean,
+    /** The status speaks of old data: it is marked, never by colour alone. */
+    val stale: Boolean = false,
 ) : HomeItem
 
 /** A tile that only informs («Комната не настроена»): focusable, OK does nothing (D-A7). */

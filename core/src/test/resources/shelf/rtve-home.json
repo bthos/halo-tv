@@ -1,0 +1,97 @@
+{
+ "id": "16",
+ "title": "Portada RTVE Play ",
+ "rows": [
+  {
+   "orden": 1,
+   "title": null,
+   "moduleType": "Collection",
+   "tipo": "ColeccionDestacado",
+   "urlContent": "https://api.rtve.es/api/collection/4464.json"
+  },
+  {
+   "orden": 3,
+   "title": "Ahora en emisión",
+   "moduleType": "livesCollection",
+   "tipo": "directosTV",
+   "urlContent": "https://api.rtve.es/api/lives/agr-directos/1/directos.json"
+  },
+  {
+   "orden": 5,
+   "title": "Seguir viendo",
+   "moduleType": "KeepWatching",
+   "tipo": "seguirviendo",
+   "urlContent": null
+  },
+  {
+   "orden": 6,
+   "title": "Nuestro cine internacional favorito",
+   "moduleType": "Collection",
+   "tipo": "ColeccionPoster",
+   "urlContent": "https://api.rtve.es/api/collection/1968.json"
+  },
+  {
+   "orden": 9,
+   "title": "Lo más visto",
+   "moduleType": "Collection",
+   "tipo": "ColleccionTops",
+   "urlContent": "https://api.rtve.es/api/collection/1140.json"
+  },
+  {
+   "orden": 13,
+   "title": "Series para engancharte",
+   "moduleType": "Collection",
+   "tipo": "ColeccionSuper",
+   "urlContent": "https://api.rtve.es/api/collection/214.json"
+  },
+  {
+   "orden": 15,
+   "title": "Para celebrar el cine español",
+   "moduleType": "Collection",
+   "tipo": "ColeccionPoster",
+   "urlContent": "https://api.rtve.es/api/collection/301.json"
+  },
+  {
+   "orden": 26,
+   "title": "Cine Club Play",
+   "moduleType": "Collection",
+   "tipo": "ColeccionPoster",
+   "urlContent": "https://api.rtve.es/api/collection/4304.json"
+  },
+  {
+   "orden": 36,
+   "title": "Series que puedes ver gratis y no lo sabías",
+   "moduleType": "Collection",
+   "tipo": "ColeccionPoster",
+   "urlContent": "https://api.rtve.es/api/collection/891.json"
+  },
+  {
+   "orden": 37,
+   "title": "Próximamente en cines",
+   "moduleType": "Collection",
+   "tipo": "ColeccionApaisado",
+   "urlContent": "https://api.rtve.es/api/collection/1533.json"
+  },
+  {
+   "orden": 38,
+   "title": "Novedades en cine",
+   "moduleType": "Collection",
+   "tipo": "ColeccionPoster",
+   "urlContent": "https://api.rtve.es/api/collection/35.json"
+  },
+  {
+   "orden": 40,
+   "title": "¡Última oportunidad!",
+   "moduleType": "Collection",
+   "tipo": "ColeccionPoster",
+   "urlContent": "https://api.rtve.es/api/collection/2198.json"
+  },
+  {
+   "orden": 42,
+   "title": "Series míticas",
+   "moduleType": "Collection",
+   "tipo": "ColeccionSuper",
+   "urlContent": "https://api.rtve.es/api/collection/192.json"
+  }
+ ]
+}

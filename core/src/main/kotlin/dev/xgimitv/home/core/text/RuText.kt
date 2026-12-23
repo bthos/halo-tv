@@ -50,16 +50,33 @@ object RuText {
     /** `сегодня в 18:05`, `вчера в 22:10`, or `15.12 в 09:00`, by calendar date in [zone]. */
     fun whenOpened(atMs: Long, nowMs: Long, zone: ZoneId): String = "${day(atMs, nowMs, zone)} в ${clock(atMs, zone)}"
 
-    /** `обновлено 18:00` for today, `обновлено вчера`, or `обновлено 15.12`. */
+    /** `обновлено в 18:00` for today, `обновлено вчера`, or `обновлено 15.12`. */
     fun updatedAt(atMs: Long, nowMs: Long, zone: ZoneId): String {
         val date = Instant.ofEpochMilli(atMs).atZone(zone).toLocalDate()
         val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
         return when (date) {
-            today -> "обновлено ${clock(atMs, zone)}"
+            today -> "обновлено в ${clock(atMs, zone)}"
             today.minusDays(1) -> "обновлено вчера"
             else -> "обновлено ${dayMonth(date.dayOfMonth, date.monthValue)}"
         }
     }
+
+    /** How old cached data is: `18:00` for today, `вчера`, or `15.12`. */
+    fun asOf(atMs: Long, nowMs: Long, zone: ZoneId): String = when (val day = day(atMs, nowMs, zone)) {
+        "сегодня" -> clock(atMs, zone)
+        else -> day
+    }
+
+    /** `3 декабря`. */
+    fun dayOfMonth(atMs: Long, zone: ZoneId): String {
+        val date = Instant.ofEpochMilli(atMs).atZone(zone).toLocalDate()
+        return "${date.dayOfMonth} ${MONTHS[date.monthValue - 1]}"
+    }
+
+    private val MONTHS = listOf(
+        "января", "февраля", "марта", "апреля", "мая", "июня",
+        "июля", "августа", "сентября", "октября", "ноября", "декабря",
+    )
 
     private fun day(atMs: Long, nowMs: Long, zone: ZoneId): String {
         val date = Instant.ofEpochMilli(atMs).atZone(zone).toLocalDate()

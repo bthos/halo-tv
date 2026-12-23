@@ -2,6 +2,7 @@ package dev.xgimitv.home.ui
 
 import android.view.View
 import android.widget.FrameLayout
+import dev.xgimitv.home.core.shelf.FeedKind
 
 /** One screen. The activity shows one at a time and hands it the remote's keys first. */
 abstract class Page {
@@ -15,6 +16,15 @@ abstract class Page {
 
     /** True when the page handled BACK itself; otherwise the activity goes up one level. */
     open fun onBack(): Boolean = false
+
+    /** Every minute while the page is shown. */
+    open fun tick() = Unit
+
+    /** A shelf feed or a playlist source changed. Rows never move under focus. */
+    open fun onShelfChanged(kind: FeedKind) = Unit
+
+    /** The page is left or the launcher goes away: stop what only this screen may run. */
+    open fun dispose() = Unit
 }
 
 /** The design frame with the page title where every sub-screen has it. */

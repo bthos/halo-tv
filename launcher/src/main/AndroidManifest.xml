@@ -5,6 +5,10 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
+    <!-- The media shelf: TMDB, RTVE, playlists and the LAN setup page. Never used on the Home path. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- What the app list, the dock and the input probe have to see (targetSdk 34 hides packages otherwise). -->
     <queries>
         <intent>
@@ -26,15 +30,29 @@
         <intent>
             <action android:name="com.xgimi.action.hdmiPlayer" />
         </intent>
+        <!-- Shelf: RTVE Play and YouTube TV links, an external player for a stream, watch providers. -->
+        <package android:name="rtve.tablet.android" />
+        <package android:name="com.google.android.youtube.tv" />
+        <package android:name="com.netflix.ninja" />
+        <package android:name="com.plexapp.android" />
+        <package android:name="com.amazon.amazonvideo.livingroom" />
+        <package android:name="com.disney.disneyplus" />
+        <package android:name="tv.pluto.android" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="video/*" />
+        </intent>
     </queries>
 
+    <!-- Users' playlists and streams are often plain http; the TMDB and RTVE addresses are https literals. -->
     <application
         android:name=".HaloApp"
         android:allowBackup="false"
         android:banner="@drawable/banner"
         android:icon="@drawable/ic_launcher"
         android:label="Halo TV"
-        android:theme="@style/Theme.Halo">
+        android:theme="@style/Theme.Halo"
+        android:usesCleartextTraffic="true">
 
         <!-- Lets Macrobenchmark and `dumpsys gfxinfo` see a non-debuggable release build. -->
         <profileable
@@ -48,7 +66,8 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="landscape"
-            android:stateNotNeeded="true">
+            android:stateNotNeeded="true"
+            android:windowSoftInputMode="stateHidden|adjustNothing">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />

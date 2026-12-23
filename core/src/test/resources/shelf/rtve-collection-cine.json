@@ -1,0 +1,84 @@
+{
+ "page": {
+  "items": [
+   {
+    "id": "35",
+    "name": "Play cine > Destacados portada",
+    "title": "Las mejores películas de RTVE Play",
+    "type": "collection",
+    "collectionItems": [
+     {
+      "id": "136150",
+      "name": "Cine de siempre",
+      "title": null,
+      "programType": "Contenedor Películas",
+      "numSeasons": 0,
+      "generos": [
+       {
+        "generoInf": "Drama",
+        "generoInfUid": "GEN_CINEC",
+        "generoId": "136619",
+        "subGeneroInf": "Drama",
+        "subGeneroInfUid": "GNR_DRACIN",
+        "subGeneroId": "1030451"
+       }
+      ],
+      "imgPoster": "https://img.rtve.es/imagenes/cine-de-siempre/1618225510084.jpg",
+      "htmlUrl": "https://www.rtve.es/play/videos/cine-de-siempre/",
+      "ageRange": "No recomendable para menores de 12 años",
+      "contentType": "video",
+      "type": null
+     },
+     {
+      "id": "61150",
+      "name": "Somos cine",
+      "title": null,
+      "programType": "Contenedor Películas",
+      "numSeasons": 0,
+      "generos": [
+       {
+        "generoInf": "Drama",
+        "generoInfUid": "GEN_CINEC",
+        "generoId": "136619",
+        "subGeneroInf": "Drama",
+        "subGeneroInfUid": "GNR_DRACIN",
+        "subGeneroId": "1030451"
+       }
+      ],
+      "imgPoster": "https://img.rtve.es/imagenes/somos-cine/1618399507036.jpg",
+      "htmlUrl": "https://www.rtve.es/play/videos/somos-cine/",
+      "ageRange": "Recomendable para todos los públicos",
+      "contentType": "video",
+      "type": null
+     },
+     {
+      "id": "77590",
+      "name": "Cine internacional",
+      "title": null,
+      "programType": "Contenedor Películas",
+      "numSeasons": 0,
+      "generos": [
+       {
+        "generoInf": "Comedia",
+        "generoInfUid": "GEN_CINEC",
+        "generoId": "136619",
+        "subGeneroInf": "Comedia",
+        "subGeneroInfUid": "GNR_COMCIN",
+        "subGeneroId": "1030450"
+       }
+      ],
+      "imgPoster": "https://img.rtve.es/imagenes/cine-internacional/1618206001324.jpg",
+      "htmlUrl": "https://www.rtve.es/play/videos/cine-internacional/",
+      "ageRange": "Recomendable para todos los públicos",
+      "contentType": "video",
+      "type": null
+     }
+    ]
+   }
+  ],
+  "number": 1,
+  "size": 20,
+  "total": 1,
+  "totalPages": 1
+ }
+}

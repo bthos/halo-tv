@@ -14,7 +14,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 /** Home content is computed once, between wake and first frame, from local data only (UX-R2, UX-R6, UX-R13). */
 class HomeBuilderTest {
@@ -42,7 +41,7 @@ class HomeBuilderTest {
         assertEquals(TipKind.FIRST_STEP, m.tip?.kind)
         assertEquals("открытое займёт место в доке", m.tip?.receipt)
         assertEquals(listOf("info:room"), m.ids(Zone.ROOM))
-        assertEquals(listOf("content:continue", "content:watchlist", "content:trending"), m.ids(Zone.CONTENT))
+        assertEquals(listOf("content:continue", "content:watchlist", "content:trending", "content:rtve", "content:channels"), m.ids(Zone.CONTENT))
         assertEquals(listOf("dock:apps", "dock:settings"), m.ids(Zone.DOCK))
         assertEquals(emptyList(), m.ids(Zone.STRIP))
         assertEquals("Комната не настроена", (m.room.single() as InfoItem).label)
@@ -120,13 +119,14 @@ class HomeBuilderTest {
             tokenSet = true,
             continueCount = 3,
             watchlistCount = 12,
-            trendingRefreshedAtMs = TestTime.utc(2026, 12, 19, 18, 0),
+            trending = FeedState(refreshedAtMs = TestTime.utc(2026, 12, 19, 18, 0)),
+            rtve = FeedState(refreshedAtMs = TestTime.utc(2026, 12, 19, 18, 0)),
             channelCount = 84,
         )
         val m = HomeBuilder.build(inputs(shelf = shelf))
-        assertEquals(listOf("content:continue", "content:watchlist", "content:trending", "content:channels"), m.ids(Zone.CONTENT))
-        assertEquals(listOf("Продолжить", "Мой список", "Тренды", "Телеканалы"), m.content.map { it.label })
-        assertEquals(listOf("3 позиции", "12 позиций", "обновлено 18:00", "84 канала"), m.content.map { (it as ContentItem).status })
+        assertEquals(listOf("content:continue", "content:watchlist", "content:trending", "content:rtve", "content:channels"), m.ids(Zone.CONTENT))
+        assertEquals(listOf("Продолжить", "Мой список", "Тренды", "RTVE", "Телеканалы"), m.content.map { it.label })
+        assertEquals(listOf("3 позиции", "12 позиций", "обновлено в 18:00", "эфир и кино", "84 канала"), m.content.map { (it as ContentItem).status })
     }
 
     @Test
@@ -146,13 +146,6 @@ class HomeBuilderTest {
         assertEquals(false, (with.content[2] as ContentItem).setup)
         // UX-R13: the setup tile takes the place of the feature's tile and moves nothing else.
         assertEquals(with.ids(Zone.CONTENT), without.ids(Zone.CONTENT))
-    }
-
-    @Test
-    fun withoutAPlaylistChannelsAreAbsentAndNothingShifts() {
-        val m = HomeBuilder.build(inputs(shelf = ShelfAvailability(tokenSet = true, channelCount = null)))
-        assertEquals(3, m.content.size)
-        assertTrue(m.content.none { (it as ContentItem).kind == ContentKind.CHANNELS })
     }
 
     @Test

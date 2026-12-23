@@ -2,6 +2,12 @@ package dev.xgimitv.home.core.tip
 
 import dev.xgimitv.home.core.launch.LaunchAction
 import dev.xgimitv.home.core.rank.LaunchEvent
+import dev.xgimitv.home.core.rtve.Programme
+import dev.xgimitv.home.core.shelf.ChannelLaunch
+import dev.xgimitv.home.core.shelf.SavedTitle
+import dev.xgimitv.home.core.shelf.ShelfLink
+import dev.xgimitv.home.core.shelf.TitleKind
+import dev.xgimitv.home.core.shelf.TitleSource
 import java.time.ZoneId
 
 /** What OK does on a Tip. A pushed card can ask only for a [CardAction]; the rest the router decides itself. */
@@ -11,6 +17,9 @@ sealed interface TipAction {
 
     /** Open «Приложения». */
     data object ChooseApp : TipAction
+
+    /** Open a shelf link: a live channel or a title the user acted on. Only the router makes these. */
+    data class Open(val link: ShelfLink) : TipAction
 }
 
 /** What OK does on a card: open something, or press one of the owner's configured Home Assistant tiles. */
@@ -30,7 +39,7 @@ sealed interface CardAction : TipAction {
     }
 }
 
-enum class TipKind { CARD, INPUT_WOKE, PAUSED_MEDIA, RESUME_APP, LAST_APP, FIRST_STEP }
+enum class TipKind { CARD, INPUT_WOKE, PAUSED_MEDIA, CHANNEL_NOW, RESUME_APP, LEAVING, LAST_APP, FIRST_STEP }
 
 /**
  * The one card in the Tip slot. Everything the system chose prints its evidence in [receipt] or is not shown (UX-R4);
@@ -69,6 +78,43 @@ data class Dismissal(val key: String, val atMs: Long)
 /** A media session of [packageName] in the paused state; [title] is the track or video, when the app says. */
 data class PausedMedia(val packageName: String, val title: String?)
 
+/** A title of Мой список that RTVE says it is about to remove. */
+data class LeavingTitle(val id: String, val name: String, val addedAtMs: Long)
+
+object Leaving {
+    /** A second BACK on the same leaving title ends its proposals for good. */
+    const val MAX_BACKS = 2
+    private const val KEY_PREFIX = "title:"
+
+    fun key(id: String): String = "${KEY_PREFIX}rtve:pr:$id"
+
+    /** The RTVE titles of [watchlist] that are among [expiring], the longest listed first. */
+    fun of(watchlist: List<SavedTitle>, expiring: List<dev.xgimitv.home.core.shelf.ShelfTitle>): List<LeavingTitle> {
+        val keys = expiring.mapTo(HashSet()) { it.key }
+        return watchlist
+            .filter { it.title.source == TitleSource.RTVE && it.title.kind != TitleKind.EPISODE && it.title.key in keys }
+            .sortedBy { it.atMs }
+            .map { LeavingTitle(it.title.id, it.title.name, it.atMs) }
+    }
+
+    /** The BACK counts after BACK on the Tip with [key]; only a leaving title is counted. */
+    fun afterBack(counts: Map<String, Int>, key: String): Map<String, Int> =
+        if (key.startsWith(KEY_PREFIX)) counts + (key to (counts[key] ?: 0) + 1) else counts
+}
+
+/**
+ * What the shelf knows from the user's own actions, never from trending or popular lists (AC-30).
+ * [nowPlaying] is the cached programme by `idAsset`; [justClosedKey] is the channel or title the user just left.
+ */
+data class ShelfFacts(
+    val channelLaunches: List<ChannelLaunch> = emptyList(),
+    val nowPlaying: Map<String, Programme> = emptyMap(),
+    val leaving: List<LeavingTitle> = emptyList(),
+    val lastTitle: SavedTitle? = null,
+    val justClosedKey: String? = null,
+    val backCounts: Map<String, Int> = emptyMap(),
+)
+
 /** Facts for one router run; all of it is local. [events] are launch events, [justClosed] the app the user just left. */
 data class TipContext(
     val nowMs: Long,
@@ -81,6 +127,7 @@ data class TipContext(
     val cards: List<IntentCard> = emptyList(),
     /** In the system's priority order. */
     val paused: List<PausedMedia> = emptyList(),
+    val shelf: ShelfFacts = ShelfFacts(),
 )
 
 /**

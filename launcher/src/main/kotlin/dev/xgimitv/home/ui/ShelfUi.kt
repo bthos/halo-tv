@@ -1,0 +1,165 @@
+package dev.xgimitv.home.ui
+
+import android.graphics.Outline
+import android.view.Gravity
+import android.view.View
+import android.view.ViewOutlineProvider
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import dev.xgimitv.home.R
+import dev.xgimitv.home.core.shelf.ShelfTitle
+import dev.xgimitv.home.core.shelf.TitleKind
+import dev.xgimitv.home.core.shelf.TitleSource
+import dev.xgimitv.home.data.Posters
+
+const val POSTER_WIDTH = 274
+const val POSTER_HEIGHT = 411
+const val POSTER_GAP = 16
+const val PER_ROW = 6
+const val EXPIRING = "Последняя возможность"
+
+fun kindName(kind: TitleKind): String = when (kind) {
+    TitleKind.FILM -> "фильм"
+    TitleKind.SERIES -> "сериал"
+    TitleKind.PROGRAMME -> "программа"
+    TitleKind.EPISODE -> "выпуск"
+}
+
+fun sourceName(source: TitleSource): String = if (source == TitleSource.TMDB) "TMDB" else "RTVE"
+
+/** The line at the right of the title: freshness, counts, what the screen is waiting for. */
+fun Ui.headerRight(screen: FrameLayout): TextView = text("", 24, colors.fg2).also {
+    screen.addView(
+        it,
+        FrameLayout.LayoutParams(-2, -2, Gravity.END).apply {
+            topMargin = px(84)
+            marginEnd = px(96)
+        },
+    )
+}
+
+fun Ui.sectionLabel(value: String): TextView = text(value, 32, weight = Weight.STRONG, lineHeight = 1.25f)
+
+/** A button with the focus ring that does [action] on OK. */
+fun Ui.action(label: String, icon: Int? = null, primary: Boolean = false, action: (Button) -> Unit): Button {
+    val button = Button(this, label, icon, primary)
+    FocusStyle.apply(this, button.view, Button.RADIUS)
+    button.view.setOnClickListener { action(button) }
+    return button
+}
+
+/** A card that tells a state in words: a title, an optional line and buttons under them. */
+fun Ui.notice(title: String, line: String? = null, icon: Int = R.drawable.ic_info, vararg buttons: Button): LinearLayout =
+    column().apply {
+        setPadding(px(32), px(28), px(32), px(28))
+        background = rounded(colors.surface3, 28)
+        addView(
+            row().apply {
+                addView(icon(icon, 32, colors.fg1))
+                addView(text(title, 32, weight = Weight.STRONG), size(Ui.WRAP, Ui.WRAP, left = 16))
+            },
+        )
+        if (line != null) addView(text(line, 24, colors.fg2, lines = 3), size(Ui.MATCH, Ui.WRAP, top = 8))
+        if (buttons.isNotEmpty()) {
+            addView(
+                row().apply {
+                    buttons.forEachIndexed { index, button ->
+                        addView(button.view, size(Ui.WRAP, 72, left = if (index == 0) 0 else 16))
+                    }
+                },
+                size(Ui.WRAP, Ui.WRAP, top = 24),
+            )
+        }
+    }
+
+/** A vertical list that scrolls with focus, padded so that rings are not clipped at its edges. */
+fun Ui.scroller(content: LinearLayout): ScrollView = ScrollView(context).apply {
+    clipChildren = false
+    // The page does not clip its children, so scrolled rows would draw over the title.
+    outlineProvider = ViewOutlineProvider.BOUNDS
+    clipToOutline = true
+    isVerticalScrollBarEnabled = false
+    isFocusable = false
+    content.setPadding(px(16), px(16), px(16), px(48))
+    addView(content)
+}
+
+private fun Ui.clipRounded(view: View, radius: Int) {
+    view.outlineProvider = object : ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: Outline) {
+            outline.setRoundRect(0, 0, view.width, view.height, px(radius).toFloat())
+        }
+    }
+    view.clipToOutline = true
+}
+
+fun Ui.posterImage(posters: Posters, url: String?, width: Int, height: Int): ImageView = ImageView(context).apply {
+    scaleType = ImageView.ScaleType.CENTER_CROP
+    clipRounded(this, Tile.RADIUS)
+    if (url != null) posters.load(url, this, px(width), px(height))
+}
+
+/** A flat card in a poster's place: a placeholder, «Ещё», an entry whose name is gone. */
+fun Ui.flatCard(value: String): FrameLayout = frame().apply {
+    background = rounded(colors.surface1, Tile.RADIUS)
+    addView(
+        text(value, 24, colors.fg2, lines = 5).apply { gravity = Gravity.CENTER },
+        FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply {
+            leftMargin = px(16)
+            rightMargin = px(16)
+        },
+    )
+}
+
+/**
+ * A title as a poster. The name stands on the card until the image covers it; the focused card says name, source and
+ * kind. «Последняя возможность» is words, never colour alone.
+ */
+fun Ui.poster(posters: Posters, title: ShelfTitle, position: String, onClick: () -> Unit): FrameLayout {
+    val card = frame()
+    card.background = rounded(colors.surface1, Tile.RADIUS)
+    card.addView(
+        text(title.name, 28, weight = Weight.STRONG, lines = 4).apply { gravity = Gravity.CENTER },
+        FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply {
+            leftMargin = px(16)
+            rightMargin = px(16)
+        },
+    )
+    card.addView(posterImage(posters, title.posterUrl, POSTER_WIDTH, POSTER_HEIGHT), FrameLayout.LayoutParams(-1, -1))
+    val what = "${sourceName(title.source)} · ${kindName(title.kind)}"
+    val caption = column().apply {
+        setPadding(px(16), px(12), px(16), px(12))
+        background = rounded(colors.wall and 0x00FFFFFF or (0xE6 shl 24), 16)
+        addView(text(title.name, 24, weight = Weight.STRONG, lines = 2, lineHeight = 1.15f))
+        addView(text(what, 24, colors.fg2))
+        visibility = View.INVISIBLE
+    }
+    card.addView(caption, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+    if (title.expiring) {
+        card.addView(
+            text(EXPIRING, 24, weight = Weight.STRONG, lines = 2, lineHeight = 1.15f).apply {
+                setPadding(px(12), px(8), px(12), px(8))
+                background = rounded(colors.wall, 12)
+            },
+            FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { setMargins(px(12), px(12), px(12), 0) },
+        )
+    }
+    card.contentDescription = listOfNotNull(title.name, what, EXPIRING.takeIf { title.expiring }, position).joinToString(", ")
+    FocusStyle.apply(this, card, Tile.RADIUS) { focused -> caption.visibility = if (focused) View.VISIBLE else View.INVISIBLE }
+    card.setOnClickListener { onClick() }
+    return card
+}
+
+/** Six cards to a row. */
+fun Ui.grid(into: LinearLayout, cards: List<View>) {
+    for (chunk in cards.chunked(PER_ROW)) {
+        val row = row(Gravity.TOP)
+        chunk.forEachIndexed { index, card ->
+            row.addView(card, size(POSTER_WIDTH, POSTER_HEIGHT, left = if (index == 0) 0 else POSTER_GAP))
+        }
+        into.addView(row, size(Ui.WRAP, Ui.WRAP, top = if (into.childCount == 0) 0 else POSTER_GAP))
+    }
+}

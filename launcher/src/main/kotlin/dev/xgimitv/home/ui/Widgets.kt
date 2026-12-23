@@ -100,6 +100,8 @@ class Tile(private val ui: Ui, label: String, icon: Int, labelLines: Int = 1) {
         addView(statusRow, ui.size(Ui.MATCH, Ui.WRAP))
     }
 
+    fun icon(resource: Int) = glyph.setImageResource(resource)
+
     fun status(text: String?, state: TileState = TileState.OFF, icon: Int? = null) {
         val colors = ui.colors
         val armed = state == TileState.ARMED

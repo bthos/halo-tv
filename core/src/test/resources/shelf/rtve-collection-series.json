@@ -1,0 +1,97 @@
+{
+ "page": {
+  "items": [
+   {
+    "id": "214",
+    "name": "Play series > Destacados portada",
+    "title": "Las mejores series",
+    "type": "collection",
+    "collectionItems": [
+     {
+      "id": "1001576",
+      "name": "ENA. La reina Victoria Eugenia",
+      "title": null,
+      "programType": "Series Prime Time",
+      "numSeasons": 0,
+      "generos": [
+       {
+        "generoInf": "Series",
+        "generoInfUid": "GE_SERIES",
+        "generoId": "137930",
+        "subGeneroInf": "Histórica",
+        "subGeneroInfUid": "GE_SERHIS",
+        "subGeneroId": "96134"
+       }
+      ],
+      "imgPoster": "https://img.rtve.es/imagenes/ena-la-reina-victoria-eugenia/01761140537232.jpg",
+      "htmlUrl": "https://www.rtve.es/play/videos/ena-la-reina-victoria-eugenia/",
+      "ageRange": "No recomendable para menores de 12 años",
+      "contentType": "program",
+      "type": null
+     },
+     {
+      "id": "1029331",
+      "name": "Barrio Esperanza",
+      "title": null,
+      "programType": "Series Prime Time",
+      "numSeasons": 0,
+      "generos": [
+       {
+        "generoInf": "Series",
+        "generoInfUid": "GE_SERIES",
+        "generoId": "137930",
+        "subGeneroInf": "Comedia",
+        "subGeneroInfUid": "GE_COMED",
+        "subGeneroId": "96151"
+       },
+       {
+        "generoInf": "Series",
+        "generoInfUid": "GE_SERIES",
+        "generoId": "137930"
+       }
+      ],
+      "imgPoster": "https://img.rtve.es/imagenes/barrio-esperanza/01770645720868.jpg",
+      "htmlUrl": "https://www.rtve.es/play/videos/barrio-esperanza/",
+      "ageRange": "No recomendable para menores de 7 años",
+      "contentType": "program",
+      "type": null
+     },
+     {
+      "id": "1029672",
+      "name": "Cosas de palacio",
+      "title": null,
+      "programType": "Videopodcast",
+      "numSeasons": 0,
+      "generos": [
+       {
+        "generoInf": "Series",
+        "generoInfUid": "GE_SERIES",
+        "generoId": "137930",
+        "subGeneroInf": "Drama",
+        "subGeneroInfUid": "GE_DRAMA",
+        "subGeneroId": "96131"
+       },
+       {
+        "generoInf": "Series",
+        "generoInfUid": "GE_SERIES",
+        "generoId": "137930",
+        "subGeneroInf": "Sobremesa",
+        "subGeneroInfUid": "GE_SOMESA",
+        "subGeneroId": "96132"
+       }
+      ],
+      "imgPoster": "https://img.rtve.es/imagenes/cosas-de-palacio/01772782212405.jpg",
+      "htmlUrl": "https://www.rtve.es/play/videos/cosas-de-palacio/",
+      "ageRange": "No recomendable para menores de 7 años",
+      "contentType": "program",
+      "type": null
+     }
+    ]
+   }
+  ],
+  "number": 1,
+  "size": 20,
+  "total": 1,
+  "totalPages": 1
+ }
+}

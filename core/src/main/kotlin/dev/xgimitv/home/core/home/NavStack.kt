@@ -1,6 +1,6 @@
 package dev.xgimitv.home.core.home
 
-enum class Screen { LOG, APPS, SETTINGS, SETTINGS_HA, SETTINGS_ABOUT_DATA, CALIBRATION, HOW_TO, SHELF, MOVIE, CHANNELS }
+enum class Screen { LOG, APPS, SETTINGS, SETTINGS_HA, SETTINGS_ABOUT_DATA, CALIBRATION, HOW_TO, SHELF, MOVIE, CHANNELS, RTVE, SETUP, ADD_CHANNELS }
 
 /** A screen on the stack and the id of the item that opened it, so BACK can put focus back on that item (D-A8). */
 data class NavFrame(val screen: Screen, val originId: String?)

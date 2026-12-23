@@ -1,12 +1,14 @@
 package dev.xgimitv.home.core.config
 
 import dev.xgimitv.home.core.launch.LaunchAction
+import dev.xgimitv.home.core.setup.Secret
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 
@@ -43,7 +45,8 @@ object ConfigParser {
         val renames = renames(obj["renames"], warnings)
         val columns = columns(obj["columns"], warnings)
         val openOnStart = openOnStart(obj["open_on_start"], warnings)
-        return ConfigResult.Valid(Config(dock, hidden, renames, columns, openOnStart), warnings)
+        val shelf = shelf(obj["shelf"], warnings)
+        return ConfigResult.Valid(Config(dock, hidden, renames, columns, openOnStart, shelf), warnings)
     }
 
     private fun strings(element: JsonElement?, key: String, warnings: MutableList<String>): List<String> {
@@ -88,5 +91,54 @@ object ConfigParser {
         val action = (element as? JsonPrimitive)?.contentOrNull?.let(LaunchAction::parse)
         if (action == null) warnings += "open_on_start is not a valid action (app:<pkg>, input:hdmi1, intent:<uri>); ignored"
         return action
+    }
+
+    private fun shelf(element: JsonElement?, warnings: MutableList<String>): ShelfConfig {
+        val defaults = ShelfConfig()
+        if (element == null) return defaults
+        val obj = element as? JsonObject
+        if (obj == null) {
+            warnings += "shelf must be an object; ignored"
+            return defaults
+        }
+        val rtve = obj["rtve"]?.let {
+            (it as? JsonObject).also { o -> if (o == null) warnings += "shelf.rtve must be an object; ignored" }
+        }
+        return ShelfConfig(
+            token = string(obj["token"], "shelf.token", warnings)?.let(::Secret),
+            language = string(obj["language"], "shelf.language", warnings) ?: defaults.language,
+            region = string(obj["region"], "shelf.region", warnings)?.uppercase() ?: defaults.region,
+            providers = providers(obj["providers"], warnings),
+            playlist = string(obj["playlist"], "shelf.playlist", warnings)?.let(::Secret),
+            rtveEnabled = rtve?.get("enabled")?.let {
+                (it as? JsonPrimitive)?.booleanOrNull
+                    ?: true.also { warnings += "shelf.rtve.enabled must be true or false; using true" }
+            } ?: true,
+            rtveChannels = list(rtve?.get("channels"), "shelf.rtve.channels", warnings) ?: defaults.rtveChannels,
+            rtveRows = list(rtve?.get("rowPatterns"), "shelf.rtve.rowPatterns", warnings) ?: defaults.rtveRows,
+        )
+    }
+
+    /** A non-blank string, trimmed; null when absent, or with a warning when it is something else. */
+    private fun string(element: JsonElement?, key: String, warnings: MutableList<String>): String? {
+        if (element == null) return null
+        val text = (element as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
+        if (text.isNullOrEmpty()) warnings += "$key must be a non-empty string; ignored"
+        return text?.takeIf { it.isNotEmpty() }
+    }
+
+    /** Null when the default applies: absent or not a list. */
+    private fun list(element: JsonElement?, key: String, warnings: MutableList<String>): List<String>? =
+        if (element == null) null else strings(element, key, warnings).takeIf { element is JsonArray }
+
+    private fun providers(element: JsonElement?, warnings: MutableList<String>): Map<String, String> {
+        if (element == null) return emptyMap()
+        if (element !is JsonObject) {
+            warnings += "shelf.providers must be an object of name -> package; ignored"
+            return emptyMap()
+        }
+        val out = LinkedHashMap<String, String>()
+        for ((name, value) in element) string(value, "shelf.providers.$name", warnings)?.let { out[name] = it }
+        return out
     }
 }

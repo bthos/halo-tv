@@ -13,13 +13,22 @@ import dev.xgimitv.home.core.tip.TipRouter
 /** An HA tile as the owner configured it; [confirm] marks a risky action that needs a second OK (HA AC-6). */
 data class HaTileSpec(val tileId: String, val label: String, val confirm: Boolean, val status: TileStatus)
 
-/** What the media shelf has to show, from its local cache only: Home never calls the network (UX-R6). */
+/** A network feed as its cache stands: when it last succeeded, and why it may be behind. */
+data class FeedState(val refreshedAtMs: Long? = null, val online: Boolean = true, val failing: Boolean = false)
+
+/**
+ * What the media shelf has to show, from its local cache only: Home never calls the network (UX-R6). [rtve] is null when
+ * RTVE is switched off in config; [channelCount] is null while no playlist source is on.
+ */
 data class ShelfAvailability(
     val tokenSet: Boolean = false,
+    val keyRejected: Boolean = false,
     val continueCount: Int = 0,
     val watchlistCount: Int = 0,
-    val trendingRefreshedAtMs: Long? = null,
+    val trending: FeedState = FeedState(),
+    val rtve: FeedState? = FeedState(),
     val channelCount: Int? = null,
+    val channelsStaleSinceMs: Long? = null,
 )
 
 /** Everything one Home build needs, gathered by the adapter from local data. [installed] maps package to label. */
@@ -42,6 +51,7 @@ data class HomeInputs(
  */
 object HomeBuilder {
     const val MAX_HA_TILES = 8
+    private const val STALE_AFTER_MS = 24L * 60 * 60 * 1000
 
     fun build(inputs: HomeInputs): HomeModel {
         val tiles = inputs.haTiles.take(MAX_HA_TILES)
@@ -73,51 +83,66 @@ object HomeBuilder {
         return items.ifEmpty { listOf(InfoItem("info:room", "Комната не настроена")) }
     }
 
-    private fun content(shelf: ShelfAvailability, ctx: TipContext): List<HomeItem> {
-        val items = mutableListOf<HomeItem>(
-            ContentItem(
-                id = "content:continue",
-                label = "Продолжить",
-                kind = ContentKind.CONTINUE,
-                status = if (shelf.continueCount == 0) "ничего не открывали" else positions(shelf.continueCount),
-                setup = false,
-            ),
-            ContentItem(
-                id = "content:watchlist",
-                label = "Мой список",
-                kind = ContentKind.WATCHLIST,
-                status = if (shelf.watchlistCount == 0) "список пуст" else positions(shelf.watchlistCount),
-                setup = false,
-            ),
-            if (shelf.tokenSet) {
-                ContentItem(
-                    id = "content:trending",
-                    label = "Тренды",
-                    kind = ContentKind.TRENDING,
-                    status = shelf.trendingRefreshedAtMs?.let { RuText.updatedAt(it, ctx.nowMs, ctx.zone) } ?: "ещё не обновлялось",
-                    setup = false,
-                )
-            } else {
-                // UX-R13: the setup tile stands in the feature's own place and moves nothing else.
-                ContentItem(
-                    id = "content:trending",
-                    label = "Нужен ключ TMDB",
-                    kind = ContentKind.TRENDING,
-                    status = "добавьте ключ в config.json",
-                    setup = true,
-                )
-            },
-        )
-        shelf.channelCount?.let { n ->
-            items += ContentItem(
-                id = "content:channels",
-                label = "Телеканалы",
-                kind = ContentKind.CHANNELS,
-                status = RuText.count(n, "канал", "канала", "каналов"),
-                setup = false,
+    /** The shelf zone in its fixed order (ux M-1): a tile is absent only when config switches its source off. */
+    private fun content(shelf: ShelfAvailability, ctx: TipContext): List<HomeItem> = listOfNotNull(
+        ContentItem(
+            id = "content:continue",
+            label = "Продолжить",
+            kind = ContentKind.CONTINUE,
+            status = if (shelf.continueCount == 0) "ничего не открывали" else positions(shelf.continueCount),
+            setup = false,
+        ),
+        ContentItem(
+            id = "content:watchlist",
+            label = "Мой список",
+            kind = ContentKind.WATCHLIST,
+            status = if (shelf.watchlistCount == 0) "список пуст" else positions(shelf.watchlistCount),
+            setup = false,
+        ),
+        trending(shelf, ctx),
+        shelf.rtve?.let { feed ->
+            val (status, stale) = feedStatus(feed, ctx, fresh = "эфир и кино")
+            ContentItem("content:rtve", "RTVE", ContentKind.RTVE, status, setup = false, stale = stale)
+        },
+        channels(shelf, ctx),
+    )
+
+    private fun trending(shelf: ShelfAvailability, ctx: TipContext): ContentItem {
+        // UX-R13: the setup tile stands in the feature's own place and moves nothing else.
+        if (!shelf.tokenSet || shelf.keyRejected) {
+            return ContentItem(
+                id = "content:trending",
+                label = if (shelf.tokenSet) "Ключ TMDB не принят" else "Нужен ключ TMDB",
+                kind = ContentKind.TRENDING,
+                status = if (shelf.tokenSet) "OK — заменить" else "OK — добавить с телефона",
+                setup = true,
             )
         }
-        return items
+        val (status, stale) = feedStatus(shelf.trending, ctx, fresh = null)
+        return ContentItem("content:trending", "Тренды", ContentKind.TRENDING, status, setup = false, stale = stale)
+    }
+
+    /** The status line of a network feed (ux §2) and whether it speaks of old data. A null [fresh] says when it was. */
+    private fun feedStatus(feed: FeedState, ctx: TipContext, fresh: String?): Pair<String, Boolean> {
+        val at = feed.refreshedAtMs
+        val since = at?.let { " · от ${RuText.asOf(it, ctx.nowMs, ctx.zone)}" }.orEmpty()
+        return when {
+            !feed.online -> "нет сети$since" to true
+            feed.failing -> "не отвечает$since" to true
+            at == null -> "ещё не обновлялось" to false
+            ctx.nowMs - at > STALE_AFTER_MS -> RuText.updatedAt(at, ctx.nowMs, ctx.zone) to true
+            else -> (fresh ?: RuText.updatedAt(at, ctx.nowMs, ctx.zone)) to false
+        }
+    }
+
+    /** Always present: with no source on it is the way to add one (AC-28). */
+    private fun channels(shelf: ShelfAvailability, ctx: TipContext): ContentItem {
+        val stale = shelf.channelCount?.let { shelf.channelsStaleSinceMs }
+        val status = when {
+            stale != null -> "список от ${RuText.asOf(stale, ctx.nowMs, ctx.zone)}"
+            else -> shelf.channelCount?.let { RuText.count(it, "канал", "канала", "каналов") } ?: "добавить каналы"
+        }
+        return ContentItem("content:channels", "Телеканалы", ContentKind.CHANNELS, status, setup = false, stale = stale != null)
     }
 
     private fun positions(n: Int) = RuText.count(n, "позиция", "позиции", "позиций")

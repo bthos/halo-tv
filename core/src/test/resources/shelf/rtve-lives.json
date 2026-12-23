@@ -1,0 +1,245 @@
+{
+ "page": {
+  "items": [
+   {
+    "schedAbbr": "tv1",
+    "tipo": "broadcast",
+    "titulo": "ESPECIAL INFORMATIVO ",
+    "inicio": "23-12-2026 09:55:00",
+    "porcentaje": 29,
+    "idAsset": "1688877",
+    "idPrograma": null,
+    "logo": "https://css.rtve.es/css/rtve.directos/logos_cadenas/tv-la1_nac.png",
+    "thumb": "https://img.rtve.es/resources/thumbslive/1688877.jpg",
+    "htmlUrl": "https://www.rtve.es/play/videos/directo/la-1/1/",
+    "canal": "La 1",
+    "now": {
+     "titulo": "ESPECIAL INFORMATIVO ",
+     "inicio": "23-12-2026 09:55:00",
+     "fin": "23-12-2026 13:00:00",
+     "duracion": 185,
+     "sgce": "P511PDS00164051"
+    },
+    "next": {
+     "titulo": "MAÑANEROS 360",
+     "inicio": "23-12-2026 13:00:00",
+     "fin": "23-12-2026 14:55:00",
+     "duracion": 115,
+     "sgce": "P611PDS00223848"
+    },
+    "before": {
+     "titulo": "LA HORA DE LA 1",
+     "inicio": "23-12-2026 08:30:00",
+     "fin": "23-12-2026 09:55:00",
+     "duracion": 85,
+     "sgce": "P611PDS00266253"
+    }
+   },
+   {
+    "schedAbbr": null,
+    "tipo": "peticion",
+    "titulo": "Especial informativo: Constitución de las Cortes",
+    "inicio": "23-12-2026 09:55:00",
+    "porcentaje": 21,
+    "idAsset": "1688877",
+    "idPrograma": "40111",
+    "logo": "https://css.rtve.es/css/rtve.directos/logos_cadenas/rtve.png",
+    "thumb": "https://img.rtve.es/i/?w=400&i=https://img.rtve.es/contenidos/rtve.directos/imagenes/noticias/congresodiputados.jpg",
+    "htmlUrl": "https://www.rtve.es/play/videos/directo/especial-informativo-constitucion-las-cortes/92853/",
+    "canal": null,
+    "now": null,
+    "next": null,
+    "before": null
+   },
+   {
+    "schedAbbr": "playm25",
+    "tipo": "broadcast",
+    "titulo": "¡Cómo nos reímos! - Especial Nochebuena",
+    "inicio": "23-12-2026 10:37:05",
+    "porcentaje": 8,
+    "idAsset": "16838746",
+    "idPrograma": null,
+    "logo": "https://css.rtve.es/css/rtve.directos/logos_cadenas/fast-rtveplaynavidad_nac.png",
+    "thumb": "https://img.rtve.es/resources/thumbslive/16838746.jpg",
+    "htmlUrl": "https://www.rtve.es/play/videos/directo/play-navidad/66283/",
+    "canal": "RTVE Navidad",
+    "now": {
+     "titulo": "¡Cómo nos reímos! - Especial Nochebuena",
+     "inicio": "23-12-2026 10:37:05",
+     "fin": "23-12-2026 12:52:36",
+     "duracion": 136,
+     "sgce": "P299PGS00213039"
+    },
+    "next": {
+     "titulo": "Página Dos - Especial Navidad",
+     "inicio": "23-12-2026 12:52:37",
+     "fin": "23-12-2026 13:21:08",
+     "duracion": 29,
+     "sgce": "P699EGS00158250"
+    },
+    "before": {
+     "titulo": "Increíble 2023",
+     "inicio": "23-12-2026 09:26:39",
+     "fin": "23-12-2026 10:37:04",
+     "duracion": 70,
+     "sgce": "P611PGS00693001"
+    }
+   },
+   {
+    "schedAbbr": "la2",
+    "tipo": "broadcast",
+    "titulo": "CAMINOS DE SEFARAD: DIARIO DE UNA CICLIS",
+    "inicio": "23-12-2026 10:20:00",
+    "porcentaje": 82,
+    "idAsset": "1688885",
+    "idPrograma": null,
+    "logo": "https://css.rtve.es/css/rtve.directos/logos_cadenas/tv-la2_nac.png",
+    "thumb": "https://img.rtve.es/resources/thumbslive/1688885.jpg",
+    "htmlUrl": "https://www.rtve.es/play/videos/directo/la-2/2/",
+    "canal": "La 2",
+    "now": {
+     "titulo": "CAMINOS DE SEFARAD: DIARIO DE UNA CICLIS",
+     "inicio": "23-12-2026 10:20:00",
+     "fin": "23-12-2026 10:55:00",
+     "duracion": 35,
+     "sgce": "P711AGS02558004"
+    },
+    "next": {
+     "titulo": "ESPAÑA PUEBLO A PUEBLO",
+     "inicio": "23-12-2026 10:55:00",
+     "fin": "23-12-2026 11:25:00",
+     "duracion": 30,
+     "sgce": "P711AGS02608003"
+    },
+    "before": {
+     "titulo": "DOCUMENTAL ASESINOS SALVAJES",
+     "inicio": "23-12-2026 09:50:00",
+     "fin": "23-12-2026 10:20:00",
+     "duracion": 30,
+     "sgce": "P711AGS02819003"
+    }
+   },
+   {
+    "schedAbbr": "24h",
+    "tipo": "broadcast",
+    "titulo": "ESPECIALES INFORMATIVOS",
+    "inicio": "23-12-2026 09:55:00",
+    "porcentaje": 29,
+    "idAsset": "1694255",
+    "idPrograma": null,
+    "logo": "https://css.rtve.es/css/rtve.directos/logos_cadenas/tv-24-horas_nac.png",
+    "thumb": "https://img.rtve.es/resources/thumbslive/1694255.jpg",
+    "htmlUrl": "https://www.rtve.es/play/videos/directo/24h/4/",
+    "canal": "24 Horas",
+    "now": {
+     "titulo": "ESPECIALES INFORMATIVOS",
+     "inicio": "23-12-2026 09:55:00",
+     "fin": "23-12-2026 13:00:00",
+     "duracion": 185,
+     "sgce": "P511PDS00164051"
+    },
+    "next": {
+     "titulo": "DIARIO 24",
+     "inicio": "23-12-2026 13:00:00",
+     "fin": "23-12-2026 14:00:00",
+     "duracion": 60,
+     "sgce": "P511PDS00171519"
+    },
+    "before": {
+     "titulo": "LA HORA DE LA 1",
+     "inicio": "23-12-2026 08:30:00",
+     "fin": "23-12-2026 09:55:00",
+     "duracion": 85,
+     "sgce": "P611PDS00266253"
+    }
+   },
+   {
+    "schedAbbr": "dep",
+    "tipo": "broadcast",
+    "titulo": "BALONCESTO FINAL LIGA FEMENINA ENDESA",
+    "inicio": "23-12-2026 09:40:00",
+    "porcentaje": 72,
+    "idAsset": "1712295",
+    "idPrograma": null,
+    "logo": "https://css.rtve.es/css/rtve.directos/logos_cadenas/tv-teledeporte_nac.png",
+    "thumb": "https://img.rtve.es/resources/thumbslive/1712295.jpg",
+    "htmlUrl": "https://www.rtve.es/play/videos/directo/tdp/3/",
+    "canal": "Teledeporte",
+    "now": {
+     "titulo": "BALONCESTO FINAL LIGA FEMENINA ENDESA",
+     "inicio": "23-12-2026 09:40:00",
+     "fin": "23-12-2026 11:15:00",
+     "duracion": 95,
+     "sgce": "P456PDS00062"
+    },
+    "next": {
+     "titulo": "BALONCESTO LIGA U22 ",
+     "inicio": "23-12-2026 11:15:00",
+     "fin": "23-12-2026 13:05:00",
+     "duracion": 110,
+     "sgce": "P456EDS00079"
+    },
+    "before": {
+     "titulo": "TELEDIARIO MATINAL",
+     "inicio": "23-12-2026 09:35:00",
+     "fin": "23-12-2026 09:40:00",
+     "duracion": 5,
+     "sgce": "P511PDS00167512"
+    }
+   },
+   {
+    "schedAbbr": "clan",
+    "tipo": "broadcast",
+    "titulo": "LOS CASAGRANDE",
+    "inicio": "23-12-2026 10:36:00",
+    "porcentaje": 58,
+    "idAsset": "5466990",
+    "idPrograma": null,
+    "logo": "https://css.rtve.es/css/rtve.directos/logos_cadenas/tv-clan_nac.png",
+    "thumb": "https://img.rtve.es/resources/thumbslive/5466990.jpg",
+    "htmlUrl": "https://www.rtve.es/play/clan/directo/",
+    "canal": "Clan",
+    "now": {
+     "titulo": "LOS CASAGRANDE",
+     "inicio": "23-12-2026 10:36:00",
+     "fin": "23-12-2026 10:58:00",
+     "duracion": 22,
+     "sgce": "P141AGS02192006"
+    },
+    "next": {
+     "titulo": "BLUEY",
+     "inicio": "23-12-2026 10:58:00",
+     "fin": "23-12-2026 11:05:00",
+     "duracion": 7,
+     "sgce": "P141AGS02155036"
+    },
+    "before": {
+     "titulo": "BLUEY",
+     "inicio": "23-12-2026 10:29:00",
+     "fin": "23-12-2026 10:36:00",
+     "duracion": 7,
+     "sgce": "P141AGS02155035"
+    }
+   },
+   {
+    "schedAbbr": null,
+    "tipo": "periodic-peticion",
+    "titulo": "EL OJO CRÍTICO",
+    "inicio": "23-12-2026 16:00:00",
+    "porcentaje": 0,
+    "idAsset": "6982917",
+    "idPrograma": "1957",
+    "logo": "https://css.rtve.es/css/rtve.directos/logos_cadenas/radio5.png",
+    "thumb": "https://img.rtve.es/i/?w=400&i=https://img.rtve.es/contenidos/rtve.directos/imagenes/EL-OJO-CRITICO.jpg",
+    "htmlUrl": "https://www.rtve.es/play/videos/directo/ojo-critico/91890/",
+    "canal": null,
+    "now": null,
+    "next": null,
+    "before": null
+   }
+  ],
+  "number": 1,
+  "size": 20,
+  "total": 8
+ }
+}

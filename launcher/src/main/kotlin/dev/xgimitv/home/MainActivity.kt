@@ -6,9 +6,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.drawable.Drawable
+import android.media.AudioManager
 import android.media.tv.TvInputManager
 import android.os.Bundle
 import android.os.FileObserver
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.Gravity
 import android.view.KeyEvent
@@ -18,6 +22,8 @@ import dev.xgimitv.home.core.config.Config
 import dev.xgimitv.home.core.history.UsageHistory
 import dev.xgimitv.home.core.home.AppGrid
 import dev.xgimitv.home.core.home.AppItem
+import dev.xgimitv.home.core.home.ContentItem
+import dev.xgimitv.home.core.home.ContentKind
 import dev.xgimitv.home.core.home.Endcap
 import dev.xgimitv.home.core.home.GrowingDock
 import dev.xgimitv.home.core.home.HomeBuilder
@@ -26,7 +32,6 @@ import dev.xgimitv.home.core.home.HomeModel
 import dev.xgimitv.home.core.home.NavStack
 import dev.xgimitv.home.core.home.PendingRequest
 import dev.xgimitv.home.core.home.Screen
-import dev.xgimitv.home.core.home.ShelfAvailability
 import dev.xgimitv.home.core.home.TileState
 import dev.xgimitv.home.core.home.TileStatus
 import dev.xgimitv.home.core.home.Zone
@@ -37,9 +42,24 @@ import dev.xgimitv.home.core.message.Message
 import dev.xgimitv.home.core.message.MessageCards
 import dev.xgimitv.home.core.message.MessageIntake
 import dev.xgimitv.home.core.message.NotificationLog
+import dev.xgimitv.home.core.playlist.Channel
+import dev.xgimitv.home.core.playlist.StreamLink
 import dev.xgimitv.home.core.probe.Capabilities
 import dev.xgimitv.home.core.probe.QuickAction
 import dev.xgimitv.home.core.rank.LaunchEvent
+import dev.xgimitv.home.core.rtve.LiveChannel
+import dev.xgimitv.home.core.rtve.RtveLinks
+import dev.xgimitv.home.core.setup.SetupMode
+import dev.xgimitv.home.core.shelf.ChannelHistory
+import dev.xgimitv.home.core.shelf.ChannelLaunch
+import dev.xgimitv.home.core.shelf.ContinueList
+import dev.xgimitv.home.core.shelf.FeedKind
+import dev.xgimitv.home.core.shelf.ShelfLink
+import dev.xgimitv.home.core.shelf.ShelfLinks
+import dev.xgimitv.home.core.shelf.ShelfTitle
+import dev.xgimitv.home.core.shelf.Situation
+import dev.xgimitv.home.core.shelf.Watchlist
+import dev.xgimitv.home.core.shelf.WatchProvider
 import dev.xgimitv.home.core.status.ChipTarget
 import dev.xgimitv.home.core.status.StatusChip
 import dev.xgimitv.home.core.status.StatusChips
@@ -49,6 +69,7 @@ import dev.xgimitv.home.core.theme.WallSetting
 import dev.xgimitv.home.core.tip.CardAction
 import dev.xgimitv.home.core.tip.Dismissal
 import dev.xgimitv.home.core.tip.IntentCard
+import dev.xgimitv.home.core.tip.Leaving
 import dev.xgimitv.home.core.tip.PausedMedia
 import dev.xgimitv.home.core.tip.Tip
 import dev.xgimitv.home.core.tip.TipAction
@@ -59,12 +80,20 @@ import dev.xgimitv.home.data.PushedFiles
 import dev.xgimitv.home.ui.AboutDataPage
 import dev.xgimitv.home.ui.AppsPage
 import dev.xgimitv.home.ui.CalibrationPage
+import dev.xgimitv.home.ui.CardPage
+import dev.xgimitv.home.ui.ChannelsPage
 import dev.xgimitv.home.ui.HomePage
 import dev.xgimitv.home.ui.HowToPage
 import dev.xgimitv.home.ui.LogPage
 import dev.xgimitv.home.ui.MessageCardView
 import dev.xgimitv.home.ui.Page
+import dev.xgimitv.home.ui.RtvePage
+import dev.xgimitv.home.ui.SearchState
 import dev.xgimitv.home.ui.SettingsPage
+import dev.xgimitv.home.ui.SetupPage
+import dev.xgimitv.home.ui.ShelfKind
+import dev.xgimitv.home.ui.ShelfPage
+import dev.xgimitv.home.ui.SourcesPage
 import dev.xgimitv.home.ui.Ui
 import java.time.ZoneId
 
@@ -79,6 +108,7 @@ class MainActivity : Activity() {
     private class Settle(
         val atMs: Long,
         val justClosed: String?,
+        val justClosedKey: String?,
         val config: Config,
         val cards: List<IntentCard>,
         val apps: Map<String, InstalledApp>,
@@ -106,6 +136,31 @@ class MainActivity : Activity() {
     /** The app Home started last; it is not proposed right after it is left. */
     private var launched: String? = null
 
+    /** The channel (`channel:<idAsset>`) or title (`title:<key>`) started last; not proposed right after it is left. */
+    private var launchedKey: String? = null
+
+    // What the shelf pages above Home are showing.
+    private var shelfKind = ShelfKind.CONTINUE
+    private var cardTitle: ShelfTitle? = null
+    private var setupMode = SetupMode.KEY
+
+    /** The submitted RTVE search, kept while the RTVE screen or a card above it is open. */
+    var search: SearchState? = null
+
+    /** A screen above Home may have changed the lists or feeds its shelf tiles speak of. */
+    private var contentStale = false
+    private var resumed = false
+    private var firstFrameDrawn = false
+    private var dreaming = false
+    private val ticker = Handler(Looper.getMainLooper())
+    private val refreshTick = object : Runnable {
+        override fun run() {
+            firstFrameDrawn = true
+            app.shelf.refreshDue(situation())
+            ticker.postDelayed(this, REFRESH_TICK_MS)
+        }
+    }
+
     /** Android Settings was opened from Настройки: coming back returns there, not to Home. */
     private var inSystemSettings = false
 
@@ -120,18 +175,26 @@ class MainActivity : Activity() {
 
     private val screenState = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_SCREEN_OFF) {
-                screenOffAtMs = System.currentTimeMillis()
-            } else if (started && settledAtMs < screenOffAtMs) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    screenOffAtMs = System.currentTimeMillis()
+                    leaveSetup()
+                }
+                Intent.ACTION_DREAMING_STARTED -> {
+                    dreaming = true
+                    // The setup server never runs under the screensaver (AC-24).
+                    leaveSetup()
+                }
+                Intent.ACTION_DREAMING_STOPPED -> dreaming = false
                 // The screen came back without the activity having been stopped; otherwise onStart settles.
-                settle(justClosed = null)
+                Intent.ACTION_SCREEN_ON -> if (started && settledAtMs < screenOffAtMs) settle(justClosed = null)
             }
         }
     }
 
     private val timeTick = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            (page as? HomePage)?.tick()
+            page?.tick()
         }
     }
 
@@ -149,9 +212,14 @@ class MainActivity : Activity() {
         setContentView(root)
         registerReceiver(
             screenState,
-            IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) },
+            IntentFilter(Intent.ACTION_SCREEN_ON).apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_DREAMING_STARTED)
+                addAction(Intent.ACTION_DREAMING_STOPPED)
+            },
         )
         cardsWatch = watchCards()
+        app.shelf.onChange = ::shelfChanged
     }
 
     override fun onStart() {
@@ -166,18 +234,36 @@ class MainActivity : Activity() {
         settle(justClosed)
     }
 
+    override fun onResume() {
+        super.onResume()
+        resumed = true
+        dreaming = false
+        // After the first frame: a refresh never happens before it (AC-1).
+        ticker.postDelayed(refreshTick, FIRST_REFRESH_MS)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        resumed = false
+        ticker.removeCallbacks(refreshTick)
+    }
+
     override fun onStop() {
         super.onStop()
         started = false
         needsSettle = true
         unregisterReceiver(timeTick)
         app.inputs.onChange = null
+        app.posters.cancel()
+        leaveSetup()
     }
 
     override fun onDestroy() {
         super.onDestroy()
         unregisterReceiver(screenState)
         cardsWatch?.stopWatching()
+        page?.dispose()
+        app.shelf.onChange = null
     }
 
     /** HOME while the launcher is in front: back to Home with focus on the Tip, nothing re-ranked. */
@@ -237,7 +323,11 @@ class MainActivity : Activity() {
         val apps = app.catalog.load()
         val config = app.files.config()
         val labels = apps.mapValues { (pkg, installed) -> config.renames[pkg] ?: installed.label }
-        settled = Settle(now, justClosed, config, app.files.cards(), apps, app.device.probe(), labels, app.media.paused())
+        val justClosedKey = launchedKey
+        launchedKey = null
+        app.shelf.pushed = config.shelf
+        app.shelf.purge(now)
+        settled = Settle(now, justClosed, justClosedKey, config, app.files.cards(), apps, app.device.probe(), labels, app.media.paused())
         store.events.let { events -> UsageHistory.prune(events, now).let { if (it.size != events.size) store.events = it } }
         store.dismissals.let { all ->
             val live = all.filter { now - it.atMs < TipRouter.DISMISS_WINDOW_MS }
@@ -247,6 +337,7 @@ class MainActivity : Activity() {
         intakeCards(settled.cards, homeVisible = false)
         model = buildHome()
         modelStale = false
+        contentStale = false
         if (inSystemSettings) {
             inSystemSettings = false
             render("system")
@@ -264,7 +355,7 @@ class MainActivity : Activity() {
                 installed = settled.labels,
                 grownDock = store.grownDock,
                 roomInputs = roomInputs(),
-                shelf = ShelfAvailability(),
+                shelf = app.shelf.availability(),
                 ctx = TipContext(
                     nowMs = settled.atMs,
                     zone = ZoneId.systemDefault(),
@@ -275,6 +366,7 @@ class MainActivity : Activity() {
                     justClosed = settled.justClosed,
                     cards = settled.cards,
                     paused = settled.paused,
+                    shelf = app.shelf.facts(settled.justClosedKey, settled.atMs),
                 ),
                 status = statusInputs(),
             ),
@@ -306,6 +398,7 @@ class MainActivity : Activity() {
     // ---- pages ----
 
     fun show(screen: Screen, originId: String?) {
+        contentStale = true
         nav = nav.push(screen, originId)
         render(null)
     }
@@ -321,6 +414,9 @@ class MainActivity : Activity() {
     private fun render(restoreId: String?) {
         ui = newUi()
         root.setBackgroundColor(ui.colors.wall)
+        page?.dispose()
+        app.posters.cancel()
+        if (nav.frames.none { it.screen == Screen.RTVE }) search = null
         val next = createPage(nav.top)
         page = next
         pageLayer.removeAllViews()
@@ -351,7 +447,7 @@ class MainActivity : Activity() {
                 ::appIcon,
             )
             Screen.SETTINGS -> SettingsPage(this, ui, about())
-            Screen.SETTINGS_ABOUT_DATA -> AboutDataPage(ui)
+            Screen.SETTINGS_ABOUT_DATA -> AboutDataPage(ui, providerDataShown = app.shelf.config.token != null)
             Screen.CALIBRATION -> CalibrationPage(
                 this,
                 if (store.firstRunDone) CalibrationMode.RECALIBRATE else CalibrationMode.FIRST_RUN,
@@ -359,18 +455,29 @@ class MainActivity : Activity() {
                 ::newUi,
             )
             Screen.HOW_TO -> HowToPage(this, ui, firstRun = !store.firstRunDone)
-            // Home Assistant and the shelf are separate features; nothing pushes these screens yet.
-            Screen.SETTINGS_HA, Screen.SHELF, Screen.MOVIE, Screen.CHANNELS -> error("$screen is not built")
+            Screen.SHELF -> ShelfPage(this, ui, shelfKind)
+            Screen.MOVIE -> CardPage(this, ui, cardTitle!!)
+            Screen.RTVE -> RtvePage(this, ui)
+            Screen.CHANNELS -> ChannelsPage(this, ui)
+            Screen.SETUP -> SetupPage(this, ui, setupMode)
+            Screen.ADD_CHANNELS -> SourcesPage(this, ui)
+            // Home Assistant is a separate feature; nothing pushes this screen yet.
+            Screen.SETTINGS_HA -> error("$screen is not built")
         }
     }
 
     private fun homePage(): HomePage {
+        app.posters.clear()
         if (modelStale) {
             modelStale = false
             val rebuilt = buildHome()
             // "не сейчас" holds until the next settle: a rebuild must not bring up the next proposal.
             model = if (model.tipHidden && rebuilt.tip != null) rebuilt.copy(tip = model.tip, tipHidden = true) else rebuilt
+        } else if (contentStale) {
+            // Lists and feeds may have changed on a shelf screen; the Tip does not.
+            model = model.copy(content = buildHome().content)
         }
+        contentStale = false
         model = model.copy(strip = StatusChips.build(statusInputs(), System.currentTimeMillis()).chips)
         val dockRemoval = if (settled.config.dock.isEmpty()) ::removeFromDock else null
         return HomePage(this, ui, model, ::appIcon, ::inputStatus, dockRemoval)
@@ -384,11 +491,206 @@ class MainActivity : Activity() {
 
     private fun appIcon(pkg: String): Drawable? = settled.apps[pkg]?.let(app.catalog::icon)
 
+    fun installedPackages(): Set<String> = settled.apps.keys
+
+    // ---- shelf ----
+
+    fun openContent(item: ContentItem) {
+        when (item.kind) {
+            ContentKind.CONTINUE -> openShelf(ShelfKind.CONTINUE, item.id)
+            ContentKind.WATCHLIST -> openShelf(ShelfKind.WATCHLIST, item.id)
+            ContentKind.TRENDING -> if (item.setup) {
+                openSetup(SetupMode.KEY, item.id)
+            } else {
+                // The fetch starts before the page is built, so the page knows one is running.
+                refreshShelf(FeedKind.TMDB)
+                openShelf(ShelfKind.TRENDS, item.id)
+            }
+            ContentKind.RTVE -> {
+                refreshShelf(FeedKind.NOW_NEXT)
+                refreshShelf(FeedKind.CATALOGUE)
+                show(Screen.RTVE, item.id)
+            }
+            ContentKind.CHANNELS -> if (app.shelf.store.enabledSources.isEmpty()) {
+                openSources(item.id)
+            } else {
+                show(Screen.CHANNELS, item.id)
+                refreshShelf(FeedKind.PLAYLIST)
+            }
+        }
+    }
+
+    private fun openShelf(kind: ShelfKind, originId: String) {
+        shelfKind = kind
+        show(Screen.SHELF, originId)
+    }
+
+    fun openTitle(title: ShelfTitle, originId: String) {
+        cardTitle = title
+        show(Screen.MOVIE, originId)
+    }
+
+    fun openSources(originId: String) = show(Screen.ADD_CHANNELS, originId)
+
+    private fun openSetup(mode: SetupMode, originId: String) {
+        setupMode = mode
+        show(Screen.SETUP, originId)
+    }
+
+    fun openOwnPlaylist(originId: String) = openSetup(SetupMode.PLAYLIST, originId)
+
+    fun openSearch(originId: String) = openSetup(SetupMode.SEARCH, originId)
+
+    /** The setup screen closes, and its server with it: «Готово», screen off, the screensaver, leaving the launcher. */
+    fun leaveSetup() {
+        if (nav.top == Screen.SETUP) back()
+    }
+
+    fun searchEntered(query: String) {
+        if (nav.top != Screen.SETUP) return
+        search = SearchState(query)
+        back()
+        searchMore()
+    }
+
+    /** Reveals the rest of what was fetched, then asks for the next page: no result of a page is dropped (AC-19). */
+    fun searchMore() {
+        val state = search ?: return
+        if (state.shown < state.titles.size) {
+            state.shown = minOf(state.shown + SearchState.STEP, state.titles.size)
+            (page as? RtvePage)?.onSearchChanged()
+            return
+        }
+        if (state.loading && state.page > 0) return
+        state.loading = true
+        state.failed = false
+        (page as? RtvePage)?.onSearchChanged()
+        app.shelf.search(state.query, state.page + 1) { result ->
+            if (search !== state) return@search
+            state.loading = false
+            if (result == null) {
+                state.failed = true
+            } else {
+                state.page++
+                state.hasMore = result.hasMore
+                val before = state.titles.size
+                state.titles = (state.titles + result.titles).distinctBy { it.key }
+                state.shown = minOf(before + SearchState.STEP, state.titles.size)
+            }
+            (page as? RtvePage)?.onSearchChanged()
+        }
+    }
+
+    /** [force]: the user asked, so the interval does not apply to a failing source. */
+    fun refreshShelf(kind: FeedKind, force: Boolean = false) {
+        if (force) app.shelf.retry(kind)
+        app.shelf.refresh(kind, situation(), opened = true)
+        (page as? HomePage)?.updateContent(buildHome().content)
+    }
+
+    private fun shelfChanged(kind: FeedKind) {
+        if (!started) return
+        val current = page
+        if (current is HomePage) current.updateContent(buildHome().content) else current?.onShelfChanged(kind)
+    }
+
+    /** What the refresh rules need to know about this moment (AC-21). */
+    private fun situation(): Situation {
+        val current = page
+        val shelfFocused = if (current is HomePage) {
+            current.shelfFocused
+        } else {
+            nav.top.let { it == Screen.SHELF || it == Screen.MOVIE || it == Screen.RTVE || it == Screen.CHANNELS }
+        }
+        val quiet = dreaming ||
+            !getSystemService(PowerManager::class.java).isInteractive ||
+            getSystemService(AudioManager::class.java).isMusicActive
+        return Situation(firstFrameDrawn, resumed, shelfFocused, quiet)
+    }
+
+    /** Starts a shelf link; without its app, RTVE links become the Play Store page. True when the link itself started. */
+    private fun openLink(link: ShelfLink, name: String): Boolean {
+        val resolved = RtveLinks.resolve(link, installedPackages())
+        if (!app.opener.link(resolved)) {
+            failed(if (resolved != link) "Нет Play Маркета для RTVE Play" else "Не удалось открыть $name")
+            return false
+        }
+        if (resolved != link) return false
+        link.packageName?.let(::recordLaunch)
+        return true
+    }
+
+    fun openLive(channel: LiveChannel) {
+        val link = RtveLinks.channel(channel.idAsset) ?: return
+        openChannel(link, channel.idAsset, channel.name)
+    }
+
+    /** A live channel is a launch of that channel, not an entry of Продолжить (M-5). */
+    private fun openChannel(link: ShelfLink, idAsset: String, name: String) {
+        if (!openLink(link, name)) return
+        launchedKey = "channel:$idAsset"
+        val now = System.currentTimeMillis()
+        val store = app.shelf.store
+        store.channelLaunches =
+            ChannelHistory.record(store.channelLaunches, ChannelLaunch(idAsset, name, now), app.store.suggestions, now)
+    }
+
+    fun openTitleLink(title: ShelfTitle, link: ShelfLink) {
+        if (openLink(link, "«${title.name}»")) opened(title, link.packageName!!)
+    }
+
+    fun openTrailer(title: ShelfTitle, key: String) {
+        val link = ShelfLinks.trailer(key) ?: return
+        openTitleLink(title, link)
+    }
+
+    fun openProvider(title: ShelfTitle, provider: WatchProvider) {
+        val pkg = provider.packageName ?: return
+        if (openApp(pkg, provider.name)) opened(title, pkg)
+    }
+
+    private fun opened(title: ShelfTitle, pkg: String) {
+        launchedKey = "title:${title.key}"
+        val store = app.shelf.store
+        store.continued = ContinueList.record(store.continued, title, pkg, System.currentTimeMillis())
+    }
+
+    fun toggleWatch(title: ShelfTitle) {
+        val store = app.shelf.store
+        val list = store.watchlist
+        store.watchlist = if (list.any { it.title.key == title.key }) {
+            Watchlist.remove(list, title.key)
+        } else {
+            Watchlist.add(list, title, System.currentTimeMillis())
+        }
+    }
+
+    fun openStream(channel: Channel) {
+        if (app.opener.link(StreamLink.of(channel))) return
+        failed("Нет плеера: MX Player, VLC или Kodi")
+    }
+
+    /** OK on a shelf proposal: it opens what the card names and is recorded as if opened from the shelf. */
+    private fun openProposal(tip: Tip, link: ShelfLink) {
+        val store = app.shelf.store
+        val title = (store.watchlist + store.continued).map { it.title }.firstOrNull { RtveLinks.of(it) == link }
+        when {
+            tip.key.startsWith("channel:") -> {
+                val idAsset = tip.key.removePrefix("channel:")
+                val name = store.channelLaunches.lastOrNull { it.idAsset == idAsset }?.name ?: tip.title
+                openChannel(link, idAsset, name)
+            }
+            title != null -> openTitleLink(title, link)
+            else -> openLink(link, "«${tip.title}»")
+        }
+    }
+
     // ---- Home actions ----
 
     /** BACK on the Tip is evidence: the same proposal is skipped for a day (D-A5). */
     fun dismissTip(tip: Tip) {
         app.store.dismissals = app.store.dismissals + Dismissal(tip.key, System.currentTimeMillis())
+        app.shelf.store.backCounts = Leaving.afterBack(app.shelf.store.backCounts, tip.key)
         model = model.copy(tipHidden = true)
     }
 
@@ -405,12 +707,18 @@ class MainActivity : Activity() {
         show(if (kind == Endcap.APPS) Screen.APPS else Screen.SETTINGS, id)
     }
 
-    fun openApp(pkg: String, label: String) {
+    fun openApp(pkg: String, label: String): Boolean {
         val installed = settled.apps[pkg]
         if (installed == null || !app.opener.app(installed)) {
             failed("Не удалось открыть $label")
-            return
+            return false
         }
+        recordLaunch(pkg)
+        return true
+    }
+
+    /** Opening an app from anywhere, the shelf included, feeds the dock and the habit evidence. */
+    private fun recordLaunch(pkg: String) {
         launched = pkg
         val store = app.store
         if (settled.config.dock.isEmpty()) {
@@ -447,6 +755,7 @@ class MainActivity : Activity() {
                 openApp(action.packageName, settled.labels[action.packageName] ?: tip.title)
             }
             TipAction.ChooseApp -> show(Screen.APPS, HomeModel.TIP_ID)
+            is TipAction.Open -> openProposal(tip, action.link)
         }
     }
 
@@ -463,6 +772,9 @@ class MainActivity : Activity() {
     fun forgetHistory() {
         app.store.events = emptyList()
         app.store.dismissals = emptyList()
+        // Мой список is the user's own and stays (M-6).
+        app.shelf.store.continued = emptyList()
+        app.shelf.store.channelLaunches = emptyList()
         modelStale = true
     }
 
@@ -574,5 +886,7 @@ class MainActivity : Activity() {
         /** Who a message is from when it is the launcher itself, and a pushed card. */
         const val APP_SOURCE = "Halo TV"
         const val CARD_SOURCE = "Подсказка"
+        private const val FIRST_REFRESH_MS = 1_000L
+        private const val REFRESH_TICK_MS = 60_000L
     }
 }

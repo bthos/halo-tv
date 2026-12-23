@@ -9,6 +9,7 @@ data class Config(
     val renames: Map<String, String> = emptyMap(),
     val columns: Int = ConfigParser.DEFAULT_COLUMNS,
     val openOnStart: LaunchAction? = null,
+    val shelf: ShelfConfig = ShelfConfig(),
 )
 
 sealed interface ConfigResult {

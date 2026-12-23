@@ -18,6 +18,17 @@ class AboutDataTest {
         assertTrue(AboutData.lines(providerDataShown = false).contains(tmdbNotice))
     }
 
+    /** media-shelf AC-23. */
+    @Test
+    fun theRtveNoticeIsAlwaysShown() {
+        assertEquals(
+            "Названия, изображения и расписание RTVE принадлежат RTVE. Полка неофициальная и использует открытые веб-адреса RTVE для личного пользования.",
+            AboutData.RTVE_NOTICE,
+        )
+        assertTrue(AboutData.lines(providerDataShown = false).contains(AboutData.RTVE_NOTICE))
+        assertTrue(AboutData.lines(providerDataShown = true).contains(AboutData.RTVE_NOTICE))
+    }
+
     @Test
     fun theJustWatchLineAppearsOnlyWhenWatchProviderDataIsShown() {
         assertTrue(AboutData.lines(providerDataShown = true).any { "JustWatch" in it })

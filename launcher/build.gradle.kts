@@ -44,5 +44,7 @@ baselineProfile {
 dependencies {
     implementation(project(":core"))
     implementation(libs.androidx.profileinstaller)
+    // QR code of the phone setup address.
+    implementation(libs.zxing.core)
     baselineProfile(project(":baselineprofile"))
 }

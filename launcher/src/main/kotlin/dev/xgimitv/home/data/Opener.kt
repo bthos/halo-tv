@@ -5,11 +5,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.media.tv.TvContract
+import android.net.Uri
 import android.util.Log
 import dev.xgimitv.home.core.launch.InputResolver
 import dev.xgimitv.home.core.launch.InputRoute
 import dev.xgimitv.home.core.launch.LaunchAction
 import dev.xgimitv.home.core.probe.Capabilities
+import dev.xgimitv.home.core.shelf.ShelfLink
 import java.net.URISyntaxException
 
 /** Starts what a [LaunchAction] names. False means nothing was started. */
@@ -52,6 +54,23 @@ class Opener(private val context: Context, private val device: Device, private v
         intent.selector = null
         intent.flags = 0
         intent.clipData = null
+        return start(intent)
+    }
+
+    /**
+     * A shelf link: addressed to its app when it names one. A stream names none, so the system picks a player; false
+     * when nothing on the unit takes it.
+     */
+    fun link(link: ShelfLink): Boolean {
+        val intent = Intent(Intent.ACTION_VIEW)
+        val data = Uri.parse(link.uri)
+        if (link.mimeType != null) intent.setDataAndType(data, link.mimeType) else intent.data = data
+        val pkg = link.packageName
+        if (pkg != null) {
+            intent.setPackage(pkg)
+            link.activity?.let { intent.component = ComponentName(pkg, it) }
+        }
+        if (link.mimeType != null && intent.resolveActivity(context.packageManager) == null) return false
         return start(intent)
     }
 

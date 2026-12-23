@@ -2,13 +2,16 @@ package dev.xgimitv.home.core.tip
 
 import dev.xgimitv.home.core.launch.LaunchAction
 import dev.xgimitv.home.core.rank.LaunchEvent
+import dev.xgimitv.home.core.rtve.RtveLinks
+import dev.xgimitv.home.core.shelf.ChannelLaunch
 import dev.xgimitv.home.core.text.RuText
 import java.time.Instant
 
 /**
  * The only "intelligence" on the device: a deterministic ladder, no model, no network (C4).
- * Valid pushed card, then an input that just woke, then paused media, then usage evidence, then the last app, and only
- * when none of those applies a first step. Every proposal prints its evidence (UX-R4). An app the user just closed is
+ * Valid pushed card, then an input that just woke, then paused media, then the channel watched at this time, then usage
+ * evidence, then a listed title that is leaving RTVE, then the last app, and only when none of those applies a first
+ * step. For RTVE Play the last opened title is named instead of the app. Every proposal prints its evidence (UX-R4). An app the user just closed is
  * not proposed again; what they paused there is, because continuing it is the point.
  */
 object TipRouter {
@@ -21,6 +24,8 @@ object TipRouter {
     const val KICKER_FIRST = "Первый шаг"
     const val TITLE_FIRST = "Выберите приложение"
     const val RECEIPT_FIRST = "открытое займёт место в доке"
+    const val KICKER_ON_AIR = "Сейчас в эфире"
+    const val KICKER_LISTED = "Из вашего списка"
     private const val FIRST_KEY = "first-step"
 
     /** An input that woke longer ago than this is not news. */
@@ -38,8 +43,9 @@ object TipRouter {
 
     fun route(ctx: TipContext, env: TipEnv): Tip? {
         if (!ctx.suggestionsEnabled) return null
-        return cardTip(ctx, env) ?: inputTip(ctx) ?: pausedTip(ctx, env) ?: usageTip(ctx, env) ?: lastAppTip(ctx, env)
-            ?: firstStepTip(ctx, env)
+        return cardTip(ctx, env) ?: inputTip(ctx) ?: pausedTip(ctx, env) ?: channelTip(ctx, env)
+            ?: usageTip(ctx, env)?.let { named(it, ctx, env) } ?: leavingTip(ctx, env)
+            ?: lastAppTip(ctx, env)?.let { named(it, ctx, env) } ?: firstStepTip(ctx, env)
     }
 
     // ---- pushed cards ----
@@ -109,25 +115,93 @@ object TipRouter {
         )
     }
 
+    // ---- the channel watched at this time (P-1) ----
+
+    private fun channelTip(ctx: TipContext, env: TipEnv): Tip? {
+        if (!rtveUsable(env)) return null
+        val (launches, days) = ctx.shelf.channelLaunches
+            .groupBy { it.idAsset }
+            .filterKeys { "channel:$it" != ctx.shelf.justClosedKey && !dismissed(ctx, "channel:$it") }
+            .values
+            .map { launches -> launches to evidenceDays(launches.map { it.atMs }, ctx.nowMs) }
+            .sortedWith(compareByDescending<Pair<List<ChannelLaunch>, Int>> { it.second }.thenBy { it.first.first().idAsset })
+            .firstOrNull() ?: return null
+        if (days < EVIDENCE_DAYS) return null
+        val channel = launches.maxBy { it.atMs }
+        val link = RtveLinks.channel(channel.idAsset) ?: return null
+        // A programme is named only while the cached schedule still says it is on.
+        val on = ctx.shelf.nowPlaying[channel.idAsset]?.takeIf { ctx.nowMs >= it.startMs && ctx.nowMs < it.endMs }
+        val receipt = evidence(days, ctx)
+        return Tip(
+            kind = TipKind.CHANNEL_NOW,
+            kicker = KICKER_ON_AIR,
+            title = if (on == null) channel.name else "${channel.name} · ${on.title}",
+            receipt = if (on == null) receipt else "$receipt · идёт до ${RuText.clock(on.endMs, ctx.zone)}",
+            actionLabel = ACTION_OPEN,
+            action = TipAction.Open(link),
+            needsConfirm = false,
+            key = "channel:${channel.idAsset}",
+        )
+    }
+
+    private fun rtveUsable(env: TipEnv): Boolean = RtveLinks.PACKAGE in env.installed && RtveLinks.PACKAGE !in env.excluded
+
+    // ---- leaving RTVE (P-2) ----
+
+    private fun leavingTip(ctx: TipContext, env: TipEnv): Tip? {
+        if (!rtveUsable(env)) return null
+        for (title in ctx.shelf.leaving) {
+            val key = Leaving.key(title.id)
+            if (key == ctx.shelf.justClosedKey || dismissed(ctx, key)) continue
+            if ((ctx.shelf.backCounts[key] ?: 0) >= Leaving.MAX_BACKS) continue
+            val link = RtveLinks.programme(title.id) ?: continue
+            return Tip(
+                kind = TipKind.LEAVING,
+                kicker = KICKER_LISTED,
+                title = title.name,
+                receipt = "в списке с ${RuText.dayOfMonth(title.addedAtMs, ctx.zone)} · RTVE: последняя возможность",
+                actionLabel = ACTION_OPEN,
+                action = TipAction.Open(link),
+                needsConfirm = false,
+                key = key,
+            )
+        }
+        return null
+    }
+
+    // ---- a title instead of RTVE Play (P-3) ----
+
+    /** Rewords an app proposal for RTVE Play into the last title opened there; the proposal keeps its key and kind. */
+    private fun named(tip: Tip, ctx: TipContext, env: TipEnv): Tip {
+        if (tip.key != "app:${RtveLinks.PACKAGE}") return tip
+        val last = ctx.shelf.lastTitle?.takeIf { it.openedWith == RtveLinks.PACKAGE && it.title.name.isNotEmpty() } ?: return tip
+        if ("title:${last.title.key}" == ctx.shelf.justClosedKey) return tip
+        val link = RtveLinks.of(last.title) ?: return tip
+        return tip.copy(
+            kicker = KICKER_LAST,
+            title = last.title.name,
+            receipt = "открывали ${RuText.whenOpened(last.atMs, ctx.nowMs, ctx.zone)} в ${env.installed.getValue(RtveLinks.PACKAGE)}",
+            action = TipAction.Open(link),
+        )
+    }
+
     // ---- usage evidence ----
 
     private fun usageTip(ctx: TipContext, env: TipEnv): Tip? {
         val best = ctx.events
             .groupBy { it.packageName }
             .filterKeys { eligible(it, ctx, env) }
-            .mapValues { (_, events) -> evidenceDays(events, ctx.nowMs) }
+            .mapValues { (_, events) -> evidenceDays(events.map { it.atMs }, ctx.nowMs) }
             .entries
             .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
             .firstOrNull() ?: return null
         if (best.value < EVIDENCE_DAYS) return null
-        val hour = Instant.ofEpochMilli(ctx.nowMs).atZone(ctx.zone).hour
-        val part = if (hour >= EVENING_FROM_HOUR) "вечеров" else "дней"
         val pkg = best.key
         return Tip(
             kind = TipKind.RESUME_APP,
             kicker = KICKER_NOW,
             title = "Продолжить ${env.installed.getValue(pkg)}",
-            receipt = "${best.value} из последних $LOOKBACK_DAYS $part в это время",
+            receipt = "${evidence(best.value, ctx)} в это время",
             actionLabel = ACTION_OPEN,
             action = CardAction.Launch(LaunchAction.App(pkg)),
             needsConfirm = false,
@@ -136,12 +210,19 @@ object TipRouter {
     }
 
     /** Distinct days k in 1..7 with a launch within an hour of `now - k days`. Rolling 24 h steps, so no time-zone rules are involved. */
-    private fun evidenceDays(events: List<LaunchEvent>, nowMs: Long): Int =
-        events.mapNotNull { e ->
-            val ageMs = nowMs - e.atMs
+    private fun evidenceDays(launchedAtMs: List<Long>, nowMs: Long): Int =
+        launchedAtMs.mapNotNull { atMs ->
+            val ageMs = nowMs - atMs
             val day = Math.floorDiv(ageMs + DAY_MS / 2, DAY_MS)
             day.takeIf { it in 1..LOOKBACK_DAYS && kotlin.math.abs(ageMs - it * DAY_MS) <= HOUR_MS }
         }.toSet().size
+
+    /** `4 из последних 7 вечеров`, or `дней` before the evening. */
+    private fun evidence(days: Int, ctx: TipContext): String {
+        val hour = Instant.ofEpochMilli(ctx.nowMs).atZone(ctx.zone).hour
+        val part = if (hour >= EVENING_FROM_HOUR) "вечеров" else "дней"
+        return "$days из последних $LOOKBACK_DAYS $part"
+    }
 
     // ---- last app ----
 

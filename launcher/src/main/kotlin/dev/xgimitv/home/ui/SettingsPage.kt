@@ -154,7 +154,7 @@ class SettingsPage(private val activity: MainActivity, private val ui: Ui, about
 }
 
 /** S4b «О данных»: the TMDB notice and logo the licence asks for, under the larger Halo TV mark. */
-class AboutDataPage(ui: Ui) : Page() {
+class AboutDataPage(ui: Ui, providerDataShown: Boolean) : Page() {
     private val card: LinearLayout = ui.column().apply {
         setPadding(ui.px(48), ui.px(40), ui.px(48), ui.px(40))
         background = ui.rounded(ui.colors.surface3, 28)
@@ -166,10 +166,10 @@ class AboutDataPage(ui: Ui) : Page() {
             },
             ui.size(Ui.WRAP, Ui.WRAP, top = 32),
         )
-        // No shelf screen shows watch-provider data yet, so the JustWatch line stays off.
-        val lines = AboutData.lines(providerDataShown = false)
+        // With a key, a TMDB card can show watch providers.
+        val lines = AboutData.lines(providerDataShown)
         for (line in lines) {
-            addView(ui.text(line, 28, lines = 4), ui.size(Ui.MATCH, Ui.WRAP, top = 16))
+            addView(ui.text(line, 24, lines = 4), ui.size(Ui.MATCH, Ui.WRAP, top = 16))
         }
         addView(
             ImageView(ui.context).apply {

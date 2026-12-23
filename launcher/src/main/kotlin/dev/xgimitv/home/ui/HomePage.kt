@@ -132,8 +132,8 @@ class HomePage(
         return true
     }
 
-    /** The clock and date; called on every minute tick. */
-    fun tick() {
+    /** The clock and date. */
+    override fun tick() {
         val now = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
         val time = RuText.clock(now, zone)
@@ -153,6 +153,20 @@ class HomePage(
         renderChips()
         rebuildingStrip = false
         if (focusedChip != null) focusTo(model.focusOf(focusedChip) ?: HomeFocus.hub)
+    }
+
+    /** True while focus is in the shelf zone: nothing is refreshed under it (AC-1). */
+    val shelfFocused: Boolean get() = (focus as? Focus.In)?.zone == Zone.CONTENT
+
+    /** New shelf state, drawn in place; the tiles and their order do not change while Home is visible. */
+    fun updateContent(items: List<HomeItem>) {
+        if (items.map { it.id } != model.ids(Zone.CONTENT)) return
+        model = model.copy(content = items)
+        items.forEachIndexed { index, item ->
+            val tile = tiles.getValue(item.id)
+            tile.icon(icon(item))
+            bind(item, index, items.size, Zone.CONTENT, views.getValue(item.id).isFocused)
+        }
     }
 
     /** New input state, drawn in place. */
@@ -193,9 +207,12 @@ class HomePage(
             FocusStyle.apply(ui, tile.view, Tile.RADIUS) { has ->
                 if (has) focused(item.id)
                 // D-A7: a setup tile shows how to set it up while it is focused.
-                if (item is ContentItem && item.setup) bind(item, index, items.size, zone, has)
+                val now = if (zone == Zone.CONTENT) model.content[index] else item
+                if (now is ContentItem && now.setup) bind(now, index, items.size, zone, has)
             }
-            if (item !is InfoItem) tile.view.setOnClickListener { activate(item) }
+            if (item !is InfoItem) {
+                tile.view.setOnClickListener { activate(if (zone == Zone.CONTENT) model.content[index] else item) }
+            }
             column.addView(tile.view, ui.size(Ui.MATCH, 128, top = if (index == 0) 0 else 16))
         }
     }
@@ -215,6 +232,7 @@ class HomePage(
             item.kind == ContentKind.CONTINUE -> R.drawable.ic_play
             item.kind == ContentKind.WATCHLIST -> R.drawable.ic_bookmark
             item.kind == ContentKind.TRENDING -> R.drawable.ic_trending_up
+            item.kind == ContentKind.RTVE -> R.drawable.ic_radio
             else -> R.drawable.ic_tv
         }
         is AppItem, is EndcapItem -> error("dock items are not tiles")
@@ -245,6 +263,7 @@ class HomePage(
             }
             is ContentItem -> {
                 when {
+                    item.stale -> tile.status(item.status, TileState.STALE, R.drawable.ic_alert)
                     !item.setup -> tile.status(item.status)
                     focused -> tile.status(item.status)
                     else -> tile.status(item.label, icon = R.drawable.ic_info)
@@ -429,6 +448,7 @@ class HomePage(
             }
             is CardAction.HaTile -> ui.icon(R.drawable.ic_lightbulb, 56)
             is TipAction.Resume -> app(action.packageName)
+            is TipAction.Open -> action.link.packageName?.let(::app) ?: ui.icon(R.drawable.ic_play, 56)
             TipAction.ChooseApp -> ui.icon(R.drawable.ic_grid, 56)
         }
         return ui.row(Gravity.CENTER).apply {
@@ -460,8 +480,9 @@ class HomePage(
             is EndcapItem -> activity.openEndcap(item.kind, item.id)
             is InputItem -> activity.openInput(LaunchAction.Input(item.input))
             is HaTileItem -> if (!ConfirmPolicy.required(item) || confirm(item.id)) activity.haUnavailable()
-            // Shelf screens belong to media-shelf, which is not built; setup and info tiles never act (D-A7).
-            is ContentItem, is InfoItem -> Unit
+            is ContentItem -> activity.openContent(item)
+            // Info tiles never act (D-A7).
+            is InfoItem -> Unit
         }
     }
 

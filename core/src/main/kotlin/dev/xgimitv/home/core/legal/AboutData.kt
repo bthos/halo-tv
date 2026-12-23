@@ -12,6 +12,9 @@ object AboutData {
     private const val TMDB_GLOSS =
         "Каталог, постеры и рейтинги — TMDB. Эта программа использует API TMDB, но не одобрена и не сертифицирована TMDB."
 
+    const val RTVE_NOTICE =
+        "Названия, изображения и расписание RTVE принадлежат RTVE. Полка неофициальная и использует открытые веб-адреса RTVE для личного пользования."
+
     private const val JUSTWATCH = "Где смотреть — данные JustWatch."
 
     /** The JustWatch line appears only when watch-provider data is shown on screen. */
@@ -19,6 +22,7 @@ object AboutData {
         buildList {
             add(TMDB_NOTICE)
             add(TMDB_GLOSS)
+            add(RTVE_NOTICE)
             if (providerDataShown) add(JUSTWATCH)
         }
 }

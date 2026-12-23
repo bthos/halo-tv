@@ -3,6 +3,10 @@ package dev.xgimitv.home
 import android.app.Application
 import dev.xgimitv.home.data.AppCatalog
 import dev.xgimitv.home.data.Media
+import dev.xgimitv.home.data.Network
+import dev.xgimitv.home.data.Posters
+import dev.xgimitv.home.data.Shelf
+import dev.xgimitv.home.data.ShelfStore
 import dev.xgimitv.home.data.Device
 import dev.xgimitv.home.data.Opener
 import dev.xgimitv.home.data.PushedFiles
@@ -20,4 +24,7 @@ class HaloApp : Application() {
     val inputs by lazy { TvInputs(this) }
     val opener by lazy { Opener(this, device, inputs) }
     val fonts by lazy { Fonts(assets) }
+    val network by lazy { Network(this) }
+    val shelf by lazy { Shelf(ShelfStore(this), network) }
+    val posters by lazy { Posters(this) }
 }
