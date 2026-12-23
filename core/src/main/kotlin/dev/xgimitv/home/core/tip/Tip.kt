@@ -4,8 +4,17 @@ import dev.xgimitv.home.core.launch.LaunchAction
 import dev.xgimitv.home.core.rank.LaunchEvent
 import java.time.ZoneId
 
-/** What OK does on a Tip or a card: open something, or press one of the owner's configured Home Assistant tiles. */
-sealed interface CardAction {
+/** What OK does on a Tip. A pushed card can ask only for a [CardAction]; the rest the router decides itself. */
+sealed interface TipAction {
+    /** Resume what [packageName] has paused and open that app. */
+    data class Resume(val packageName: String) : TipAction
+
+    /** Open «Приложения». */
+    data object ChooseApp : TipAction
+}
+
+/** What OK does on a card: open something, or press one of the owner's configured Home Assistant tiles. */
+sealed interface CardAction : TipAction {
     data class Launch(val action: LaunchAction) : CardAction
 
     /** [tileId] must name a tile `config.json` defines: a card can point at a room action, never invent one (D-A3). */
@@ -21,11 +30,12 @@ sealed interface CardAction {
     }
 }
 
-enum class TipKind { CARD, INPUT_WOKE, RESUME_APP, LAST_APP }
+enum class TipKind { CARD, INPUT_WOKE, PAUSED_MEDIA, RESUME_APP, LAST_APP, FIRST_STEP }
 
 /**
- * The one card in the Tip slot. Everything the system chose prints its evidence in [receipt] or is not shown (UX-R4).
- * [key] identifies the proposal for "не сейчас": `card:<id>`, `app:<pkg>`, `input:<source>`.
+ * The one card in the Tip slot. Everything the system chose prints its evidence in [receipt] or is not shown (UX-R4);
+ * the first step claims nothing, so its [receipt] may be empty.
+ * [key] identifies the proposal for "не сейчас": `card:<id>`, `app:<pkg>`, `input:<source>`, `media:<pkg>`, `first-step`.
  */
 data class Tip(
     val kind: TipKind,
@@ -33,7 +43,7 @@ data class Tip(
     val title: String,
     val receipt: String,
     val actionLabel: String,
-    val action: CardAction,
+    val action: TipAction,
     val needsConfirm: Boolean,
     val key: String,
 )
@@ -56,6 +66,9 @@ data class InputWake(val source: String, val atMs: Long)
 /** BACK on the Tip at [atMs]: the proposal with this [key] is skipped for a day. */
 data class Dismissal(val key: String, val atMs: Long)
 
+/** A media session of [packageName] in the paused state; [title] is the track or video, when the app says. */
+data class PausedMedia(val packageName: String, val title: String?)
+
 /** Facts for one router run; all of it is local. [events] are launch events, [justClosed] the app the user just left. */
 data class TipContext(
     val nowMs: Long,
@@ -66,11 +79,17 @@ data class TipContext(
     val dismissals: List<Dismissal> = emptyList(),
     val justClosed: String? = null,
     val cards: List<IntentCard> = emptyList(),
+    /** In the system's priority order. */
+    val paused: List<PausedMedia> = emptyList(),
 )
 
-/** [installed] maps package to label; [excluded] are hidden apps and the launcher itself; [knownTileIds] are the HA tiles `config.json` defines. */
+/**
+ * [installed] maps package to label; [excluded] are hidden apps and the launcher itself; [knownTileIds] are the HA tiles
+ * `config.json` defines; [dockHasRoom] is true when an app opened now would take a place in the dock.
+ */
 data class TipEnv(
     val installed: Map<String, String>,
     val excluded: Set<String> = emptySet(),
     val knownTileIds: Set<String> = emptySet(),
+    val dockHasRoom: Boolean = false,
 )

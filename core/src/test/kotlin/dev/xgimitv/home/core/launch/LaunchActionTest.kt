@@ -32,7 +32,7 @@ class LaunchActionTest {
     private val profileWithout = ProfileRegistry.parse(profileJson("q"))
 
     private fun caps(vararg q: QuickAction) =
-        Capabilities(quickActions = q.toSet(), seedPackages = emptySet(), homeCandidates = emptyList())
+        Capabilities(quickActions = q.toSet(), homeCandidates = emptyList())
 
     @Test
     fun hdmiUsesTheProfileIntentOnlyWhenTheProbeSawItResolve() {

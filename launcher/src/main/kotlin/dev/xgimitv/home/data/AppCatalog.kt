@@ -11,12 +11,6 @@ import android.graphics.drawable.Drawable
 /** One launchable app, listed under [category]; [label] is the app's own, before the owner's renames. */
 class InstalledApp(val packageName: String, val component: ComponentName, val category: String, val label: String)
 
-class Catalog(
-    val apps: Map<String, InstalledApp>,
-    val leanback: Set<String>,
-    val launcher: Set<String>,
-)
-
 /**
  * The installed apps. Labels and icons are loaded once per package and dropped when the package changes; the lists
  * themselves are queried at every settle and never while Home is on screen.
@@ -51,27 +45,23 @@ class AppCatalog(private val context: Context) {
         context.registerReceiver(invalidate, IntentFilter(Intent.ACTION_LOCALE_CHANGED))
     }
 
-    fun load(): Catalog {
+    fun load(): Map<String, InstalledApp> {
         val apps = LinkedHashMap<String, InstalledApp>()
-        val leanback = query(Intent.CATEGORY_LEANBACK_LAUNCHER, apps)
-        val launcher = query(Intent.CATEGORY_LAUNCHER, apps)
-        return Catalog(apps, leanback, launcher)
+        query(Intent.CATEGORY_LEANBACK_LAUNCHER, apps)
+        query(Intent.CATEGORY_LAUNCHER, apps)
+        return apps
     }
 
     /** Adds the category's apps that [into] does not have yet, so a TV entry wins over a phone entry. */
-    private fun query(category: String, into: MutableMap<String, InstalledApp>): Set<String> {
+    private fun query(category: String, into: MutableMap<String, InstalledApp>) {
         val pm = context.packageManager
-        val found = HashSet<String>()
         for (resolved in pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category), 0)) {
             val info = resolved.activityInfo
-            if (info.packageName == context.packageName) continue
-            found += info.packageName
-            if (info.packageName in into) continue
+            if (info.packageName == context.packageName || info.packageName in into) continue
             val label = labels.getOrPut("${info.packageName}/${info.name}") { resolved.loadLabel(pm).toString() }
             into[info.packageName] =
                 InstalledApp(info.packageName, ComponentName(info.packageName, info.name), category, label)
         }
-        return found
     }
 
     /** An app removed or replaced since the last settle keeps its place until the next one, with the system's icon. */

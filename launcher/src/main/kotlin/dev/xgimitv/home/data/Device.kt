@@ -20,15 +20,13 @@ class Device(private val context: Context) {
         ProfileRegistry(profiles).select(DeviceProps(Build.PRODUCT, Build.DEVICE, Build.MODEL, Build.VERSION.SDK_INT))
     }
 
-    fun probe(catalog: Catalog): Capabilities {
+    fun probe(): Capabilities {
         val pm = context.packageManager
         val handlers = profile.input.action?.let { pm.queryIntentActivities(Intent(it), 0).size } ?: 0
         val homes = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
         val facts = ProbeFacts(
             hdmiHandlers = handlers,
             settingsResolvable = Intent(Settings.ACTION_SETTINGS).resolveActivity(pm) != null,
-            leanbackApps = catalog.leanback,
-            launcherOnlyApps = catalog.launcher - catalog.leanback,
             homeCandidates = homes.map { it.activityInfo.packageName },
         )
         return CapabilityProbe.decide(facts, profile)

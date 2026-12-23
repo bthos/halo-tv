@@ -12,44 +12,29 @@ sealed interface BackResult {
 }
 
 /**
- * The Home cross is a star (D-2). From the hub each direction enters a zone at its first item: UP the strip, LEFT the
- * room, RIGHT the content, DOWN the dock. The key opposite the entry direction, or BACK, returns to the hub from any
- * item. Nothing wraps and no key crosses into a neighbouring zone.
- *
- * The hub is the Tip. With no Tip the first dock item is the hub (D-A6): from it UP, LEFT and RIGHT enter the
- * other zones as usual and DOWN steps to dock item 2. The dock builder always adds the two end-caps, so the dock is never empty.
+ * The Home cross is a star (D-2). The centre is always the hub: the Tip, or the clock card in its slot when there is no
+ * Tip (D-A6). From it each direction enters a zone at its first item: UP the strip, LEFT the room, RIGHT the content,
+ * DOWN the dock. The key opposite the entry direction, or BACK, returns to the centre from any item. Nothing wraps and
+ * no key crosses into a neighbouring zone. Free dock places are not items ([HomeModel.freeDockPlaces]), so focus never
+ * lands on one.
  */
 object HomeFocus {
-    fun hub(model: HomeModel): Focus = if (model.tip != null) Focus.Tip else Focus.In(Zone.DOCK, 0)
+    /** Where focus is at wake and where BACK leads: the centre, whatever it shows. */
+    val hub: Focus = Focus.Tip
 
-    /** Focus at wake: the hub, whether or not the Tip is hidden. */
-    fun initial(model: HomeModel): Focus = hub(model)
-
-    fun move(model: HomeModel, from: Focus, key: Key): Focus {
-        val hub = hub(model)
-        if (from == hub) return fromHub(model, hub, key)
-        return when (from) {
-            Focus.Tip -> hub
-            is Focus.In -> inZone(model, from, key, hub)
-        }
+    fun move(model: HomeModel, from: Focus, key: Key): Focus = when (from) {
+        Focus.Tip -> zoneEnteredBy(key).let { if (model.ids(it).isEmpty()) from else Focus.In(it, 0) }
+        is Focus.In -> inZone(model, from, key)
     }
 
-    fun back(model: HomeModel, from: Focus): BackResult {
-        val hub = hub(model)
-        return when {
-            from != hub -> BackResult.MoveTo(hub)
-            from == Focus.Tip && !model.tipHidden -> BackResult.DismissTip
-            else -> BackResult.Nothing
-        }
+    /** BACK on the centre dismisses a Tip that is shown; on the clock card or a hidden Tip it does nothing. */
+    fun back(model: HomeModel, from: Focus): BackResult = when {
+        from != hub -> BackResult.MoveTo(hub)
+        model.tip != null && !model.tipHidden -> BackResult.DismissTip
+        else -> BackResult.Nothing
     }
 
-    private fun fromHub(model: HomeModel, hub: Focus, key: Key): Focus {
-        val zone = zoneEnteredBy(key)
-        val index = if (hub is Focus.In && zone == hub.zone) hub.index + 1 else 0
-        return if (index < model.ids(zone).size) Focus.In(zone, index) else hub
-    }
-
-    private fun inZone(model: HomeModel, from: Focus.In, key: Key, hub: Focus): Focus {
+    private fun inZone(model: HomeModel, from: Focus.In, key: Key): Focus {
         if (key == keyBackToHub(from.zone)) return hub
         val step = when (key) {
             Key.UP, Key.LEFT -> -1

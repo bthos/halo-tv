@@ -53,6 +53,10 @@ object HandoverPlanner {
         val undo = mutableListOf<AdbStep>() // in the order the steps were added; reversed at the end
         val warnings = mutableListOf<String>()
 
+        val listener = "${LauncherIds.PACKAGE}/${LauncherIds.MEDIA_LISTENER}"
+        steps += AdbStep("Let the launcher see paused media (it reads no notifications)", "shell cmd notification allow_listener $listener", mutating = true)
+        undo += AdbStep("Withdraw the media-session access", "shell cmd notification disallow_listener $listener", mutating = true)
+
         when (strategy) {
             HomeStrategy.KEEP_STOCK -> Unit
 

@@ -1,5 +1,6 @@
 package dev.xgimitv.home.ui
 
+import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.text.TextUtils
 import android.view.Gravity
@@ -39,6 +40,7 @@ import dev.xgimitv.home.core.status.StatusChip
 import dev.xgimitv.home.core.text.RuText
 import dev.xgimitv.home.core.tip.CardAction
 import dev.xgimitv.home.core.tip.Tip
+import dev.xgimitv.home.core.tip.TipAction
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -54,10 +56,12 @@ class HomePage(
     var model: HomeModel,
     private val appIcon: (String) -> Drawable?,
     private val inputStatus: (String) -> TileStatus?,
+    /** Hold OK on a dock app; null while the dock is the owner's `config.json` list. */
+    private val removeFromDock: ((AppItem) -> Unit)?,
 ) : Page() {
     private val views = HashMap<String, View>()
     private val tiles = HashMap<String, Tile>()
-    private var focus: Focus = HomeFocus.initial(model)
+    private var focus: Focus = HomeFocus.hub
 
     private var armed = ArmedConfirm()
     private var armedId: String? = null
@@ -70,6 +74,7 @@ class HomePage(
     private val roomColumn = ui.column()
     private val tipBox: FrameLayout = ui.frame()
     private var tipCard: FrameLayout? = null
+    private var clockCard: View? = null
     private var tipButton: Button? = null
     private var rebuildingStrip = false
     private var roomWindow = Viewport.of(model.room.size, ROOM_ROWS)
@@ -97,7 +102,7 @@ class HomePage(
     }
 
     override fun focus(restoreId: String?) {
-        focusTo(restoreId?.let(model::focusOf) ?: HomeFocus.initial(model))
+        focusTo(restoreId?.let(model::focusOf) ?: HomeFocus.hub)
     }
 
     override fun onKey(code: Int): Boolean {
@@ -134,7 +139,8 @@ class HomePage(
         val time = RuText.clock(now, zone)
         clock.text = time
         bigClock?.text = time
-        date?.text = DATE.format(Instant.ofEpochMilli(now).atZone(zone))
+        date?.let { it.text = DATE.format(Instant.ofEpochMilli(now).atZone(zone)) }
+        clockCard?.contentDescription = "$time, ${date?.text}"
     }
 
     /** The strip is the one part that may change while Home is visible (D-A9). */
@@ -146,7 +152,7 @@ class HomePage(
         rebuildingStrip = true
         renderChips()
         rebuildingStrip = false
-        if (focusedChip != null) focusTo(model.focusOf(focusedChip) ?: HomeFocus.hub(model))
+        if (focusedChip != null) focusTo(model.focusOf(focusedChip) ?: HomeFocus.hub)
     }
 
     /** New input state, drawn in place. */
@@ -253,33 +259,65 @@ class HomePage(
     // ---- dock ----
 
     private fun dock(): LinearLayout = ui.row(Gravity.TOP).apply {
-        model.dock.forEachIndexed { index, item ->
-            val endcap = item as? EndcapItem
-            val glyph: ImageView = when {
-                endcap != null -> ui.icon(if (endcap.kind == Endcap.APPS) R.drawable.ic_grid else R.drawable.ic_settings, 32)
-                else -> ImageView(ui.context).apply {
-                    setImageDrawable(appIcon((item as AppItem).packageName))
-                    layoutParams = LinearLayout.LayoutParams(ui.px(48), ui.px(48))
-                }
+        var index = 0
+        for (place in 0 until model.dock.size + model.freeDockPlaces.size) {
+            val view = if (place in model.freeDockPlaces) freePlace() else dockTile(model.dock[index], index++)
+            addView(view, ui.size(200, 128, left = if (place == 0) 0 else 16))
+        }
+    }
+
+    private fun freePlace(): View = View(ui.context).apply {
+        background = ui.rounded(Color.TRANSPARENT, Tile.RADIUS).apply {
+            setStroke(ui.px(2), ui.colors.fg2, ui.px(12).toFloat(), ui.px(8).toFloat())
+        }
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    private fun dockTile(item: HomeItem, index: Int): View {
+        val endcap = item as? EndcapItem
+        val glyph: ImageView = when {
+            endcap != null -> ui.icon(if (endcap.kind == Endcap.APPS) R.drawable.ic_grid else R.drawable.ic_settings, 32)
+            else -> ImageView(ui.context).apply {
+                setImageDrawable(appIcon((item as AppItem).packageName))
+                layoutParams = LinearLayout.LayoutParams(ui.px(48), ui.px(48))
             }
-            val tile = ui.column().apply {
-                setPadding(ui.px(20), ui.px(20), ui.px(20), ui.px(20))
-                background = ui.rounded(if (endcap != null) ui.colors.surface2 else ui.colors.surface1, Tile.RADIUS)
-                // The glyph is centred in the 48 px box an app icon takes, so labels line up.
-                addView(
-                    ui.row(Gravity.CENTER).apply { addView(glyph) },
-                    ui.size(48, 48),
-                )
-                addView(
-                    ui.text(item.label, 24, weight = Weight.STRONG).apply { ellipsize = TextUtils.TruncateAt.END },
-                    ui.size(Ui.MATCH, Ui.WRAP, top = 8),
-                )
-                contentDescription = Announcement.of(item.label, null, index + 1, model.dock.size, Zone.DOCK)
-                setOnClickListener { activate(item) }
-            }
-            views[item.id] = tile
-            FocusStyle.apply(ui, tile, Tile.RADIUS) { has -> if (has) focused(item.id) }
-            addView(tile, ui.size(200, 128, left = if (index == 0) 0 else 16))
+        }
+        val tile = ui.column().apply {
+            setPadding(ui.px(20), ui.px(20), ui.px(20), ui.px(20))
+            background = ui.rounded(if (endcap != null) ui.colors.surface2 else ui.colors.surface1, Tile.RADIUS)
+            // The glyph is centred in the 48 px box an app icon takes, so labels line up.
+            addView(
+                ui.row(Gravity.CENTER).apply { addView(glyph) },
+                ui.size(48, 48),
+            )
+            addView(
+                ui.text(item.label, 24, weight = Weight.STRONG).apply { ellipsize = TextUtils.TruncateAt.END },
+                ui.size(Ui.MATCH, Ui.WRAP, top = 8),
+            )
+            contentDescription = Announcement.of(item.label, null, index + 1, model.dock.size, Zone.DOCK)
+            setOnClickListener { activate(item) }
+        }
+        if (item is AppItem) removeFromDock?.let { remove -> onHoldOk(tile) { remove(item) } }
+        views[item.id] = tile
+        FocusStyle.apply(ui, tile, Tile.RADIUS) { has -> if (has) focused(item.id) }
+        return tile
+    }
+
+    /**
+     * The view's own timer catches a held OK; an injected `keyevent --longpress` sends only a repeat flagged as long,
+     * at once. A handled hold never clicks on release.
+     */
+    private fun onHoldOk(tile: View, action: () -> Unit) {
+        tile.setOnLongClickListener {
+            action()
+            true
+        }
+        tile.setOnKeyListener { _, code, event ->
+            // Pressed means this view saw the press begin: a repeat still running after a removal is not a new hold.
+            val held = (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER) &&
+                event.action == KeyEvent.ACTION_DOWN && event.isLongPress && tile.isPressed
+            if (held) tile.performLongClick()
+            held
         }
     }
 
@@ -323,6 +361,7 @@ class HomePage(
     // ---- the Tip ----
 
     /**
+     * The centre always takes focus: the Tip card, or the clock card when there is no Tip.
      * The card is created once and keeps focus; only its content changes (hidden after "не сейчас"). A model never
      * gains or loses its Tip while the page lives.
      */
@@ -365,7 +404,7 @@ class HomePage(
     }
 
     private fun describeTip(tip: Tip, action: String) {
-        tipCard?.contentDescription = listOf(tip.kicker, tip.title, tip.receipt, action).joinToString(", ")
+        tipCard?.contentDescription = listOf(tip.kicker, tip.title, tip.receipt, action).filter { it.isNotEmpty() }.joinToString(", ")
     }
 
     private fun tipText(tip: Tip): LinearLayout = ui.column().apply {
@@ -374,19 +413,23 @@ class HomePage(
             ui.text(tip.title, 52, weight = Weight.DISPLAY, lines = 2, lineHeight = 1.1f),
             ui.size(Ui.MATCH, Ui.WRAP, top = 8),
         )
-        addView(ui.receipt(tip.receipt), ui.size(Ui.WRAP, Ui.WRAP, top = 16))
+        if (tip.receipt.isNotEmpty()) addView(ui.receipt(tip.receipt), ui.size(Ui.WRAP, Ui.WRAP, top = 16))
     }
 
-    private fun badge(action: CardAction): View {
-        val target = (action as? CardAction.Launch)?.action
-        val content = when (target) {
-            is LaunchAction.App -> ImageView(ui.context).apply {
-                setImageDrawable(appIcon(target.packageName))
-                layoutParams = LinearLayout.LayoutParams(ui.px(64), ui.px(64))
+    private fun badge(action: TipAction): View {
+        fun app(pkg: String) = ImageView(ui.context).apply {
+            setImageDrawable(appIcon(pkg))
+            layoutParams = LinearLayout.LayoutParams(ui.px(64), ui.px(64))
+        }
+        val content = when (action) {
+            is CardAction.Launch -> when (val target = action.action) {
+                is LaunchAction.App -> app(target.packageName)
+                is LaunchAction.Input -> ui.icon(R.drawable.ic_cable, 56)
+                is LaunchAction.Uri -> ui.icon(R.drawable.ic_play, 56)
             }
-            is LaunchAction.Input -> ui.icon(R.drawable.ic_cable, 56)
-            is LaunchAction.Uri -> ui.icon(R.drawable.ic_play, 56)
-            null -> ui.icon(R.drawable.ic_lightbulb, 56)
+            is CardAction.HaTile -> ui.icon(R.drawable.ic_lightbulb, 56)
+            is TipAction.Resume -> app(action.packageName)
+            TipAction.ChooseApp -> ui.icon(R.drawable.ic_grid, 56)
         }
         return ui.row(Gravity.CENTER).apply {
             background = ui.rounded(ui.colors.surface3, 24)
@@ -394,7 +437,11 @@ class HomePage(
         }
     }
 
+    /** The clock card: it holds focus so that BACK has a centre to return to; OK does nothing. */
     private fun noTip(): View = ui.column(Gravity.CENTER).apply {
+        clockCard = this
+        views[HomeModel.TIP_ID] = this
+        FocusStyle.apply(ui, this, CARD_RADIUS, scale = false) { has -> if (has) focused(HomeModel.TIP_ID) }
         bigClock = ui.text("", 80, weight = Weight.DISPLAY, lineHeight = 1.1f).also { addView(it, ui.size(Ui.WRAP, Ui.WRAP)) }
         date = ui.text("", 32, ui.colors.fg2).also { addView(it, ui.size(Ui.WRAP, Ui.WRAP, top = 16)) }
     }

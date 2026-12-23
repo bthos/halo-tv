@@ -54,10 +54,13 @@ class Store(context: Context) {
         get() = prefs.getBoolean("first_run_done", false)
         set(value) = prefs.edit().putBoolean("first_run_done", value).apply()
 
-    /** Null until the dock has been seeded once; afterwards it is frozen, even when empty. */
-    var seededDock: List<String>?
-        get() = prefs.getString("dock", null)?.let { text -> JSONArray(text).let { a -> List(a.length(), a::getString) } }
-        set(value) = prefs.edit().putString("dock", value?.let { JSONArray(it).toString() }).apply()
+    /** The places of the dock grown by use, null where one is free. */
+    var grownDock: List<String?>
+        get() {
+            val array = JSONArray(prefs.getString("grown_dock", null) ?: return emptyList())
+            return List(array.length()) { if (array.isNull(it)) null else array.getString(it) }
+        }
+        set(value) = prefs.edit().putString("grown_dock", JSONArray(value).toString()).apply()
 
     /** Ids of `now` cards already shown or logged, so a card is announced once. */
     var seenCards: Set<String>

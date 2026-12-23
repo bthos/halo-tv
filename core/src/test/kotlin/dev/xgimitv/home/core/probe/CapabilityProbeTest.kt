@@ -14,10 +14,8 @@ class CapabilityProbeTest {
     private fun facts(
         hdmiHandlers: Int = 0,
         settings: Boolean = false,
-        leanback: Set<String> = emptySet(),
-        launcherOnly: Set<String> = emptySet(),
         home: List<String> = emptyList(),
-    ) = ProbeFacts(hdmiHandlers, settings, leanback, launcherOnly, home)
+    ) = ProbeFacts(hdmiHandlers, settings, home)
 
     @Test
     fun emptyFactsGiveNoQuickActions() {
@@ -35,24 +33,6 @@ class CapabilityProbeTest {
     fun settingsOnlyWhenResolvable() {
         assertTrue(QuickAction.SETTINGS in CapabilityProbe.decide(facts(settings = true), withoutHdmi).quickActions)
         assertFalse(QuickAction.SETTINGS in CapabilityProbe.decide(facts(settings = false), withoutHdmi).quickActions)
-    }
-
-    @Test
-    fun seedsAppsThatOnlyHaveALauncherEntry() {
-        val caps = CapabilityProbe.decide(
-            facts(leanback = setOf("shown"), launcherOnly = setOf("shown", "com.xgimi.filemanager")),
-            withoutHdmi,
-        )
-        assertEquals(setOf("com.xgimi.filemanager"), caps.seedPackages)
-    }
-
-    @Test
-    fun neverSeedsFactoryOrAgingTestPackages() {
-        val caps = CapabilityProbe.decide(
-            facts(launcherOnly = setOf("com.xgimi.minitvfactory", "com.xgimi.burnin", "com.xgimi.filemanager")),
-            withoutHdmi,
-        )
-        assertEquals(setOf("com.xgimi.filemanager"), caps.seedPackages)
     }
 
     @Test

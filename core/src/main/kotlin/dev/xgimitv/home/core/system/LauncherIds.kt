@@ -5,6 +5,9 @@ object LauncherIds {
 
     /** Full class name of the accessibility service that sees the HOME key. */
     const val HOME_KEY_SERVICE = "dev.xgimitv.home.service.HomeKeyService"
+
+    /** Full class name of the notification listener whose access lets the launcher see media sessions. */
+    const val MEDIA_LISTENER = "dev.xgimitv.home.MediaAccessService"
 }
 
 /** Packages no handover may ever disable or uninstall, whatever a profile says. Observed on the XK03H (docs/devices). */

@@ -17,8 +17,9 @@ import android.widget.FrameLayout
 import dev.xgimitv.home.core.config.Config
 import dev.xgimitv.home.core.history.UsageHistory
 import dev.xgimitv.home.core.home.AppGrid
-import dev.xgimitv.home.core.home.DockSeeder
+import dev.xgimitv.home.core.home.AppItem
 import dev.xgimitv.home.core.home.Endcap
+import dev.xgimitv.home.core.home.GrowingDock
 import dev.xgimitv.home.core.home.HomeBuilder
 import dev.xgimitv.home.core.home.HomeInputs
 import dev.xgimitv.home.core.home.HomeModel
@@ -28,6 +29,7 @@ import dev.xgimitv.home.core.home.Screen
 import dev.xgimitv.home.core.home.ShelfAvailability
 import dev.xgimitv.home.core.home.TileState
 import dev.xgimitv.home.core.home.TileStatus
+import dev.xgimitv.home.core.home.Zone
 import dev.xgimitv.home.core.launch.LaunchAction
 import dev.xgimitv.home.core.message.CardSlot
 import dev.xgimitv.home.core.message.Intake
@@ -47,10 +49,12 @@ import dev.xgimitv.home.core.theme.WallSetting
 import dev.xgimitv.home.core.tip.CardAction
 import dev.xgimitv.home.core.tip.Dismissal
 import dev.xgimitv.home.core.tip.IntentCard
+import dev.xgimitv.home.core.tip.PausedMedia
 import dev.xgimitv.home.core.tip.Tip
+import dev.xgimitv.home.core.tip.TipAction
 import dev.xgimitv.home.core.tip.TipContext
 import dev.xgimitv.home.core.tip.TipRouter
-import dev.xgimitv.home.data.Catalog
+import dev.xgimitv.home.data.InstalledApp
 import dev.xgimitv.home.data.PushedFiles
 import dev.xgimitv.home.ui.AboutDataPage
 import dev.xgimitv.home.ui.AppsPage
@@ -77,10 +81,11 @@ class MainActivity : Activity() {
         val justClosed: String?,
         val config: Config,
         val cards: List<IntentCard>,
-        val catalog: Catalog,
+        val apps: Map<String, InstalledApp>,
         val caps: Capabilities,
         /** Installed apps by package, with the owner's renames. */
         val labels: Map<String, String>,
+        val paused: List<PausedMedia>,
     )
 
     private lateinit var settled: Settle
@@ -229,10 +234,10 @@ class MainActivity : Activity() {
         val now = System.currentTimeMillis()
         settledAtMs = now
         val store = app.store
-        val catalog = app.catalog.load()
+        val apps = app.catalog.load()
         val config = app.files.config()
-        val labels = catalog.apps.mapValues { (pkg, installed) -> config.renames[pkg] ?: installed.label }
-        settled = Settle(now, justClosed, config, app.files.cards(), catalog, app.device.probe(catalog), labels)
+        val labels = apps.mapValues { (pkg, installed) -> config.renames[pkg] ?: installed.label }
+        settled = Settle(now, justClosed, config, app.files.cards(), apps, app.device.probe(), labels, app.media.paused())
         store.events.let { events -> UsageHistory.prune(events, now).let { if (it.size != events.size) store.events = it } }
         store.dismissals.let { all ->
             val live = all.filter { now - it.atMs < TipRouter.DISMISS_WINDOW_MS }
@@ -253,11 +258,11 @@ class MainActivity : Activity() {
 
     private fun buildHome(): HomeModel {
         val store = app.store
-        val config = settled.config
         return HomeBuilder.build(
             HomeInputs(
-                config = config.copy(dock = dock()),
+                config = settled.config,
                 installed = settled.labels,
+                grownDock = store.grownDock,
                 roomInputs = roomInputs(),
                 shelf = ShelfAvailability(),
                 ctx = TipContext(
@@ -269,27 +274,11 @@ class MainActivity : Activity() {
                     dismissals = store.dismissals,
                     justClosed = settled.justClosed,
                     cards = settled.cards,
+                    paused = settled.paused,
                 ),
                 status = statusInputs(),
             ),
         )
-    }
-
-    /** The owner's dock, or the one seeded from the probe at first run and frozen since. */
-    private fun dock(): List<String> {
-        val store = app.store
-        val config = settled.config
-        val stored = store.seededDock
-        val seed = DockSeeder.seed(
-            dock = config.dock.ifEmpty { stored.orEmpty() },
-            seeded = stored != null,
-            seedPackages = settled.caps.seedPackages,
-            installed = settled.catalog.apps.keys,
-            hidden = config.hidden,
-        )
-        if (config.dock.isNotEmpty()) return seed.dock
-        if (stored == null) store.seededDock = seed.dock
-        return seed.dock.filterNot { it in config.hidden }
     }
 
     /** The inputs the framework lists; a vendor HDMI player with no listed HDMI input still gets one HDMI tile. */
@@ -383,7 +372,8 @@ class MainActivity : Activity() {
             model = if (model.tipHidden && rebuilt.tip != null) rebuilt.copy(tip = model.tip, tipHidden = true) else rebuilt
         }
         model = model.copy(strip = StatusChips.build(statusInputs(), System.currentTimeMillis()).chips)
-        return HomePage(this, ui, model, ::appIcon, ::inputStatus)
+        val dockRemoval = if (settled.config.dock.isEmpty()) ::removeFromDock else null
+        return HomePage(this, ui, model, ::appIcon, ::inputStatus, dockRemoval)
     }
 
     private fun about(): String {
@@ -392,7 +382,7 @@ class MainActivity : Activity() {
         return "версия $version · профиль ${app.device.profile.id}$hdmi"
     }
 
-    private fun appIcon(pkg: String): Drawable? = settled.catalog.apps[pkg]?.let(app.catalog::icon)
+    private fun appIcon(pkg: String): Drawable? = settled.apps[pkg]?.let(app.catalog::icon)
 
     // ---- Home actions ----
 
@@ -416,15 +406,28 @@ class MainActivity : Activity() {
     }
 
     fun openApp(pkg: String, label: String) {
-        val installed = settled.catalog.apps[pkg]
+        val installed = settled.apps[pkg]
         if (installed == null || !app.opener.app(installed)) {
             failed("Не удалось открыть $label")
             return
         }
         launched = pkg
         val store = app.store
+        if (settled.config.dock.isEmpty()) {
+            store.grownDock = GrowingDock.add(store.grownDock, pkg, settled.apps.keys - settled.config.hidden)
+        }
         val now = System.currentTimeMillis()
         store.events = UsageHistory.record(store.events, LaunchEvent(pkg, now), store.suggestions, now)
+    }
+
+    /** Hold OK on a grown dock tile: its place falls free and focus goes to the next item along the dock. */
+    private fun removeFromDock(item: AppItem) {
+        val store = app.store
+        val index = model.ids(Zone.DOCK).indexOf(item.id)
+        store.grownDock = GrowingDock.remove(store.grownDock, item.packageName)
+        model = HomeBuilder.withDock(model, settled.config, settled.labels, store.grownDock)
+        render(model.ids(Zone.DOCK)[index])
+        post(Message(APP_SOURCE, "Убрано из дока: ${item.label}"), showNow = true)
     }
 
     fun openInput(input: LaunchAction.Input) {
@@ -439,6 +442,11 @@ class MainActivity : Activity() {
                 is LaunchAction.Uri -> if (!app.opener.uri(target.uri)) failed("Не удалось открыть «${tip.title}»")
             }
             is CardAction.HaTile -> haUnavailable()
+            is TipAction.Resume -> {
+                app.media.play(action.packageName)
+                openApp(action.packageName, settled.labels[action.packageName] ?: tip.title)
+            }
+            TipAction.ChooseApp -> show(Screen.APPS, HomeModel.TIP_ID)
         }
     }
 

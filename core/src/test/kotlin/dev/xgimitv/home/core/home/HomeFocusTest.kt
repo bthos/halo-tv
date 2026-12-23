@@ -14,21 +14,6 @@ class HomeFocusTest {
     private fun move(m: HomeModel, from: Focus, vararg keys: Key): Focus = keys.fold(from) { f, k -> HomeFocus.move(m, f, k) }
 
     @Test
-    fun focusLandsOnTheTipWhenThereIsOne() {
-        assertEquals(tip, HomeFocus.initial(model()))
-    }
-
-    @Test
-    fun aHiddenTipStillHoldsTheFocus() {
-        assertEquals(tip, HomeFocus.initial(model(tipHidden = true)))
-    }
-
-    @Test
-    fun withoutATipFocusLandsOnTheFirstPinnedApp() {
-        assertEquals(at(Zone.DOCK, 0), HomeFocus.initial(model(tip = null)))
-    }
-
-    @Test
     fun fromTheTipEachDirectionEntersItsZoneAtTheFirstItem() {
         val m = model()
         assertEquals(at(Zone.STRIP, 0), move(m, tip, Key.UP))
@@ -120,7 +105,7 @@ class HomeFocusTest {
     fun everyItemIsReachableAndEveryItemCanLeaveInOnePress() {
         // No traps (a11y): breadth-first over the four keys from the initial focus.
         for (m in listOf(model(), model(strip = 0, room = 1, content = 1, dock = 2), model(tip = null), model(tip = null, strip = 0, dock = 2))) {
-            val start = HomeFocus.initial(m)
+            val start = HomeFocus.hub
             val seen = mutableSetOf(start)
             val queue = ArrayDeque(listOf(start))
             while (queue.isNotEmpty()) {
@@ -130,10 +115,10 @@ class HomeFocusTest {
                     if (seen.add(next)) queue.add(next)
                 }
             }
-            val items = Zone.entries.sumOf { m.ids(it).size } + (if (m.tip != null) 1 else 0)
+            val items = Zone.entries.sumOf { m.ids(it).size } + 1
             assertEquals(items, seen.size, "reachable focus positions")
             for (f in seen) {
-                if (f == HomeFocus.hub(m)) continue
+                if (f == HomeFocus.hub) continue
                 assertTrue(HomeFocus.back(m, f) is BackResult.MoveTo, "BACK must leave $f")
             }
         }
@@ -149,48 +134,36 @@ class HomeFocusTest {
         assertEquals(BackResult.Nothing, HomeFocus.back(model(tipHidden = true), tip))
     }
 
-    @Test
-    fun homeKeyPutsFocusOnTheTipWithoutReRanking() {
-        assertEquals(tip, HomeFocus.hub(model()))
-    }
-
-    // ---- no Tip: the first pinned app is the hub (proposed rule, ux-design Q-12; confirm at UAT) ----
+    // ---- no Tip: the clock card in the centre stays the hub (D-A6) ----
 
     private val noTip = model(tip = null)
-    private val hub = at(Zone.DOCK, 0)
 
     @Test
-    fun withoutATipTheHubItemEntersTheOtherZonesAndDownStepsAlongTheDock() {
-        assertEquals(at(Zone.STRIP, 0), move(noTip, hub, Key.UP))
-        assertEquals(at(Zone.ROOM, 0), move(noTip, hub, Key.LEFT))
-        assertEquals(at(Zone.CONTENT, 0), move(noTip, hub, Key.RIGHT))
-        assertEquals(at(Zone.DOCK, 1), move(noTip, hub, Key.DOWN))
+    fun withoutATipInitialFocusIsTheCentre() {
+        assertEquals(tip, HomeFocus.hub)
+        assertEquals(tip, noTip.focusOf(HomeModel.TIP_ID))
+        assertEquals(HomeModel.TIP_ID, noTip.idOf(HomeFocus.hub))
     }
 
     @Test
-    fun withoutATipEveryZoneReturnsToTheHubInOnePress() {
-        assertEquals(hub, move(noTip, at(Zone.STRIP, 1), Key.DOWN))
-        assertEquals(hub, move(noTip, at(Zone.ROOM, 2), Key.RIGHT))
-        assertEquals(hub, move(noTip, at(Zone.CONTENT, 3), Key.LEFT))
-        assertEquals(hub, move(noTip, at(Zone.DOCK, 4), Key.UP))
-        assertEquals(BackResult.MoveTo(hub), HomeFocus.back(noTip, at(Zone.ROOM, 1)))
+    fun withoutATipEachDirectionEntersItsZoneAtTheFirstItem() {
+        assertEquals(at(Zone.STRIP, 0), move(noTip, tip, Key.UP))
+        assertEquals(at(Zone.ROOM, 0), move(noTip, tip, Key.LEFT))
+        assertEquals(at(Zone.CONTENT, 0), move(noTip, tip, Key.RIGHT))
+        assertEquals(at(Zone.DOCK, 0), move(noTip, tip, Key.DOWN))
     }
 
     @Test
-    fun withoutATipTheDockStillWalksWithLeftAndRightFromTheSecondItem() {
-        assertEquals(at(Zone.DOCK, 2), move(noTip, at(Zone.DOCK, 1), Key.RIGHT))
-        assertEquals(hub, move(noTip, at(Zone.DOCK, 1), Key.LEFT))
+    fun withoutATipBackFromAnyItemReturnsToTheCentre() {
+        for (zone in Zone.entries) {
+            for (i in 0 until noTip.ids(zone).size) {
+                assertEquals(BackResult.MoveTo(tip), HomeFocus.back(noTip, at(zone, i)), "$zone item $i")
+            }
+        }
     }
 
     @Test
-    fun aLauncherNeverExitsBackOnTheHubDoesNothing() {
-        assertEquals(BackResult.Nothing, HomeFocus.back(noTip, hub))
-    }
-
-    @Test
-    fun aDockOfOnlyEndcapsStillGivesFocusAHome() {
-        val m = model(tip = null, dock = 2)
-        assertEquals(at(Zone.DOCK, 0), HomeFocus.initial(m))
-        assertEquals(at(Zone.DOCK, 1), move(m, hub, Key.DOWN))
+    fun aLauncherNeverExitsBackOnTheClockCardDoesNothing() {
+        assertEquals(BackResult.Nothing, HomeFocus.back(noTip, tip))
     }
 }

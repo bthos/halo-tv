@@ -35,10 +35,13 @@ class HandoverPlannerTest {
         assertIs<PlanResult.Refused>(HandoverPlanner.plan(p, s, o)).reason
 
     @Test
-    fun keepStockOnlyInstallsTheApp() {
+    fun keepStockOnlyInstallsTheAppAndGrantsTheMediaAccessItCanTakeBack() {
         val plan = ready(profile("keep-stock"))
-        assertEquals(1, plan.steps.size)
-        assertTrue(plan.steps.single().command.startsWith("install"))
+        val listener = "dev.xgimitv.home/dev.xgimitv.home.MediaAccessService"
+        assertEquals(2, plan.steps.size)
+        assertTrue(plan.steps.first().command.startsWith("install"))
+        assertEquals("shell cmd notification allow_listener $listener", plan.steps.last().command)
+        assertEquals(listOf("shell cmd notification disallow_listener $listener"), plan.rollback.map { it.command })
     }
 
     @Test

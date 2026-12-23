@@ -26,6 +26,8 @@ data class ShelfAvailability(
 data class HomeInputs(
     val config: Config,
     val installed: Map<String, String>,
+    /** The [GrowingDock] places; read only while `config.dock` is empty. */
+    val grownDock: List<String?> = emptyList(),
     val roomInputs: List<String> = emptyList(),
     val haTiles: List<HaTileSpec> = emptyList(),
     val shelf: ShelfAvailability = ShelfAvailability(),
@@ -43,19 +45,23 @@ object HomeBuilder {
 
     fun build(inputs: HomeInputs): HomeModel {
         val tiles = inputs.haTiles.take(MAX_HA_TILES)
-        val env = TipEnv(
-            installed = inputs.installed,
-            excluded = inputs.config.hidden + LauncherIds.PACKAGE,
-            knownTileIds = tiles.map { it.tileId }.toSet(),
-        )
-        return HomeModel(
-            tip = TipRouter.route(inputs.ctx, env),
+        val home = HomeModel(
+            tip = null,
             tipHidden = false,
             strip = StatusChips.build(inputs.status, inputs.ctx.nowMs).chips,
             room = room(inputs.roomInputs, tiles),
             content = content(inputs.shelf, inputs.ctx),
-            dock = dock(inputs.config, inputs.installed),
+            dock = emptyList(),
         )
+        val docked = withDock(home, inputs.config, inputs.installed, inputs.grownDock)
+        // The dock comes first: the first-step card speaks of it.
+        val env = TipEnv(
+            installed = inputs.installed,
+            excluded = inputs.config.hidden + LauncherIds.PACKAGE,
+            knownTileIds = tiles.map { it.tileId }.toSet(),
+            dockHasRoom = docked.freeDockPlaces.isNotEmpty(),
+        )
+        return docked.copy(tip = TipRouter.route(inputs.ctx, env))
     }
 
     private fun room(roomInputs: List<String>, tiles: List<HaTileSpec>): List<HomeItem> {
@@ -116,12 +122,23 @@ object HomeBuilder {
 
     private fun positions(n: Int) = RuText.count(n, "позиция", "позиции", "позиций")
 
-    private fun dock(config: Config, installed: Map<String, String>): List<HomeItem> {
-        val pinned = config.dock.distinct().filter { it in installed }
-            .map { AppItem("app:$it", config.renames[it] ?: installed.getValue(it), it) }
-        return pinned + listOf(
-            EndcapItem("dock:apps", "Приложения", Endcap.APPS),
-            EndcapItem("dock:settings", "Настройки", Endcap.SETTINGS),
+    /**
+     * [model] with its dock drawn: the owner's `config.dock` if it lists anything, otherwise the grown places, the free
+     * ones kept so that the two end-caps never move. Removing a tile redraws this zone alone.
+     */
+    fun withDock(model: HomeModel, config: Config, installed: Map<String, String>, grownDock: List<String?>): HomeModel {
+        val places: List<String?> = if (config.dock.isNotEmpty()) {
+            config.dock.distinct().filter { it in installed }
+        } else {
+            List(GrowingDock.SIZE) { i -> grownDock.getOrNull(i)?.takeIf { it in installed && it !in config.hidden } }
+        }
+        val apps = places.filterNotNull().map { AppItem("app:$it", config.renames[it] ?: installed.getValue(it), it) }
+        return model.copy(
+            dock = apps + listOf(
+                EndcapItem("dock:apps", "Приложения", Endcap.APPS),
+                EndcapItem("dock:settings", "Настройки", Endcap.SETTINGS),
+            ),
+            freeDockPlaces = places.indices.filterTo(HashSet()) { places[it] == null },
         )
     }
 }

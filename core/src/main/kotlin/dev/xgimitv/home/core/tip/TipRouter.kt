@@ -7,14 +7,21 @@ import java.time.Instant
 
 /**
  * The only "intelligence" on the device: a deterministic ladder, no model, no network (C4).
- * Valid pushed card, then an input that just woke, then usage evidence, then the last app, then nothing.
- * Every proposal prints its evidence (UX-R4); an app the user just closed is never proposed.
+ * Valid pushed card, then an input that just woke, then paused media, then usage evidence, then the last app, and only
+ * when none of those applies a first step. Every proposal prints its evidence (UX-R4). An app the user just closed is
+ * not proposed again; what they paused there is, because continuing it is the point.
  */
 object TipRouter {
     const val KICKER_NOW = "Предложение на сейчас"
     const val KICKER_LAST = "Последнее"
     const val ACTION_OPEN = "OK, открыть"
     const val ACTION_RUN = "OK, запустить"
+    const val ACTION_RESUME = "OK, продолжить"
+    const val KICKER_PAUSED = "Продолжить"
+    const val KICKER_FIRST = "Первый шаг"
+    const val TITLE_FIRST = "Выберите приложение"
+    const val RECEIPT_FIRST = "открытое займёт место в доке"
+    private const val FIRST_KEY = "first-step"
 
     /** An input that woke longer ago than this is not news. */
     const val WAKE_WINDOW_MS = 60_000L
@@ -31,7 +38,8 @@ object TipRouter {
 
     fun route(ctx: TipContext, env: TipEnv): Tip? {
         if (!ctx.suggestionsEnabled) return null
-        return cardTip(ctx, env) ?: inputTip(ctx) ?: usageTip(ctx, env) ?: lastAppTip(ctx, env)
+        return cardTip(ctx, env) ?: inputTip(ctx) ?: pausedTip(ctx, env) ?: usageTip(ctx, env) ?: lastAppTip(ctx, env)
+            ?: firstStepTip(ctx, env)
     }
 
     // ---- pushed cards ----
@@ -79,6 +87,25 @@ object TipRouter {
             action = CardAction.Launch(input),
             needsConfirm = false,
             key = "input:${input.name}",
+        )
+    }
+
+    // ---- paused media ----
+
+    private fun pausedTip(ctx: TipContext, env: TipEnv): Tip? {
+        val media = ctx.paused.firstOrNull {
+            it.packageName in env.installed && it.packageName !in env.excluded && !dismissed(ctx, "media:${it.packageName}")
+        } ?: return null
+        val app = env.installed.getValue(media.packageName)
+        return Tip(
+            kind = TipKind.PAUSED_MEDIA,
+            kicker = KICKER_PAUSED,
+            title = media.title?.takeIf { it.isNotBlank() } ?: app,
+            receipt = "на паузе в $app",
+            actionLabel = ACTION_RESUME,
+            action = TipAction.Resume(media.packageName),
+            needsConfirm = false,
+            key = "media:${media.packageName}",
         )
     }
 
@@ -132,6 +159,23 @@ object TipRouter {
             action = CardAction.Launch(LaunchAction.App(last.packageName)),
             needsConfirm = false,
             key = "app:${last.packageName}",
+        )
+    }
+
+    // ---- first step ----
+
+    /** "не сейчас" on anything within the day leaves the clock card instead: the user asked for no proposal. */
+    private fun firstStepTip(ctx: TipContext, env: TipEnv): Tip? {
+        if (ctx.dismissals.any { ctx.nowMs - it.atMs < DISMISS_WINDOW_MS }) return null
+        return Tip(
+            kind = TipKind.FIRST_STEP,
+            kicker = KICKER_FIRST,
+            title = TITLE_FIRST,
+            receipt = if (env.dockHasRoom) RECEIPT_FIRST else "",
+            actionLabel = ACTION_OPEN,
+            action = TipAction.ChooseApp,
+            needsConfirm = false,
+            key = FIRST_KEY,
         )
     }
 

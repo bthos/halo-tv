@@ -14,7 +14,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Home content is computed once, between wake and first frame, from local data only (UX-R2, UX-R6, UX-R13). */
@@ -32,14 +31,16 @@ class HomeBuilderTest {
         shelf: ShelfAvailability = ShelfAvailability(),
         ctx: TipContext = TipContext(now, UTC),
         status: StatusInputs = StatusInputs(),
-    ) = HomeInputs(config, installed, roomInputs, haTiles, shelf, ctx, status)
+        grownDock: List<String?> = emptyList(),
+    ) = HomeInputs(config, installed, grownDock, roomInputs, haTiles, shelf, ctx, status)
 
     private fun ha(id: String, confirm: Boolean = false) = HaTileSpec(id, id.uppercase(), confirm, TileStatus(TileState.OFF, "выключено"))
 
     @Test
     fun aFreshInstallStillBuildsAWholeStableHome() {
         val m = HomeBuilder.build(inputs(installed = emptyMap()))
-        assertNull(m.tip)
+        assertEquals(TipKind.FIRST_STEP, m.tip?.kind)
+        assertEquals("открытое займёт место в доке", m.tip?.receipt)
         assertEquals(listOf("info:room"), m.ids(Zone.ROOM))
         assertEquals(listOf("content:continue", "content:watchlist", "content:trending"), m.ids(Zone.CONTENT))
         assertEquals(listOf("dock:apps", "dock:settings"), m.ids(Zone.DOCK))
@@ -55,6 +56,39 @@ class HomeBuilderTest {
         assertEquals("Медиа", m.dock[1].label)
         assertEquals("Приложения", m.dock[2].label)
         assertEquals("Настройки", m.dock[3].label)
+    }
+
+    @Test
+    fun aGrownDockKeepsHolesForFreeUninstalledAndHiddenPlaces() {
+        val conf = cfg("""{"schema":1,"hidden":["$kodi"]}""")
+        val m = HomeBuilder.build(inputs(config = conf, grownDock = listOf(null, "gone.app", kodi, plex)))
+        assertEquals(listOf("app:$plex", "dock:apps", "dock:settings"), m.ids(Zone.DOCK))
+        assertEquals(setOf(0, 1, 2, 4, 5), m.freeDockPlaces)
+    }
+
+    @Test
+    fun aConfigDockOverridesTheGrownOneAndHasNoFreePlaces() {
+        val conf = cfg("""{"schema":1,"dock":["$plex"]}""")
+        val m = HomeBuilder.build(inputs(config = conf, grownDock = listOf(kodi)))
+        assertEquals(listOf("app:$plex", "dock:apps", "dock:settings"), m.ids(Zone.DOCK))
+        assertEquals(emptySet(), m.freeDockPlaces)
+    }
+
+    @Test
+    fun anEmptyGrownDockIsEnteredAtAllAppsAndBackReturnsToTheCentre() {
+        val m = HomeBuilder.build(inputs(installed = emptyMap()))
+        assertEquals((0..5).toSet(), m.freeDockPlaces)
+        val dock = HomeFocus.move(m, HomeFocus.hub, Key.DOWN)
+        assertEquals("dock:apps", m.idOf(dock))
+        assertEquals(BackResult.MoveTo(HomeFocus.hub), HomeFocus.back(m, dock))
+    }
+
+    @Test
+    fun focusStepsOverAHoleInTheDock() {
+        val m = HomeBuilder.build(inputs(grownDock = listOf(plex, null, kodi)))
+        val first = HomeFocus.move(m, HomeFocus.hub, Key.DOWN)
+        assertEquals("app:$plex", m.idOf(first))
+        assertEquals("app:$kodi", m.idOf(HomeFocus.move(m, first, Key.RIGHT)))
     }
 
     @Test
@@ -128,18 +162,18 @@ class HomeBuilderTest {
         assertEquals(TipKind.RESUME_APP, assertNotNull(visible.tip).kind)
 
         val hidden = HomeBuilder.build(inputs(config = cfg("""{"schema":1,"hidden":["$plex"]}"""), ctx = TipContext(now, UTC, events = events)))
-        assertNull(hidden.tip)
+        assertEquals(TipKind.FIRST_STEP, hidden.tip?.kind)
 
         val self = (1..6).map { LaunchEvent(dev.xgimitv.home.core.system.LauncherIds.PACKAGE, now - it * DAY - 10 * 60_000) }
         val withSelf = HomeBuilder.build(inputs(installed = installed + (dev.xgimitv.home.core.system.LauncherIds.PACKAGE to "Halo TV"), ctx = TipContext(now, UTC, events = self)))
-        assertNull(withSelf.tip)
+        assertEquals(TipKind.FIRST_STEP, withSelf.tip?.kind)
     }
 
     @Test
     fun aPushedHaCardIsOnlyAcceptedWhenConfigDefinesItsTile() {
         val card = IntentCard("c", "Запустить «Кино»", CardAction.HaTile("movie"), "Вы включили проектор в 21:38", now - 1000, now + 60_000, now = false, priority = 0)
         val ctx = TipContext(now, UTC, cards = listOf(card))
-        assertNull(HomeBuilder.build(inputs(ctx = ctx)).tip)
+        assertEquals(TipKind.FIRST_STEP, HomeBuilder.build(inputs(ctx = ctx)).tip?.kind)
         assertEquals(TipKind.CARD, assertNotNull(HomeBuilder.build(inputs(ctx = ctx, haTiles = listOf(ha("movie", confirm = true)))).tip).kind)
     }
 

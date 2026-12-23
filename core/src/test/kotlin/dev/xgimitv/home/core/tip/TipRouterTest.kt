@@ -13,7 +13,7 @@ import kotlin.test.assertNull
 
 /**
  * The Tip router is the only "intelligence" on the device: a deterministic ladder with no model and no network (C4).
- * Ladder: valid pushed card, input woke, usage evidence, last app, nothing. Every proposal prints its evidence or is not shown (UX-R4).
+ * Ladder: valid pushed card, input woke, paused media, usage evidence, last app, first step. Every proposal prints its evidence or is not shown (UX-R4).
  */
 class TipRouterTest {
     private val now = TestTime.EVENING // 21:40
@@ -33,7 +33,10 @@ class TipRouterTest {
         dismissals: List<Dismissal> = emptyList(),
         justClosed: String? = null,
         cards: List<IntentCard> = emptyList(),
-    ) = TipContext(now, UTC, enabled, events, wake, dismissals, justClosed, cards)
+        paused: List<PausedMedia> = emptyList(),
+    ) = TipContext(now, UTC, enabled, events, wake, dismissals, justClosed, cards, paused)
+
+    private fun assertFirstStep(c: TipContext) = assertEquals(TipKind.FIRST_STEP, TipRouter.route(c, env)?.kind)
 
     private fun card(
         id: String = "movie",
@@ -119,14 +122,14 @@ class TipRouterTest {
     }
 
     @Test
-    fun noHistoryMeansNoTip() {
-        assertNull(TipRouter.route(ctx(), env))
+    fun noHistoryGivesTheFirstStep() {
+        assertFirstStep(ctx())
     }
 
     @Test
     fun theAppJustClosedIsNeverProposedAndTheNextRungIsUsed() {
         val onlyPlex = ctx(evening(plex, 6), justClosed = plex)
-        assertNull(TipRouter.route(onlyPlex, env))
+        assertFirstStep(onlyPlex)
         val withKodi = ctx(evening(plex, 6) + listOf(launch(kodi, 2)), justClosed = plex)
         assertEquals("Kodi", TipRouter.route(withKodi, env)!!.title)
     }
@@ -197,25 +200,25 @@ class TipRouterTest {
     fun aCardOutsideItsWindowIsIgnored() {
         val future = card(from = now + HOUR, until = now + 2 * HOUR)
         val expired = card(id = "old", from = now - 2 * HOUR, until = now - HOUR)
-        assertNull(TipRouter.route(ctx(cards = listOf(future, expired)), env))
+        assertFirstStep(ctx(cards = listOf(future, expired)))
     }
 
     @Test
     fun aHaCardForAnUnknownTileIsDroppedSoACardCannotInventARoomAction() {
         val c = ctx(cards = listOf(card(action = CardAction.HaTile("not-in-config"))))
-        assertNull(TipRouter.route(c, env))
+        assertFirstStep(c)
     }
 
     @Test
     fun aLaunchCardForAnAppThatIsNotInstalledIsDropped() {
         val c = ctx(cards = listOf(card(action = CardAction.Launch(LaunchAction.App("gone.app")))))
-        assertNull(TipRouter.route(c, env))
+        assertFirstStep(c)
     }
 
     @Test
     fun aCardForTheAppJustClosedIsDropped() {
         val c = ctx(justClosed = plex, cards = listOf(card(action = CardAction.Launch(LaunchAction.App(plex)))))
-        assertNull(TipRouter.route(c, env))
+        assertFirstStep(c)
     }
 
     @Test
@@ -249,5 +252,54 @@ class TipRouterTest {
     fun aDismissalOlderThanADayNoLongerCounts() {
         val c = ctx(evening(plex, 6), dismissals = listOf(Dismissal("app:$plex", now - 25 * HOUR)))
         assertEquals(TipKind.RESUME_APP, TipRouter.route(c, env)!!.kind)
+    }
+
+    // ---- paused media and the first step ----
+
+    private val pausedPlex = listOf(PausedMedia(plex, "Дюна"))
+
+    @Test
+    fun theLadderIsCardThenInputThenPausedThenHabit() {
+        val habit = evening(kodi, 6)
+        val wake = InputWake("hdmi2", now - 20 * SEC)
+        val all = ctx(habit, wake = wake, cards = listOf(card()), paused = pausedPlex)
+        assertEquals(TipKind.CARD, TipRouter.route(all, env)!!.kind)
+        assertEquals(TipKind.INPUT_WOKE, TipRouter.route(all.copy(cards = emptyList()), env)!!.kind)
+        assertEquals(TipKind.PAUSED_MEDIA, TipRouter.route(ctx(habit, paused = pausedPlex), env)!!.kind)
+        assertEquals(TipKind.RESUME_APP, TipRouter.route(ctx(habit), env)!!.kind)
+    }
+
+    @Test
+    fun pausedMediaNamesTheTrackAndTheAppAndResumesIt() {
+        val tip = TipRouter.route(ctx(paused = pausedPlex, justClosed = plex), env)!!
+        assertEquals("Дюна", tip.title)
+        assertEquals("на паузе в Plex", tip.receipt)
+        assertEquals(TipAction.Resume(plex), tip.action)
+    }
+
+    @Test
+    fun pausedMediaWithoutATitleIsNamedAfterItsApp() {
+        assertEquals("Plex", TipRouter.route(ctx(paused = listOf(PausedMedia(plex, " "))), env)!!.title)
+    }
+
+    @Test
+    fun pausedMediaOfHiddenUnknownOrDismissedAppsIsSkipped() {
+        val paused = listOf(PausedMedia("gone.app", "x"), PausedMedia(plex, "y"), PausedMedia(kodi, "z"))
+        assertEquals("z", TipRouter.route(ctx(paused = paused), env.copy(excluded = setOf(plex)))!!.title)
+        assertEquals("z", TipRouter.route(ctx(paused = paused, dismissals = listOf(Dismissal("media:$plex", now))), env)!!.title)
+    }
+
+    @Test
+    fun theFirstStepSpeaksOfTheDockOnlyWhenTheDockHasRoom() {
+        val growing = TipRouter.route(ctx(), env.copy(dockHasRoom = true))!!
+        assertEquals("Выберите приложение", growing.title)
+        assertEquals("открытое займёт место в доке", growing.receipt)
+        assertEquals(TipAction.ChooseApp, growing.action)
+        assertEquals("", TipRouter.route(ctx(), env)!!.receipt)
+    }
+
+    @Test
+    fun notNowLeavesNoFirstStep() {
+        assertNull(TipRouter.route(ctx(dismissals = listOf(Dismissal("first-step", now - HOUR))), env))
     }
 }

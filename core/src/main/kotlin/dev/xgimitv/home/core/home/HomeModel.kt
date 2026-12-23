@@ -6,7 +6,7 @@ import dev.xgimitv.home.core.tip.Tip
 /** The four zones around the Tip. The Tip itself is [Focus.Tip]. */
 enum class Zone { STRIP, ROOM, CONTENT, DOCK }
 
-/** Where focus is: on the Tip, or on item [index] of a [zone]. */
+/** Where focus is: on the centre ([Focus.Tip], which shows the clock when there is no Tip), or on item [index] of a [zone]. */
 sealed interface Focus {
     data object Tip : Focus
 
@@ -65,6 +65,11 @@ data class HomeModel(
     val room: List<HomeItem>,
     val content: List<HomeItem>,
     val dock: List<HomeItem>,
+    /**
+     * Positions in the drawn dock row that are free: drawn as placeholders, never focused. [dock] fills the others in
+     * order, so focus steps over them.
+     */
+    val freeDockPlaces: Set<Int> = emptySet(),
 ) {
     /** Item ids of [zone] in display order; strip ids are `chip:<ChipId>`. */
     fun ids(zone: Zone): List<String> = when (zone) {
@@ -81,7 +86,7 @@ data class HomeModel(
 
     /** The focus position holding [id], or null when it is no longer on Home (after a re-rank or an uninstall). */
     fun focusOf(id: String): Focus? {
-        if (id == TIP_ID) return if (tip != null) Focus.Tip else null
+        if (id == TIP_ID) return Focus.Tip
         for (zone in Zone.entries) {
             val index = ids(zone).indexOf(id)
             if (index >= 0) return Focus.In(zone, index)
@@ -95,7 +100,8 @@ data class HomeModel(
 
     /** Tip, room, content and dock by id and order; the strip and a hidden Tip do not count. Equal signatures mean nothing moved. */
     val layoutSignature: String
-        get() = (listOf("tip=${tip?.key.orEmpty()}") + listOf(Zone.ROOM, Zone.CONTENT, Zone.DOCK).map { "$it=${ids(it).joinToString(",")}" })
+        get() = (listOf("tip=${tip?.key.orEmpty()}") + listOf(Zone.ROOM, Zone.CONTENT, Zone.DOCK).map { "$it=${ids(it).joinToString(",")}" } +
+            "free=${freeDockPlaces.joinToString(",")}")
             .joinToString("|")
 
     companion object {
