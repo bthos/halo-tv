@@ -143,4 +143,14 @@ class PositionCodecTest {
         assertEquals(saved.nav, built.nav)
         assertEquals(saved.top, built.top)
     }
+
+    @Test
+    fun theWindowListAndTheScrolledColumnUnderItSurviveEncoding() {
+        // virtual-window AC-5: the focused view, and Home's right column as it was scrolled.
+        val tile = Spot(id = "content:window", row = "CONTENT", index = 5, contentFirst = 1)
+        val saved = position(nav = NavStack.EMPTY.push(Screen.WINDOW, tile), top = Spot(id = "window:iss", index = 11))
+        val read = assertNotNull(decode(saved))
+        assertEquals(saved.nav, read.nav)
+        assertEquals(saved.top, read.top)
+    }
 }

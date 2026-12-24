@@ -1,0 +1,14 @@
+[
+  {"key": "grand-targhee", "place": "Гранд-Тарги, Вайоминг", "what": "горнолыжный курорт, подъёмники", "source": "See Jackson Hole", "zone": "America/Denver", "videoId": "h5l7GbpXV_U"},
+  {"key": "kilauea", "place": "Килауэа, Гавайи", "what": "кратер вулкана вблизи, видео", "source": "USGS", "zone": "Pacific/Honolulu", "videoId": "HggWKlZv9yk"},
+  {"key": "venice", "place": "Венеция", "what": "мост Риальто и Гранд-канал", "source": "I Love You Venice", "zone": "Europe/Rome", "videoId": "nviU2HYj-Jc"},
+  {"key": "new-york", "place": "Нью-Йорк", "what": "небоскрёбы Нижнего Манхэттена через реку", "source": "EarthCam", "zone": "America/New_York", "videoId": "5C9oM7C2Q9k"},
+  {"key": "sydney", "place": "Сидней", "what": "гавань, мост и Оперный театр", "source": "WebcamSydney", "zone": "Australia/Sydney", "videoId": "5uZa3-RMFos"},
+  {"key": "rio", "place": "Рио-де-Жанейро", "what": "пляж Копакабана", "source": "Homes in Rio", "zone": "America/Sao_Paulo", "videoId": "Bz9Hkrk1NcY"},
+  {"key": "maui", "place": "Мауи, Гавайи", "what": "пляж Каанапали", "source": "Ozolio Live", "zone": "Pacific/Honolulu", "videoId": "YXji6UQ0bwY"},
+  {"key": "namib", "place": "Пустыня Намиб", "what": "водопой: ориксы, страусы, зебры", "source": "NamibiaCam", "zone": "Africa/Windhoek", "videoId": "ydYDqZQpim8"},
+  {"key": "panama", "place": "Панама", "what": "туканы и другие птицы у кормушки с фруктами", "source": "Cornell Lab Bird Cams", "zone": "America/Panama", "videoId": "WtoxxHADnGk"},
+  {"key": "monterey-jellies", "place": "Аквариум Монтерея", "what": "медузы", "source": "Monterey Bay Aquarium", "zone": "America/Los_Angeles", "videoId": "eQ_foBERmzA"},
+  {"key": "pacific-reef", "place": "Тихоокеанский аквариум", "what": "тропический риф", "source": "Explore.org", "zone": "America/Los_Angeles", "videoId": "DHUnz4dyb54"},
+  {"key": "iss", "place": "МКС", "what": "Земля с орбиты; день и ночь меняются каждые 45 минут", "source": "NASA", "zone": "UTC", "videoId": "1NnJYU17ulc"}
+]

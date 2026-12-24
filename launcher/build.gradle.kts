@@ -25,8 +25,8 @@ android {
         }
     }
 
-    // The device profiles and the design-system fonts ship as they are, from where they are maintained.
-    sourceSets.getByName("main").assets.directories.addAll(listOf("../profiles", "../design-system/fonts"))
+    // The device profiles, the presets and the design-system fonts ship as they are, from where they are maintained.
+    sourceSets.getByName("main").assets.directories.addAll(listOf("../profiles", "../presets", "../design-system/fonts"))
     androidResources.ignoreAssetsPatterns.add("*.css")
 }
 

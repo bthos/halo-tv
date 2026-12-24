@@ -20,7 +20,7 @@ data class TileStatus(val state: TileState, val text: String)
 
 enum class Endcap { APPS, SETTINGS }
 
-enum class ContentKind { CONTINUE, WATCHLIST, TRENDING, RTVE, CHANNELS }
+enum class ContentKind { CONTINUE, WATCHLIST, TRENDING, RTVE, CHANNELS, WINDOW }
 
 /** Anything that takes a place on Home. [id] is stable across rebuilds so focus can be restored by id. */
 sealed interface HomeItem {

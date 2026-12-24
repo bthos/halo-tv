@@ -75,4 +75,38 @@ class ShelfHomeTest {
             assertEquals(expected.third, rtve.stale, "$feed")
         }
     }
+
+    private fun withWindow(shelf: ShelfAvailability, views: Int = 12) =
+        HomeBuilder.build(HomeInputs(cfg(), installed = emptyMap(), shelf = shelf, ctx = TipContext(now, UTC), windowViews = views))
+
+    @Test
+    fun theWindowTileIsSixthAndNeedsNeitherSetupNorNetwork() {
+        val offline = FeedState(online = false)
+        val tiles = withWindow(ShelfAvailability(trending = offline, rtve = offline)).content.map { it as ContentItem }
+        assertEquals(6, tiles.size)
+        val window = tiles.last()
+        assertEquals("content:window", window.id)
+        assertEquals("Окно", window.label)
+        assertEquals(ContentKind.WINDOW, window.kind)
+        assertEquals("12 видов", window.status)
+        assertEquals(false, window.setup)
+        assertEquals(false, window.stale)
+    }
+
+    @Test
+    fun withRtveOffTheWindowTileIsFifth() {
+        val ids = withWindow(ShelfAvailability(rtve = null)).content.map { it.id }
+        assertEquals(
+            listOf("content:continue", "content:watchlist", "content:trending", "content:channels", "content:window"),
+            ids,
+        )
+    }
+
+    @Test
+    fun downOnHomeReachesTheWindowTileAndStopsThere() {
+        val home = withWindow(ShelfAvailability())
+        var focus = HomeFocus.move(home, HomeFocus.hub, Key.RIGHT)
+        repeat(10) { focus = HomeFocus.move(home, focus, Key.DOWN) }
+        assertEquals("content:window", home.idOf(focus))
+    }
 }

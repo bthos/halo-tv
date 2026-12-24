@@ -14,6 +14,8 @@ data class Spot(
     val index: Int = 0,
     /** The first visible row of a windowed list. */
     val first: Int = 0,
+    /** The first visible tile of Home's right column; [first] is the room column's. */
+    val contentFirst: Int = 0,
     /** The item's y inside its vertical scroller's viewport, px. */
     val offset: Int = 0,
     /** The item's x inside its horizontal row, px. */

@@ -100,9 +100,16 @@ private fun Ui.clipRounded(view: View, radius: Int) {
     view.clipToOutline = true
 }
 
-fun Ui.posterImage(posters: Posters, url: String?, width: Int, height: Int, onShown: () -> Unit = {}): ImageView = ImageView(context).apply {
+fun Ui.posterImage(
+    posters: Posters,
+    url: String?,
+    width: Int,
+    height: Int,
+    radius: Int = Tile.RADIUS,
+    onShown: () -> Unit = {},
+): ImageView = ImageView(context).apply {
     scaleType = ImageView.ScaleType.CENTER_CROP
-    clipRounded(this, Tile.RADIUS)
+    clipRounded(this, radius)
     if (url != null) posters.load(url, this, px(width), px(height), onShown)
 }
 

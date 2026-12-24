@@ -42,6 +42,8 @@ data class HomeInputs(
     val shelf: ShelfAvailability = ShelfAvailability(),
     val ctx: TipContext,
     val status: StatusInputs = StatusInputs(),
+    /** Views in the «Окно» preset; 0 leaves the tile out. */
+    val windowViews: Int = 0,
 )
 
 /**
@@ -60,7 +62,7 @@ object HomeBuilder {
             tipHidden = false,
             strip = StatusChips.build(inputs.status, inputs.ctx.nowMs).chips,
             room = room(inputs.roomInputs, tiles),
-            content = content(inputs.shelf, inputs.ctx),
+            content = content(inputs.shelf, inputs.windowViews, inputs.ctx),
             dock = emptyList(),
         )
         val docked = withDock(home, inputs.config, inputs.installed, inputs.grownDock)
@@ -84,7 +86,7 @@ object HomeBuilder {
     }
 
     /** The shelf zone in its fixed order (ux M-1): a tile is absent only when config switches its source off. */
-    private fun content(shelf: ShelfAvailability, ctx: TipContext): List<HomeItem> = listOfNotNull(
+    private fun content(shelf: ShelfAvailability, windowViews: Int, ctx: TipContext): List<HomeItem> = listOfNotNull(
         ContentItem(
             id = "content:continue",
             label = "Продолжить",
@@ -105,6 +107,7 @@ object HomeBuilder {
             ContentItem("content:rtve", "RTVE", ContentKind.RTVE, status, setup = false, stale = stale)
         },
         channels(shelf, ctx),
+        window(windowViews),
     )
 
     private fun trending(shelf: ShelfAvailability, ctx: TipContext): ContentItem {
@@ -143,6 +146,13 @@ object HomeBuilder {
             else -> shelf.channelCount?.let { RuText.count(it, "канал", "канала", "каналов") } ?: "добавить каналы"
         }
         return ContentItem("content:channels", "Телеканалы", ContentKind.CHANNELS, status, setup = false, stale = stale != null)
+    }
+
+    /** Needs no setup and no network: the list ships with the app. */
+    private fun window(views: Int): ContentItem? = if (views == 0) {
+        null
+    } else {
+        ContentItem("content:window", "Окно", ContentKind.WINDOW, RuText.count(views, "вид", "вида", "видов"), setup = false)
     }
 
     private fun positions(n: Int) = RuText.count(n, "позиция", "позиции", "позиций")

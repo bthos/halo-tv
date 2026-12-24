@@ -87,12 +87,14 @@ class HomePage(
     private var date: TextView? = null
     private val chips = ui.row()
     private val roomColumn = ui.column()
+    private val contentColumn = ui.column()
     private val tipBox: FrameLayout = ui.frame()
     private var tipCard: FrameLayout? = null
     private var clockCard: View? = null
     private var tipButton: Button? = null
     private var rebuildingStrip = false
-    private var roomWindow = Viewport.of(model.room.size, ROOM_ROWS)
+    private var roomWindow = Viewport.of(model.room.size, COLUMN_ROWS)
+    private var contentWindow = Viewport.of(model.content.size, COLUMN_ROWS)
 
     override val view: FrameLayout = ui.screen().apply {
         addView(
@@ -104,30 +106,41 @@ class HomePage(
         )
         addView(roomColumn, ui.at(96, 154, 360, 704))
         addView(tipBox, ui.at(504, 346, 912, 416))
-        addView(ui.column().also { column -> addTiles(column, model.content, Zone.CONTENT) }, ui.at(1464, 154, 360, 704))
+        addView(contentColumn, ui.at(1464, 154, 360, 704))
         addView(dock(), ui.at(96, 898, 1728, 128))
     }
 
     init {
         addTiles(roomColumn, model.room, Zone.ROOM)
-        showRoomWindow()
+        addTiles(contentColumn, model.content, Zone.CONTENT)
+        showWindow(roomColumn, roomWindow)
+        showWindow(contentColumn, contentWindow)
         renderChips()
         renderTip()
         tick()
     }
 
     override fun read(): Spot = when (val at = focus) {
-        Focus.Tip -> Spot(id = HomeModel.TIP_ID, first = roomWindow.first)
-        is Focus.In -> Spot(model.ids(at.zone).getOrNull(at.index), at.zone.name, index = at.index, first = roomWindow.first)
+        Focus.Tip -> Spot(id = HomeModel.TIP_ID, first = roomWindow.first, contentFirst = contentWindow.first)
+        is Focus.In -> Spot(
+            model.ids(at.zone).getOrNull(at.index),
+            at.zone.name,
+            index = at.index,
+            first = roomWindow.first,
+            contentFirst = contentWindow.first,
+        )
     }
 
     override fun focus(spot: Spot?) {
         if (spot == null) return focusTo(HomeFocus.hub)
         val target = HomeFocus.restore(model, spot)
-        // The room column comes back on the same rows, moved only if focus is outside them.
-        val row = (target as? Focus.In)?.takeIf { it.zone == Zone.ROOM }?.index ?: spot.first
-        roomWindow = Viewport.at(model.room.size, ROOM_ROWS, row, spot.first)
-        showRoomWindow()
+        // Both columns come back on the same rows, moved only if focus is outside them.
+        fun window(zone: Zone, total: Int, first: Int) =
+            Viewport.at(total, COLUMN_ROWS, (target as? Focus.In)?.takeIf { it.zone == zone }?.index ?: first, first)
+        roomWindow = window(Zone.ROOM, model.room.size, spot.first)
+        contentWindow = window(Zone.CONTENT, model.content.size, spot.contentFirst)
+        showWindow(roomColumn, roomWindow)
+        showWindow(contentColumn, contentWindow)
         focusTo(target)
     }
 
@@ -211,10 +224,14 @@ class HomePage(
     }
 
     private fun focusTo(next: Focus) {
-        // Rows outside the room window are GONE and refuse focus, so the window moves first.
+        // Rows outside a column's window are GONE and refuse focus, so the window moves first.
         if (next is Focus.In && next.zone == Zone.ROOM) {
             roomWindow = roomWindow.moved(next.index - roomWindow.focus)
-            showRoomWindow()
+            showWindow(roomColumn, roomWindow)
+        }
+        if (next is Focus.In && next.zone == Zone.CONTENT) {
+            contentWindow = contentWindow.moved(next.index - contentWindow.focus)
+            showWindow(contentColumn, contentWindow)
         }
         views[model.idOf(next)]?.requestFocus()
     }
@@ -225,9 +242,12 @@ class HomePage(
         if (armedId != null && armedId != id) disarm()
     }
 
-    private fun showRoomWindow() {
-        for (i in 0 until roomColumn.childCount) {
-            roomColumn.getChildAt(i).visibility = if (i in roomWindow.visible) View.VISIBLE else View.GONE
+    private fun showWindow(column: LinearLayout, window: Viewport) {
+        for (i in 0 until column.childCount) {
+            val tile = column.getChildAt(i)
+            tile.visibility = if (i in window.visible) View.VISIBLE else View.GONE
+            // The gap is between visible tiles only, so a scrolled column ends where an unscrolled one does.
+            (tile.layoutParams as LinearLayout.LayoutParams).topMargin = if (i > window.first) ui.px(16) else 0
         }
     }
 
@@ -269,6 +289,7 @@ class HomePage(
             item.kind == ContentKind.WATCHLIST -> R.drawable.ic_bookmark
             item.kind == ContentKind.TRENDING -> R.drawable.ic_trending_up
             item.kind == ContentKind.RTVE -> R.drawable.ic_radio
+            item.kind == ContentKind.WINDOW -> R.drawable.ic_window
             else -> R.drawable.ic_tv
         }
         is AppItem, is EndcapItem -> error("dock items are not tiles")
@@ -638,7 +659,7 @@ class HomePage(
     }
 
     private companion object {
-        const val ROOM_ROWS = 5
+        const val COLUMN_ROWS = 5
         const val ROOM_INFO = "info:room"
         const val CARD_RADIUS = 28
         const val HELD_SCALE = 0.9f

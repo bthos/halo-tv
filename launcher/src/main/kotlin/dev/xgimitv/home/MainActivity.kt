@@ -92,6 +92,8 @@ import dev.xgimitv.home.data.InstalledApp
 import dev.xgimitv.home.data.PushedFiles
 import dev.xgimitv.home.core.screensaver.DayPart
 import dev.xgimitv.home.core.screensaver.SaverHost
+import dev.xgimitv.home.core.window.WindowView
+import dev.xgimitv.home.core.window.WindowViews
 import dev.xgimitv.home.data.tipContext
 import dev.xgimitv.home.saver.ScreensaverActivity
 import dev.xgimitv.home.ui.SaverPage
@@ -112,6 +114,7 @@ import dev.xgimitv.home.ui.SetupPage
 import dev.xgimitv.home.ui.ShelfPage
 import dev.xgimitv.home.ui.SourcesPage
 import dev.xgimitv.home.ui.Ui
+import dev.xgimitv.home.ui.WindowPage
 import dev.xgimitv.home.ui.afterFirstFrame
 import java.time.ZoneId
 
@@ -297,6 +300,7 @@ class MainActivity : Activity() {
         // Some system screens only cover the launcher, so this is where the state is read again (AC-3).
         (page as? AccessPage)?.refresh(accessOpened)
         (page as? SaverPage)?.bind()
+        (page as? WindowPage)?.opened = false
         accessOpened = null
         // Only now: opening it in onActivityResult would have this resume take its flags back.
         roleRefused?.let {
@@ -527,6 +531,7 @@ class MainActivity : Activity() {
                 shelf = app.shelf.availability(),
                 ctx = app.tipContext(settled.atMs, settled.cards, settled.paused, settled.justClosed, settled.justClosedKey),
                 status = statusInputs(),
+                windowViews = app.windowViews.size,
             ),
         )
     }
@@ -623,6 +628,7 @@ class MainActivity : Activity() {
             Screen.MOVIE -> CardPage(this, ui, cardTitle!!)
             Screen.RTVE -> RtvePage(this, ui)
             Screen.CHANNELS -> ChannelsPage(this, ui)
+            Screen.WINDOW -> WindowPage(this, ui)
             Screen.SETUP -> SetupPage(this, ui, setupMode)
             Screen.ADD_CHANNELS -> SourcesPage(this, ui)
             Screen.SAVER, Screen.SAVER_SCENE, Screen.SAVER_LIGHT, Screen.SAVER_TIME,
@@ -684,6 +690,7 @@ class MainActivity : Activity() {
                 show(Screen.CHANNELS)
                 refreshShelf(FeedKind.PLAYLIST)
             }
+            ContentKind.WINDOW -> show(Screen.WINDOW)
         }
     }
 
@@ -762,7 +769,9 @@ class MainActivity : Activity() {
     private fun networkBack() {
         app.shelf.retryFailed()
         val current = page
-        if (current is HomePage) {
+        if (current is WindowPage) {
+            current.loadPictures()
+        } else if (current is HomePage) {
             app.shelf.refreshDue(situation())
             current.updateContent(buildHome().content)
         } else if (current is RtvePage) {
@@ -803,6 +812,9 @@ class MainActivity : Activity() {
         link.packageName?.let(::recordLaunch)
         return true
     }
+
+    /** A live view is a launch of the YouTube app and nothing else (virtual-window AC-7). True when it started. */
+    fun openWindow(view: WindowView): Boolean = openLink(WindowViews.link(view), "YouTube")
 
     fun openLive(channel: LiveChannel) {
         val link = RtveLinks.channel(channel.idAsset) ?: return

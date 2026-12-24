@@ -16,6 +16,7 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     systemProperty("profilesDir", rootProject.layout.projectDirectory.dir("profiles").asFile.path)
+    systemProperty("presetsDir", rootProject.layout.projectDirectory.dir("presets").asFile.path)
     systemProperty("coreSrcDir", layout.projectDirectory.dir("src/main/kotlin").asFile.path)
     testLogging {
         events("failed")
