@@ -542,9 +542,14 @@ class Shelf(val store: ShelfStore, private val network: Network) {
         }
     }
 
-    /** The channels of every source that is on, by group; read from the cached files. */
+    /** The last list read and the files it came from: a return to Телеканалы then draws it on its first frame. */
+    private var channelCache: Pair<List<Triple<String, Long, Long>>, List<Pair<String, List<Channel>>>>? = null
+
+    /** The channels of every source that is on, by group; read from the cached files, at once if they are unchanged. */
     fun channels(done: (List<Pair<String, List<Channel>>>) -> Unit) {
         val files = store.enabledSources.sorted().map { store.file(sourceFile(it)) }
+        val stamp = files.map { Triple(it.name, it.lastModified(), it.length()) }
+        channelCache?.let { (of, groups) -> if (of == stamp) return done(groups) }
         act({
             ChannelGroups.group(
                 files.map { file ->
@@ -555,7 +560,11 @@ class Shelf(val store: ShelfStore, private val network: Network) {
                     }
                 },
             )
-        }, done)
+        }) { groups ->
+            // An empty answer may be a failed read: ask the files again next time.
+            if (groups.isNotEmpty()) channelCache = stamp to groups
+            done(groups)
+        }
     }
 
     private fun feed(kind: FeedKind): String = when (kind) {
