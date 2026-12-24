@@ -66,9 +66,9 @@ You can instead pin **Мягкий свет**, **Звёзды**, **Камин** 
 
 ### Video for «Камин» and «Мягкий свет»
 
-**Камин** is a video of about 6 MB. The TV downloads it once, while a screensaver is on the screen; after that it plays without a network. It needs **Разрешить интернет заставке** and **Видео сцен** on, and 200 MB of free space to stay after the download. Until it has arrived, the settings say **ждёт загрузки** beside the scene.
+**Камин** and **Мягкий свет** are videos of about 6 MB and 3 MB. The TV downloads each once, while a screensaver is on the screen; after that it plays without a network. This needs **Разрешить интернет заставке** and **Видео сцен** on, and 200 MB of free space to stay after the download. Until a video has arrived, the settings say **ждёт загрузки** beside its scene.
 
-**Мягкий свет** has no video yet: the settings say **пока недоступно** beside it.
+**Мягкий свет** shows the shadows of leaves on a sunlit wall. The video is ["Afternoon Shadows"](https://www.flickr.com/photos/14913305@N00/55036903230/) by Chris Hunkeler, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), changed: steadied, cropped, turned, recoloured, slowed, looped. The changed video is offered under the same licence. The same credit is on the TV: **Заставка → Сцена**, with **Мягкий свет** focused.
 
 A scene without its video shows a **slowly moving colour gradient** in the colours of the time of day: no flames and no leaves. The clock, cards and brightness limits work as usual. No error appears.
 

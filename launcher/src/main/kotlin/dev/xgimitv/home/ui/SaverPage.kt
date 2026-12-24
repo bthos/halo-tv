@@ -62,7 +62,7 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
     override val view: FrameLayout = ui.titled(title())
 
     private val stateLine = ui.text("", 24, ui.colors.fg2, lines = 2)
-    private val help = ui.text("", 28, ui.colors.fg2, weight = Weight.BODY, lines = 12)
+    private val help = ui.text("", 28, ui.colors.fg2, weight = Weight.BODY, lines = 18)
     private val sample = ui.text("21:40", 96, weight = Weight.DISPLAY, lineHeight = 1.2f).apply {
         gravity = Gravity.CENTER
         setBackgroundColor(Color.BLACK)
@@ -342,7 +342,8 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
                     } else if (unpublished) {
                         "Видео этой сцены пока нет: показывается цветной градиент. Когда играет музыка, показывается она."
                     } else {
-                        "Всегда эта сцена. Когда играет музыка, показывается она."
+                        "Всегда эта сцена. Когда играет музыка, показывается она." +
+                            if (scene == SceneId.SOFT_LIGHT) "\n\n$SOFT_LIGHT_CREDIT" else ""
                     }
                 },
                 ok = { set { copy(pinned = scene) } },
@@ -537,6 +538,12 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
 
     companion object {
         private const val ROW_WIDTH = 1072
+
+        /** CC BY-SA 4.0 asks for the title, author, source, licence and what was changed. */
+        private const val SOFT_LIGHT_CREDIT =
+            "Видео: «Afternoon Shadows», Chris Hunkeler, https://www.flickr.com/photos/14913305@N00/55036903230/ , " +
+                "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/ . Изменено: стабилизировано, обрезано, " +
+                "повёрнуто, перекрашено, замедлено, зациклено."
 
         fun sceneName(scene: SceneId?): String = when (scene) {
             null -> "Авто"

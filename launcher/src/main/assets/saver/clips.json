@@ -1,3 +1,4 @@
 {"schema":1,"clips":[
-  {"scene":"fire","url":"https://github.com/bthos/halo-tv/releases/download/saver-clips-1/fireplace.mp4","bytes":5599924,"sha256":"9fac6833089918b78b89be6f99cb79952114172e7e0b35faddbdb30275da3b1d"}
+  {"scene":"fire","url":"https://github.com/bthos/halo-tv/releases/download/saver-clips-1/fireplace.mp4","bytes":5599924,"sha256":"9fac6833089918b78b89be6f99cb79952114172e7e0b35faddbdb30275da3b1d"},
+  {"scene":"soft_light","url":"https://github.com/bthos/halo-tv/releases/download/saver-clips-1/soft-light.mp4","bytes":2750598,"sha256":"b3d24b8b7dd227436c2fde3817e81a64a22b021395606ce55ec341a8655bcfd0"}
 ]}
