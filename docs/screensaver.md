@@ -62,7 +62,7 @@ A short line at the top left says why **Авто** chose the scene.
 | Evening | 18:00–23:00 |
 | Night | 23:00–06:00 (adjustable) |
 
-You can instead pin **Мягкий свет**, **Звёзды**, **Камин** or **Что смотрели**. Music still takes over a pinned scene. **Показать** beside a row previews that scene.
+You can instead pin **Мягкий свет**, **Звёзды**, **Камин**, **Что смотрели** or **Дождь**. Music still takes over a pinned scene. **Показать** beside a row previews that scene.
 
 ### Video for «Камин» and «Мягкий свет»
 
@@ -77,6 +77,10 @@ A scene without its video shows a **slowly moving colour gradient** in the colou
 ### «Что смотрели»
 
 A slow pan over the picture of a title from **Продолжить**. It needs **Предложения** on and something opened in the last 6 hours. Without a saved picture, the time-of-day scene plays instead; a title saved by an earlier version gets its picture once you open it again. The picture is downloaded by Home's shelf, not by the screensaver, so the screensaver's internet switches do not affect it.
+
+### «Дождь»
+
+Rain on a window pane: drops sit, run and wipe the fogged glass, which then fogs again. Behind the glass, out of focus, is the picture of what you watched (as in **Что смотрели**); without one, one of two night photographs built into the app, taken in turn. **Авто** never picks this scene: pin it in **Заставка → Сцена**. It works without a network, and the brightness limits apply.
 
 ## Settings
 

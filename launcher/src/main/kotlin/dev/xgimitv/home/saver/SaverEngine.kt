@@ -174,8 +174,10 @@ class SaverEngine(
 
         private var ready: Set<SceneId> = emptySet()
 
-        /** Rain has no renderer yet: pinned, it shows the plain clock. */
-        private val broken = hashSetOf(SceneId.RAIN)
+        private val broken = HashSet<SceneId>()
+
+        /** One photograph for the whole run, taken only if the glass needs it. */
+        private val rainPhoto by lazy { app.saver.nextRainPhoto() }
         private var limit = RunLimit(startMs)
         private val path: OffPath = app.saver.displayOff.path()
 
@@ -351,7 +353,7 @@ class SaverEngine(
             }
             (scene as? MusicScene)?.paused(music.paused)
 
-            val overPicture = plan.scene == SceneId.CONTEXT || plan.scene == SceneId.MUSIC ||
+            val overPicture = plan.scene == SceneId.CONTEXT || plan.scene == SceneId.MUSIC || plan.scene == SceneId.RAIN ||
                 (!plan.fallback && (plan.scene == SceneId.FIRE || plan.scene == SceneId.SOFT_LIGHT))
             val size = when {
                 plan.clock == ClockSpot.CENTER -> 160
@@ -449,7 +451,8 @@ class SaverEngine(
         /** Null when the scene failed: it is then left out of this run and the router answers again (AC-17). */
         private fun create(plan: ScenePlan): Scene? = try {
             when (plan.scene) {
-                SceneId.PLAIN_CLOCK, SceneId.RAIN -> PlainScene(context)
+                SceneId.PLAIN_CLOCK -> PlainScene(context)
+                SceneId.RAIN -> rain(plan)
                 SceneId.STARS -> SkyScene(context, ui.animate, seed, theme, floor) { failed(SceneId.STARS) }
                 SceneId.CONTEXT -> picture()
                 SceneId.MUSIC -> musicScene()
@@ -504,6 +507,13 @@ class SaverEngine(
                 file.delete()
                 pick = pick?.copy(title = null)
                 again()
+            }
+        }
+
+        private fun rain(plan: ScenePlan): Scene {
+            val picture = pick?.title?.let { app.shelf.store.backdrop(Backdrops.fileName(it.key)) }
+            return RainScene(context, ui.animate, seed, picture, { rainPhoto }, Looks.of(plan.part, settings)) {
+                failed(SceneId.RAIN)
             }
         }
 

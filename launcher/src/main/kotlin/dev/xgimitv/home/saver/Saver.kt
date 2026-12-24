@@ -49,6 +49,14 @@ class Saver(private val app: HaloApp) {
 
     val stayAwake = StayAwake(app)
 
+    /** The photographs behind the rain are taken in turn, over restarts too. */
+    @Synchronized
+    internal fun nextRainPhoto(): RainPhoto {
+        val next = RainPhoto.entries[prefs.getInt(RAIN_PHOTO, 0) % RainPhoto.entries.size]
+        prefs.edit().putInt(RAIN_PHOTO, next.ordinal + 1).apply()
+        return next
+    }
+
     /** The last run reached its time limit: Home does not start another until the remote is used. */
     var ranOut = false
 
@@ -91,6 +99,7 @@ class Saver(private val app: HaloApp) {
     private companion object {
         const val SETTINGS = "settings"
         const val WAS_SELECTED = "was_selected"
+        const val RAIN_PHOTO = "rain_photo"
     }
 }
 

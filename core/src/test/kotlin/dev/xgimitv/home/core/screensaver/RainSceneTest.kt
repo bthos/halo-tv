@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
-/** AC-27, UX D7: rain is chosen only by the owner. These pin the choice, not the look, which waits for UAT. */
+/** AC-27, UX D7: rain is chosen only by the owner. These pin the choice; the look was accepted on the mockup. */
 class RainSceneTest {
     private val rain = ScreensaverSettings(pinned = SceneId.RAIN)
 

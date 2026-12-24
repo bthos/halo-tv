@@ -57,7 +57,7 @@ private fun capFilter(cap: Float): LightingColorFilter {
     return LightingColorFilter(Color.rgb(v, v, v), 0)
 }
 
-private fun shadeColor(cap: Float): Int = Color.argb(((1 - cap.coerceIn(0f, 1f)) * 255).roundToInt(), 0, 0, 0)
+internal fun shadeColor(cap: Float): Int = Color.argb(((1 - cap.coerceIn(0f, 1f)) * 255).roundToInt(), 0, 0, 0)
 
 /** Black: under the plain clock of the fallback scene (AC-17). */
 internal class PlainScene(context: Context) : Scene() {
@@ -240,6 +240,22 @@ internal class KenBurnsView(context: Context, private val animate: Boolean, priv
     }
 }
 
+internal fun decodeFullHd(file: File): Bitmap? = try {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.path, bounds)
+    var sample = 1
+    while (bounds.outWidth / sample > 1920 || bounds.outHeight / sample > 1080) sample *= 2
+    BitmapFactory.decodeFile(
+        file.path,
+        BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.RGB_565
+        },
+    )
+} catch (e: OutOfMemoryError) {
+    null
+}
+
 /** The cached backdrop of what was watched. Until it is decoded the gradient stands in. */
 internal class PictureScene(
     context: Context,
@@ -287,22 +303,6 @@ internal class PictureScene(
         reveal.cancel()
         picture.picture?.recycle()
         picture.picture = null
-    }
-
-    private fun decodeFullHd(file: File): Bitmap? = try {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.path, bounds)
-        var sample = 1
-        while (bounds.outWidth / sample > 1920 || bounds.outHeight / sample > 1080) sample *= 2
-        BitmapFactory.decodeFile(
-            file.path,
-            BitmapFactory.Options().apply {
-                inSampleSize = sample
-                inPreferredConfig = Bitmap.Config.RGB_565
-            },
-        )
-    } catch (e: OutOfMemoryError) {
-        null
     }
 
     private companion object {

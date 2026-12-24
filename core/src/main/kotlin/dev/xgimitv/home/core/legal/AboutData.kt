@@ -21,9 +21,10 @@ object AboutData {
 
     private const val JUSTWATCH = "Где смотреть — данные JustWatch."
 
-    /** Courtesy credits for the screensaver's footage and photograph, both public domain. */
+    /** Courtesy credits for the screensaver's footage and photographs, public domain and CC0. */
     private const val SCENE_CREDITS =
-        "Заставка: камин — National Park Service / Gregory Purifoy, звёздное небо — Joshua Tree National Park, NPS."
+        "Заставка: камин — National Park Service / Gregory Purifoy, звёздное небо — Joshua Tree National Park, NPS, " +
+            "фото за дождём — Romain Guy и Edewaa Foster (CC0)."
 
     /** Open-Meteo asks for the attribution (CC BY 4.0). */
     private const val WEATHER = "Погода: Open-Meteo.com, лицензия CC BY 4.0."

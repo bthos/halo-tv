@@ -321,7 +321,7 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
         val labels = apps.mapValues { (pkg, app) -> config.renames[pkg] ?: app.label }
         val pick = saver.context(config, labels, nowMs)
         val ready = saver.clips.plan().ready
-        return listOf(null, SceneId.SOFT_LIGHT, SceneId.STARS, SceneId.FIRE, SceneId.CONTEXT).map { scene ->
+        return listOf(null, SceneId.SOFT_LIGHT, SceneId.STARS, SceneId.FIRE, SceneId.CONTEXT, SceneId.RAIN).map { scene ->
             val key = scene?.name?.lowercase() ?: "auto"
             val missing = {
                 when {
@@ -355,8 +355,11 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
                     } else if (unpublished) {
                         "Видео этой сцены пока нет: показывается цветной градиент. Когда играет музыка, показывается она."
                     } else {
-                        "Всегда эта сцена. Когда играет музыка, показывается она." +
-                            if (scene == SceneId.SOFT_LIGHT) "\n\n$SOFT_LIGHT_CREDIT" else ""
+                        "Всегда эта сцена. Когда играет музыка, показывается она." + when (scene) {
+                            SceneId.SOFT_LIGHT -> "\n\n$SOFT_LIGHT_CREDIT"
+                            SceneId.RAIN -> "\n\nКапли на стекле перед тем, что вы смотрели, а без такой картинки — перед ночным снимком."
+                            else -> ""
+                        }
                     }
                 },
                 ok = { set { copy(pinned = scene) } },
