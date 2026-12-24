@@ -15,6 +15,10 @@ object AboutData {
     const val RTVE_NOTICE =
         "Названия, изображения и расписание RTVE принадлежат RTVE. Полка неофициальная и использует открытые веб-адреса RTVE для личного пользования."
 
+    /** virtual-window AC-20: what «Окно» asks of the network, and who sees the TV's address. */
+    private const val WINDOW =
+        "«Окно»: список видов загружается из репозитория проекта на GitHub, а картинки — с сервера изображений YouTube, только пока список открыт. Эти службы видят IP-адрес телевизора."
+
     private const val JUSTWATCH = "Где смотреть — данные JustWatch."
 
     /** Courtesy credits for the screensaver's footage and photograph, both public domain. */
@@ -28,6 +32,7 @@ object AboutData {
             add(TMDB_GLOSS)
             add(RTVE_NOTICE)
             add(SCENE_CREDITS)
+            add(WINDOW)
             if (providerDataShown) add(JUSTWATCH)
         }
 }

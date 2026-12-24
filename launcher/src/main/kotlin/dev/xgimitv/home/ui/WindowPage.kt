@@ -2,18 +2,27 @@ package dev.xgimitv.home.ui
 
 import android.text.format.DateFormat
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import dev.xgimitv.home.MainActivity
 import dev.xgimitv.home.core.home.Spot
+import dev.xgimitv.home.core.home.Viewport
+import dev.xgimitv.home.core.home.keepOrder
 import dev.xgimitv.home.core.window.WindowView
 import dev.xgimitv.home.core.window.WindowViews
 
-/** S14 «Окно»: the preset of live views, two to a row, all on screen; OK opens one in YouTube. */
-class WindowPage(private val activity: MainActivity, private val ui: Ui) : Page() {
-    private val views = activity.app.windowViews
+/**
+ * S14 «Окно»: the live views by the time of day at each place, two to a row, six rows on screen; OK opens one in
+ * YouTube. [order] is the order the user left the list in, null on a fresh open.
+ */
+class WindowPage(private val activity: MainActivity, private val ui: Ui, order: List<String>?) : Page() {
+    private val views =
+        keepOrder(WindowViews.ordered(activity.app.windowList.shown, System.currentTimeMillis()), order) { it.id }
+    private val rows = ArrayList<View>((views.size + 1) / 2)
+    private var window = Viewport.of((views.size + 1) / 2, ROWS)
     private val cards = LinkedHashMap<String, View>()
     private val times = ArrayList<TextView>(views.size)
     private val pictures = ArrayList<ImageView>(views.size)
@@ -25,19 +34,55 @@ class WindowPage(private val activity: MainActivity, private val ui: Ui) : Page(
 
     init {
         ui.headerRight(view).text = "Откроется в YouTube, запустите там. Назад: HOME"
-        views.forEachIndexed { index, entry ->
-            val card = card(entry)
-            cards[entry.id] = card
-            view.addView(card, ui.at(96 + index % 2 * (CARD_WIDTH + 48), 154 + index / 2 * (CARD_HEIGHT + 16), CARD_WIDTH, CARD_HEIGHT))
+        val list = ui.column()
+        views.chunked(2).forEachIndexed { rowIndex, pair ->
+            val row = ui.row()
+            pair.forEachIndexed { column, entry ->
+                val card = card(entry)
+                cards[entry.id] = card
+                row.addView(card, ui.size(CARD_WIDTH, CARD_HEIGHT, left = if (column == 0) 0 else 48))
+            }
+            rows += row
+            list.addView(row, ui.size(Ui.MATCH, Ui.WRAP, top = if (rowIndex == 0) 0 else 16))
         }
+        view.addView(list, ui.at(96, 154, 2 * CARD_WIDTH + 48, Ui.WRAP))
+        showWindow()
         tick()
         loadPictures()
     }
 
-    override fun read(): Spot = cards.focusedSpot()
+    override fun read(): Spot = cards.focusedSpot().copy(order = views.map { it.id }, first = window.first)
 
     override fun focus(spot: Spot?) {
-        (spot?.let(cards::viewAt) ?: cards.values.first()).requestFocus()
+        val target = spot?.let(cards::viewAt) ?: cards.values.first()
+        focusOn(cards.values.indexOf(target), spot?.first ?: 0)
+    }
+
+    /** The page moves the focus itself: rows out of the window are gone, and nothing wraps to another row. */
+    override fun onKey(code: Int): Boolean {
+        val at = cards.values.indexOfFirst { it.isFocused }
+        if (at < 0) return false
+        val to = when (code) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> if (at % 2 == 1) at - 1 else at
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (at % 2 == 0 && at + 1 < views.size) at + 1 else at
+            KeyEvent.KEYCODE_DPAD_UP -> if (at >= 2) at - 2 else at
+            // Into a one-card last row from the right column: that card.
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (at / 2 < rows.lastIndex) minOf(at + 2, views.lastIndex) else at
+            else -> return false
+        }
+        if (to != at) focusOn(to, window.first)
+        return true
+    }
+
+    /** Focus on card [index], with the window at row [first] or as near to it as shows the card. */
+    private fun focusOn(index: Int, first: Int) {
+        window = Viewport.at(rows.size, ROWS, index / 2, first)
+        showWindow()
+        cards.values.elementAt(index).requestFocus()
+    }
+
+    private fun showWindow() {
+        rows.forEachIndexed { index, row -> row.visibility = if (index in window.visible) View.VISIBLE else View.GONE }
     }
 
     /** The clocks, and what a screen reader says for each card. Text changes in place; nothing moves. */
@@ -100,6 +145,7 @@ class WindowPage(private val activity: MainActivity, private val ui: Ui) : Page(
     }
 
     private companion object {
+        const val ROWS = 6
         const val CARD_WIDTH = 840
         const val CARD_HEIGHT = 128
         const val PICTURE_WIDTH = 199

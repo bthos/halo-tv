@@ -496,6 +496,7 @@ class MainActivity : Activity() {
             }
             Screen.CHANNELS -> refreshShelf(FeedKind.PLAYLIST)
             Screen.SHELF -> if (shelfKind == ShelfKind.TRENDS) refreshShelf(FeedKind.TMDB)
+            Screen.WINDOW -> refreshWindowList()
             else -> Unit
         }
     }
@@ -531,7 +532,7 @@ class MainActivity : Activity() {
                 shelf = app.shelf.availability(),
                 ctx = app.tipContext(settled.atMs, settled.cards, settled.paused, settled.justClosed, settled.justClosedKey),
                 status = statusInputs(),
-                windowViews = app.windowViews.size,
+                windowViews = app.windowList.latest.size,
             ),
         )
     }
@@ -628,7 +629,11 @@ class MainActivity : Activity() {
             Screen.MOVIE -> CardPage(this, ui, cardTitle!!)
             Screen.RTVE -> RtvePage(this, ui)
             Screen.CHANNELS -> ChannelsPage(this, ui)
-            Screen.WINDOW -> WindowPage(this, ui)
+            Screen.WINDOW -> {
+                // No spot: opened from the tile, not come back to.
+                if (spot == null) app.windowList.open()
+                WindowPage(this, ui, spot?.order)
+            }
             Screen.SETUP -> SetupPage(this, ui, setupMode)
             Screen.ADD_CHANNELS -> SourcesPage(this, ui)
             Screen.SAVER, Screen.SAVER_SCENE, Screen.SAVER_LIGHT, Screen.SAVER_TIME,
@@ -690,7 +695,10 @@ class MainActivity : Activity() {
                 show(Screen.CHANNELS)
                 refreshShelf(FeedKind.PLAYLIST)
             }
-            ContentKind.WINDOW -> show(Screen.WINDOW)
+            ContentKind.WINDOW -> {
+                show(Screen.WINDOW)
+                refreshWindowList()
+            }
         }
     }
 
@@ -763,6 +771,14 @@ class MainActivity : Activity() {
         if (force) app.shelf.retry(kind)
         app.shelf.refresh(kind, situation(), opened = true)
         (page as? HomePage)?.updateContent(buildHome().content)
+    }
+
+    /** A new list is for the next open; only the tile's count may change now (virtual-window AC-18). */
+    private fun refreshWindowList() {
+        app.windowList.refresh {
+            contentStale = true
+            if (started) (page as? HomePage)?.updateContent(buildHome().content)
+        }
     }
 
     /** The network has appeared: offline tiles and headers are redrawn and what is stale is fetched (AC-7). */

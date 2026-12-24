@@ -72,6 +72,11 @@ class Store(private val context: Context) {
         get() = prefs.getStringSet("seen_cards", emptySet())!!.toSet()
         set(value) = prefs.edit().putStringSet("seen_cards", value).apply()
 
+    /** When the «Окно» list was last answered by its server, whatever the answer. */
+    var windowCheckedAtMs: Long?
+        get() = if (prefs.contains("window_checked")) prefs.getLong("window_checked", 0) else null
+        set(value) = prefs.edit().apply { if (value == null) remove("window_checked") else putLong("window_checked", value) }.apply()
+
     /** Kept apart from [prefs], which the Home path reads and every write rewrites whole. */
     private val position by lazy { context.getSharedPreferences("position", Context.MODE_PRIVATE) }
 

@@ -34,4 +34,13 @@ class AboutDataTest {
         assertTrue(AboutData.lines(providerDataShown = true).any { "JustWatch" in it })
         assertTrue(AboutData.lines(providerDataShown = false).none { "JustWatch" in it })
     }
+
+    /** virtual-window AC-20: said whether or not «Предложения» brought any provider data. */
+    @Test
+    fun theViewListAndItsPicturesAreDisclosedWithWhoSeesTheAddress() {
+        for (shown in listOf(false, true)) {
+            val about = AboutData.lines(providerDataShown = shown).single { "«Окно»" in it }
+            for (word in listOf("GitHub", "YouTube", "IP")) assertTrue(word in about, word)
+        }
+    }
 }

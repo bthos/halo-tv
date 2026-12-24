@@ -24,7 +24,7 @@ object Web {
 
     /**
      * Blocking; call off the main thread. A body over [cap] bytes is a failure, or with [truncate] is cut there.
-     * [cancelled] is asked between reads.
+     * [cancelled] is asked between reads. With [httpsOnly] a redirect that leaves https is not followed.
      */
     fun get(
         url: String,
@@ -33,6 +33,7 @@ object Web {
         truncate: Boolean = false,
         cancelled: () -> Boolean = { false },
         timeoutMs: Int = TIMEOUT_MS,
+        httpsOnly: Boolean = false,
     ): Fetched {
         var address = url
         var send = headers
@@ -52,6 +53,7 @@ object Web {
                     if (status in 300..399) {
                         val next = connection.getHeaderField("Location") ?: return Fetched(status, null)
                         val resolved = URL(target, next)
+                        if (httpsOnly && resolved.protocol != "https") return Fetched(status, null)
                         if (resolved.host != target.host || resolved.protocol != "https") send = emptyMap()
                         address = resolved.toString()
                         return@repeat

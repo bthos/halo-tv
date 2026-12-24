@@ -1,7 +1,6 @@
 package dev.xgimitv.home
 
 import android.app.Application
-import dev.xgimitv.home.core.window.WindowViews
 import dev.xgimitv.home.data.AppCatalog
 import dev.xgimitv.home.data.Media
 import dev.xgimitv.home.data.Network
@@ -13,6 +12,7 @@ import dev.xgimitv.home.data.Opener
 import dev.xgimitv.home.data.PushedFiles
 import dev.xgimitv.home.data.Store
 import dev.xgimitv.home.data.TvInputs
+import dev.xgimitv.home.data.WindowList
 import dev.xgimitv.home.data.SystemAccess
 import dev.xgimitv.home.saver.Saver
 import dev.xgimitv.home.ui.Fonts
@@ -32,5 +32,5 @@ class HaloApp : Application() {
     val posters by lazy { Posters(this) }
     val access by lazy { SystemAccess(this) }
     val saver by lazy { Saver(this) }
-    val windowViews by lazy { WindowViews.parse(assets.open("window/views.json").bufferedReader().use { it.readText() }) }
+    val windowList by lazy { WindowList(this, store) }
 }
