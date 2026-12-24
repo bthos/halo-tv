@@ -9,6 +9,7 @@ import android.widget.TextView
 import dev.xgimitv.home.MainActivity
 import dev.xgimitv.home.R
 import dev.xgimitv.home.core.confirm.ArmedConfirm
+import dev.xgimitv.home.core.home.Spot
 import dev.xgimitv.home.core.home.Viewport
 import dev.xgimitv.home.core.message.LogEntry
 import dev.xgimitv.home.core.message.NotificationLog
@@ -56,8 +57,32 @@ class LogPage(private val activity: MainActivity, private val ui: Ui, log: Notif
         }
     }
 
-    override fun focus(restoreId: String?) {
-        if (entries.isEmpty()) view.getChildAt(view.childCount - 1).requestFocus() else clear.view.requestFocus()
+    /** An entry is named by its time: no message text goes into the record. */
+    override fun read(): Spot {
+        val at = rows.indexOfFirst { it.isFocused }
+        return if (at < 0) {
+            Spot(id = CLEAR_ID, index = window.focus, first = window.first)
+        } else {
+            Spot(id = entries[at].atMs.toString(), index = at, first = window.first)
+        }
+    }
+
+    override fun focus(spot: Spot?) {
+        if (entries.isEmpty()) {
+            view.getChildAt(view.childCount - 1).requestFocus()
+            return
+        }
+        if (spot?.id == null) {
+            clear.view.requestFocus()
+            return
+        }
+        val onRow = spot.id != CLEAR_ID
+        val found = if (onRow) entries.indexOfFirst { it.atMs.toString() == spot.id } else -1
+        val at = if (found >= 0) found else spot.index
+        // The entry keeps its place on screen when newer ones have arrived above it.
+        window = Viewport.at(entries.size, ROWS, at, if (onRow) at - (spot.index - spot.first) else spot.first)
+        showWindow()
+        if (onRow) rows[window.focus].requestFocus() else clear.view.requestFocus()
     }
 
     override fun onKey(code: Int): Boolean {
@@ -147,6 +172,7 @@ class LogPage(private val activity: MainActivity, private val ui: Ui, log: Notif
 
     private companion object {
         const val ROWS = 6
+        const val CLEAR_ID = "clear"
         const val CLEAR = "Очистить журнал"
         const val EMPTY = "Сообщений пока нет"
     }

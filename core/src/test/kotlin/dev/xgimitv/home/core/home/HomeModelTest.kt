@@ -73,25 +73,34 @@ class HomeModelTest {
 
     @Test
     fun backFromASubscreenRestoresTheOpeningItem() {
-        val stack = NavStack.EMPTY.push(Screen.APPS, "dock:apps")
+        val stack = NavStack.EMPTY.push(Screen.APPS, Spot(id = "dock:apps"))
         val pop = stack.pop()!!
-        assertEquals("dock:apps", pop.restoreId)
+        assertEquals("dock:apps", pop.below.id)
         assertEquals(NavStack.EMPTY, pop.stack)
     }
 
     @Test
     fun nestedScreensRestoreInReverseOrder() {
-        val stack = NavStack.EMPTY.push(Screen.SETTINGS, "dock:settings").push(Screen.SETTINGS_ABOUT_DATA, "row:shelf")
+        val stack = NavStack.EMPTY.push(Screen.SETTINGS, Spot(id = "dock:settings")).push(Screen.SETTINGS_ABOUT_DATA, Spot(id = "row:shelf"))
         val first = stack.pop()!!
-        assertEquals("row:shelf", first.restoreId)
+        assertEquals("row:shelf", first.below.id)
         assertEquals(Screen.SETTINGS, first.stack.top)
-        assertEquals("dock:settings", first.stack.pop()!!.restoreId)
+        assertEquals("dock:settings", first.stack.pop()!!.below.id)
     }
 
     @Test
     fun anEmptyStackIsHomeAndBackThereExitsNothing() {
         assertNull(NavStack.EMPTY.pop())
         assertNull(NavStack.EMPTY.top)
-        assertTrue(NavStack.EMPTY.push(Screen.LOG, null).top == Screen.LOG)
+        assertTrue(NavStack.EMPTY.push(Screen.LOG, Spot()).top == Screen.LOG)
+    }
+
+    @Test
+    fun popReturnsTheWholeSpotOfTheLevelBelow() {
+        val below = Spot(
+            id = "card:7", row = "series", rowIndex = 2, index = 6, first = 3, offset = 540, offsetX = 128,
+            scrollX = mapOf("films" to 900), order = listOf("7", "3"), orderedAtMs = 5L, picked = 2,
+        )
+        assertEquals(below, NavStack.EMPTY.push(Screen.RTVE, below).pop()!!.below)
     }
 }

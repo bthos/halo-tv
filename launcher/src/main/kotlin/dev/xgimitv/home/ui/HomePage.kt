@@ -29,6 +29,7 @@ import dev.xgimitv.home.core.home.HaTileItem
 import dev.xgimitv.home.core.home.HomeFocus
 import dev.xgimitv.home.core.home.HomeItem
 import dev.xgimitv.home.core.home.HomeModel
+import dev.xgimitv.home.core.home.Spot
 import dev.xgimitv.home.core.home.InfoItem
 import dev.xgimitv.home.core.home.InputItem
 import dev.xgimitv.home.core.home.Key
@@ -115,8 +116,19 @@ class HomePage(
         tick()
     }
 
-    override fun focus(restoreId: String?) {
-        focusTo(restoreId?.let(model::focusOf) ?: HomeFocus.hub)
+    override fun read(): Spot = when (val at = focus) {
+        Focus.Tip -> Spot(id = HomeModel.TIP_ID, first = roomWindow.first)
+        is Focus.In -> Spot(model.ids(at.zone).getOrNull(at.index), at.zone.name, index = at.index, first = roomWindow.first)
+    }
+
+    override fun focus(spot: Spot?) {
+        if (spot == null) return focusTo(HomeFocus.hub)
+        val target = HomeFocus.restore(model, spot)
+        // The room column comes back on the same rows, moved only if focus is outside them.
+        val row = (target as? Focus.In)?.takeIf { it.zone == Zone.ROOM }?.index ?: spot.first
+        roomWindow = Viewport.at(model.room.size, ROOM_ROWS, row, spot.first)
+        showRoomWindow()
+        focusTo(target)
     }
 
     override fun onKey(code: Int): Boolean {
@@ -460,7 +472,7 @@ class HomePage(
                 contentDescription = Announcement.of(chip.text, null, index + 1, model.strip.size, Zone.STRIP)
                 // A live microphone is announced at once, without waiting for focus.
                 if (chip.id == ChipId.MIC) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE
-                setOnClickListener { activity.openChip(chip, id) }
+                setOnClickListener { activity.openChip(chip) }
             }
             views[id] = view
             FocusStyle.apply(ui, view, PILL) { has -> if (has) focused(id) }
@@ -577,7 +589,7 @@ class HomePage(
     private fun activate(item: HomeItem) {
         when (item) {
             is AppItem -> activity.openApp(item.packageName, item.label)
-            is EndcapItem -> activity.openEndcap(item.kind, item.id)
+            is EndcapItem -> activity.openEndcap(item.kind)
             is InputItem -> activity.openInput(LaunchAction.Input(item.input))
             is HaTileItem -> if (!ConfirmPolicy.required(item) || confirm(item.id)) activity.haUnavailable()
             is ContentItem -> activity.openContent(item)

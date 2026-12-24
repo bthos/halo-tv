@@ -8,8 +8,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import dev.xgimitv.home.MainActivity
 import dev.xgimitv.home.R
+import dev.xgimitv.home.core.home.Spot
 import dev.xgimitv.home.core.home.Viewport
 import dev.xgimitv.home.core.playlist.Channel
+import dev.xgimitv.home.core.playlist.ChannelKey
 import dev.xgimitv.home.core.shelf.FeedKind
 import dev.xgimitv.home.core.text.RuText
 
@@ -24,7 +26,10 @@ class ChannelsPage(private val activity: MainActivity, private val ui: Ui) : Pag
     private var left = false
     private var loading = true
 
-    private val add = ui.action("Добавить каналы") { activity.openSources(ADD_ID) }
+    /** A return asked for a place before the list was read. */
+    private var restoring = false
+
+    private val add = ui.action("Добавить каналы") { activity.openSources() }
     private val list = ui.column()
     private val rows = List(ROWS) { Row(it) }
     private val counter = ui.text("", 24, ui.colors.fg2)
@@ -47,8 +52,35 @@ class ChannelsPage(private val activity: MainActivity, private val ui: Ui) : Pag
         load()
     }
 
-    override fun focus(restoreId: String?) {
-        if (restoreId == ADD_ID || channels.isEmpty()) add.view.requestFocus() else rows[window.focus - window.first].view.requestFocus()
+    override fun read(): Spot {
+        val channel = channels.getOrNull(window.focus)
+        val id = if (add.view.isFocused || channel == null) ADD_ID else ChannelKey.of(channel)
+        return Spot(id = id, index = window.focus, first = window.first)
+    }
+
+    override fun focus(spot: Spot?) {
+        when {
+            spot?.id == null -> focusList()
+            channels.isEmpty() -> {
+                restoring = true
+                pending = spot
+                add.view.requestFocus()
+            }
+            else -> apply(spot)
+        }
+    }
+
+    /** The same channel on the same screen row; a gone one gives the channel now in its place (AC-14). */
+    private fun apply(spot: Spot) {
+        val onAdd = spot.id == ADD_ID
+        val at = (if (onAdd) null else ChannelKey.find(channels, spot)) ?: spot.index
+        window = Viewport.at(channels.size, ROWS, at, at - (spot.index - spot.first))
+        show()
+        if (onAdd) add.view.requestFocus() else focusList()
+    }
+
+    private fun focusList() {
+        if (channels.isEmpty()) add.view.requestFocus() else rows[window.focus - window.first].view.requestFocus()
     }
 
     override fun onShelfChanged(kind: FeedKind) {
@@ -69,14 +101,22 @@ class ChannelsPage(private val activity: MainActivity, private val ui: Ui) : Pag
             channels = groups.flatMap { it.second }
             window = Viewport.of(channels.size, ROWS)
             show()
-            if (channels.isNotEmpty()) focus(null)
+            val wanted = pending
+            pending = null
+            when {
+                channels.isEmpty() -> Unit
+                wanted != null -> apply(wanted)
+                // The user pressed a key while the list was being read: focus stays where it is.
+                !restoring -> focusList()
+            }
+            restoring = false
         }
     }
 
     override fun onKey(code: Int): Boolean {
         val onRow = rows.any { it.view.isFocused }
         if (!onRow) {
-            if (code == KeyEvent.KEYCODE_DPAD_DOWN && channels.isNotEmpty()) focus(null)
+            if (code == KeyEvent.KEYCODE_DPAD_DOWN && channels.isNotEmpty()) focusList()
             return true
         }
         val at = window.focus
@@ -102,7 +142,7 @@ class ChannelsPage(private val activity: MainActivity, private val ui: Ui) : Pag
     private fun move(to: Int) {
         window = window.moved(to - window.focus)
         show()
-        focus(null)
+        focusList()
     }
 
     private fun show() {

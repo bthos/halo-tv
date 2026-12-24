@@ -6,6 +6,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
 import dev.xgimitv.home.MainActivity
+import dev.xgimitv.home.core.home.Spot
 import dev.xgimitv.home.core.theme.Calibration
 import dev.xgimitv.home.core.theme.CalibrationMode
 import dev.xgimitv.home.core.theme.CalibrationState
@@ -35,7 +36,29 @@ class CalibrationPage(
         draw()
     }
 
-    override fun focus(restoreId: String?) = focusCursor()
+    override fun read(): Spot {
+        val id = when {
+            done?.isFocused == true -> DONE
+            none.isFocused -> NONE
+            else -> SQUARE
+        }
+        return Spot(id = id, index = state.cursor, picked = state.picked)
+    }
+
+    /** Only the state of the screen: nothing the user did not confirm is stored (AC-18). */
+    override fun focus(spot: Spot?) {
+        if (spot?.id == null) return focusCursor()
+        state = state.copy(
+            cursor = spot.index.coerceIn(1, WallCalibration.NONE_VISIBLE),
+            picked = spot.picked?.takeIf { it in 1..WallCalibration.NONE_VISIBLE },
+        )
+        draw()
+        when (spot.id) {
+            DONE -> done?.requestFocus() ?: focusCursor()
+            NONE -> none.requestFocus()
+            else -> focusCursor()
+        }
+    }
 
     override fun onKey(code: Int): Boolean {
         val onDone = done?.isFocused == true
@@ -161,5 +184,11 @@ class CalibrationPage(
                 ui.size(Ui.WRAP, Ui.WRAP, left = 16),
             )
         }
+    }
+
+    private companion object {
+        const val DONE = "done"
+        const val NONE = "none"
+        const val SQUARE = "square"
     }
 }

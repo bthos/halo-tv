@@ -23,6 +23,14 @@ data class Viewport(val total: Int, val size: Int, val focus: Int, val first: In
     }
 
     companion object {
+        /** A window restored at [first], moved only as far as it takes to show [focus]. */
+        fun at(total: Int, size: Int, focus: Int, first: Int): Viewport {
+            if (total == 0) return of(0, size)
+            val on = focus.coerceIn(0, total - 1)
+            val top = first.coerceIn(0, maxOf(0, total - size)).coerceIn(maxOf(0, on - size + 1), on)
+            return Viewport(total, size, on, top)
+        }
+
         fun of(total: Int, size: Int): Viewport = Viewport(total, size, focus = 0, first = 0)
     }
 }

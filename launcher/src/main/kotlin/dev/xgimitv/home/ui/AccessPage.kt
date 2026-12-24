@@ -6,6 +6,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import dev.xgimitv.home.MainActivity
 import dev.xgimitv.home.R
+import dev.xgimitv.home.core.home.Spot
 import dev.xgimitv.home.core.system.AccessId
 import dev.xgimitv.home.core.system.AccessRow
 import dev.xgimitv.home.core.system.AccessRows
@@ -41,10 +42,16 @@ class AccessPage(private val activity: MainActivity, private val ui: Ui, private
         bind()
     }
 
-    override fun focus(restoreId: String?) {
-        val named = rows.firstOrNull { it.id.name == restoreId }?.id
-        focusOn(named ?: rows.firstOrNull { !it.on }?.id)
+    override fun read(): Spot = targets().focusedSpot()
+
+    override fun focus(spot: Spot?) {
+        val named = spot?.id?.let(targets()::get)
+        if (named != null) named.requestFocus() else focusOn(rows.firstOrNull { !it.on }?.id)
     }
+
+    /** The rows by access name, then the way out. */
+    private fun targets(): Map<String, View> =
+        rows.associate { it.id.name to views.getValue(it.id).view as View } + listOfNotNull(done?.let { DONE to it.view })
 
     override fun onBack(): Boolean {
         if (!firstRun) return false
@@ -124,6 +131,8 @@ class AccessPage(private val activity: MainActivity, private val ui: Ui, private
     }
 
     companion object {
+        private const val DONE = "done"
+
         /**
          * The whole way from Android Settings, for a device that lacks the direct screen [row] asks for first. Android
          * TV's own names come first, since that is what its menus say, with Russian in brackets.

@@ -4,12 +4,16 @@ import android.graphics.Outline
 import android.view.Gravity
 import android.view.View
 import android.view.ViewOutlineProvider
+import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import dev.xgimitv.home.R
+import dev.xgimitv.home.core.home.Row
+import dev.xgimitv.home.core.home.Spot
+import dev.xgimitv.home.core.home.find
 import dev.xgimitv.home.core.shelf.ShelfTitle
 import dev.xgimitv.home.core.shelf.TitleKind
 import dev.xgimitv.home.core.shelf.TitleSource
@@ -169,3 +173,45 @@ fun Ui.grid(into: LinearLayout, cards: List<View>) {
         into.addView(row, size(Ui.WRAP, Ui.WRAP, top = if (into.childCount == 0) 0 else POSTER_GAP))
     }
 }
+
+// ---- where a page stands ----
+
+/**
+ * Runs [block] at the first pre-draw that finds this view laid out; never if it has left the window by then.
+ * A stopped window skips layout but still reports pre-draws.
+ */
+fun View.beforeDrawLaidOut(block: () -> Unit) {
+    val observer = viewTreeObserver
+    observer.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+        override fun onPreDraw(): Boolean {
+            if (isAttachedToWindow && isLayoutRequested) return true
+            // A detached view hands out an observer of its own, not the window's.
+            (if (observer.isAlive) observer else viewTreeObserver).removeOnPreDrawListener(this)
+            if (isAttachedToWindow) block()
+            return true
+        }
+    })
+}
+
+fun View.afterFirstFrame(block: () -> Unit) {
+    postOnAnimation { post(block) }
+}
+
+fun View.topIn(ancestor: View): Int = if (this === ancestor) 0 else top + (parent as View).topIn(ancestor)
+
+fun View.leftIn(ancestor: View): Int = if (this === ancestor) 0 else left + (parent as View).leftIn(ancestor)
+
+/** The y of [item] inside the viewport. */
+fun ScrollView.offsetOf(item: View): Int = item.topIn(this) - scrollY
+
+fun ScrollView.place(item: View, offset: Int) = scrollTo(0, item.topIn(this) - offset)
+
+/** The focused entry of a page that is one list. */
+fun Map<String, View>.focusedSpot(scroller: ScrollView? = null): Spot {
+    val id = entries.firstOrNull { it.value.isFocused }?.key ?: return Spot()
+    return Spot(id = id, index = keys.indexOf(id), offset = scroller?.offsetOf(getValue(id)) ?: 0)
+}
+
+/** The entry [spot] names in a page that is one list, or the one now in its place (AC-14). */
+fun Map<String, View>.viewAt(spot: Spot): View? =
+    spot.find(listOf(Row("", keys.toList())))?.let { values.elementAt(it.index) }

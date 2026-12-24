@@ -1,9 +1,11 @@
 package dev.xgimitv.home.ui
 
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import dev.xgimitv.home.MainActivity
 import dev.xgimitv.home.R
+import dev.xgimitv.home.core.home.Spot
 import dev.xgimitv.home.core.rtve.RtveLinks
 import dev.xgimitv.home.core.shelf.ShelfTitle
 import dev.xgimitv.home.core.shelf.TitleSource
@@ -17,6 +19,10 @@ class CardPage(private val activity: MainActivity, private val ui: Ui, private v
     private val more = ui.column()
     private var left = false
     private var primary: Button? = null
+    private val targets = LinkedHashMap<String, View>()
+
+    /** True until the trailer and the providers are on the card. */
+    private var waiting = title.source == TitleSource.TMDB
 
     override val view: FrameLayout = ui.screen()
 
@@ -30,12 +36,23 @@ class CardPage(private val activity: MainActivity, private val ui: Ui, private v
         )
         view.addView(body(), ui.at(504, 270, 1320, Ui.WRAP))
         if (title.source == TitleSource.TMDB) {
-            shelf.details(title, activity.installedPackages()) { if (!left) show(it) }
+            // No request goes out before the card is on screen.
+            view.afterFirstFrame {
+                if (!left) shelf.details(title, activity.installedPackages()) { if (!left) show(it) }
+            }
         }
     }
 
-    override fun focus(restoreId: String?) {
+    override fun read(): Spot = targets.focusedSpot()
+
+    override fun focus(spot: Spot?) {
+        val named = spot?.id?.let(targets::get)
+        if (named != null) {
+            named.requestFocus()
+            return
+        }
         primary?.view?.requestFocus()
+        if (waiting && spot?.id != null) pending = spot
     }
 
     override fun dispose() {
@@ -69,7 +86,8 @@ class CardPage(private val activity: MainActivity, private val ui: Ui, private v
         addView(ui.text("Источник: ${sourceName(title.source)}", 24, ui.colors.fg2), ui.size(Ui.WRAP, Ui.WRAP, top = 24))
     }
 
-    private fun add(button: Button) {
+    private fun add(id: String, button: Button) {
+        targets[id] = button.view
         buttons.addView(button.view, ui.size(Ui.WRAP, 72, left = if (buttons.childCount == 0) 0 else 16))
     }
 
@@ -87,27 +105,34 @@ class CardPage(private val activity: MainActivity, private val ui: Ui, private v
                 primary = true,
             ) { RtveLinks.of(title)?.let { link -> activity.openTitleLink(title, link) } }
             primary = open
-            add(open)
+            add(OPEN, open)
         }
         val list = ui.action(listLabel(), R.drawable.ic_bookmark) {
             activity.toggleWatch(title)
             it.set(listLabel(), R.drawable.ic_bookmark)
         }
         if (primary == null) primary = list
-        add(list)
+        add(LIST, list)
     }
 
     /** Arrives after the card is drawn; new buttons go after the ones that are there, so focus does not move. */
     private fun show(details: TitleDetails) {
         details.trailerKey?.let { key ->
-            add(ui.action("Трейлер", R.drawable.ic_play) { activity.openTrailer(title, key) })
+            add(TRAILER, ui.action("Трейлер", R.drawable.ic_play) { activity.openTrailer(title, key) })
         }
-        if (details.providers.isEmpty()) return
+        if (details.providers.isNotEmpty()) providers(details)
+        waiting = false
+        pending?.let(targets::viewAt)?.requestFocus()
+        pending = null
+    }
+
+    private fun providers(details: TitleDetails) {
         val launchable = details.providers.filter { it.launchable }
         if (launchable.isNotEmpty()) {
             val row = ui.row()
             launchable.take(4).forEachIndexed { index, provider ->
                 val button = ui.action("Открыть ${provider.name}") { activity.openProvider(title, provider) }
+                targets["provider:${provider.name}"] = button.view
                 row.addView(button.view, ui.size(Ui.WRAP, 72, left = if (index == 0) 0 else 16))
             }
             more.addView(row, ui.size(Ui.WRAP, Ui.WRAP, top = 24))
@@ -121,5 +146,11 @@ class CardPage(private val activity: MainActivity, private val ui: Ui, private v
             )
         }
         more.addView(ui.text("Где смотреть — данные JustWatch.", 24, ui.colors.fg2), ui.size(Ui.WRAP, Ui.WRAP, top = 16))
+    }
+
+    private companion object {
+        const val OPEN = "open"
+        const val LIST = "list"
+        const val TRAILER = "trailer"
     }
 }

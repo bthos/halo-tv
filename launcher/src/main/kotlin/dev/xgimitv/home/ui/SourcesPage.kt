@@ -4,6 +4,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import dev.xgimitv.home.MainActivity
+import dev.xgimitv.home.core.home.Spot
 import dev.xgimitv.home.core.playlist.PlaylistSource
 import dev.xgimitv.home.core.playlist.SourceEvent
 import dev.xgimitv.home.core.playlist.SourceRules
@@ -16,7 +17,7 @@ import java.time.ZoneId
 class SourcesPage(private val activity: MainActivity, private val ui: Ui) : Page() {
     private val shelf = activity.app.shelf
     private val list = ui.column()
-    private val rows = LinkedHashMap<PlaylistSource, Row>()
+    private val rows = LinkedHashMap<PlaylistSource, SourceRow>()
     private var change: Button? = null
 
     override val view: FrameLayout = ui.titled("Добавить каналы")
@@ -24,12 +25,12 @@ class SourcesPage(private val activity: MainActivity, private val ui: Ui) : Page
 
     init {
         for (source in PlaylistSource.entries) {
-            val row = Row(source)
+            val row = SourceRow(source)
             rows[source] = row
             val line = ui.row()
             line.addView(row.view, ui.size(0, 136, weight = 1f))
             if (source == PlaylistSource.OWN && shelf.config.playlist != null) {
-                val button = ui.action("Изменить") { activity.openOwnPlaylist(source.id) }
+                val button = ui.action("Изменить") { activity.openOwnPlaylist() }
                 change = button
                 line.addView(button.view, ui.size(Ui.WRAP, 72, left = 24))
             }
@@ -43,8 +44,18 @@ class SourcesPage(private val activity: MainActivity, private val ui: Ui) : Page
         bind()
     }
 
-    override fun focus(restoreId: String?) {
-        (rows.values.firstOrNull { it.source.id == restoreId } ?: rows.values.first()).view.requestFocus()
+    override fun read(): Spot = targets().focusedSpot()
+
+    override fun focus(spot: Spot?) {
+        (spot?.let(targets()::viewAt) ?: rows.values.first().view).requestFocus()
+    }
+
+    /** The source rows by id, with «Изменить» after the one it belongs to. */
+    private fun targets(): Map<String, View> = buildMap {
+        rows.forEach { (source, row) ->
+            put(source.id, row.view)
+            if (source == PlaylistSource.OWN) change?.let { put(CHANGE, it.view) }
+        }
     }
 
     override fun onShelfChanged(kind: FeedKind) {
@@ -64,7 +75,7 @@ class SourcesPage(private val activity: MainActivity, private val ui: Ui) : Page
         header.text = if (on) RuText.count(total, "канал", "канала", "каналов") else "ничего не включено"
     }
 
-    private inner class Row(val source: PlaylistSource) {
+    private inner class SourceRow(val source: PlaylistSource) {
         private val value: TextView = ui.text("", 28, ui.colors.fg2)
         private val retry: TextView = ui.text("OK — повторить", 24, ui.colors.fg2)
 
@@ -88,7 +99,7 @@ class SourcesPage(private val activity: MainActivity, private val ui: Ui) : Page
             )
             setOnClickListener {
                 if (source == PlaylistSource.OWN && shelf.config.playlist == null) {
-                    activity.openOwnPlaylist(source.id)
+                    activity.openOwnPlaylist()
                 } else {
                     shelf.sourceEvent(source, SourceEvent.Ok)
                     this@SourcesPage.bind()
@@ -115,5 +126,9 @@ class SourcesPage(private val activity: MainActivity, private val ui: Ui) : Page
             view.contentDescription = "${source.title}, ${source.line}, $text"
             return state
         }
+    }
+
+    private companion object {
+        const val CHANGE = "change"
     }
 }

@@ -41,6 +41,9 @@ class Saver(private val app: HaloApp) {
     /** The last run reached its time limit: Home does not start another until the remote is used. */
     var ranOut = false
 
+    /** When a wake found a resume or intent card on the wall (`elapsedRealtime`): that return lands on Home. */
+    var cardWakeAtMs: Long? = null
+
     /** What was set on the TV over the `screensaver` block of `config.json`. */
     fun settings(config: Config = app.files.config()): ScreensaverSettings =
         SettingsCodec.decode(stored(), config.screensaver).settings

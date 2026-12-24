@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
@@ -90,6 +91,8 @@ class SaverEngine(
     /** False for a key the system handles itself; every other key is swallowed whole (AC-5). */
     fun key(event: KeyEvent): Boolean {
         val code = event.keyCode
+        // HOME is the system's to act on, but it wakes too.
+        if (code == KeyEvent.KEYCODE_HOME) noteWake()
         if (code in SYSTEM_KEYS) return false
         if (event.repeatCount > 0) return true
         val kind = when (code) {
@@ -100,7 +103,10 @@ class SaverEngine(
         val current = run
         val prompt = (current?.board?.notice as? Notice.Prompt)?.variant
         when (keys.onKey(code, kind, event.action == KeyEvent.ACTION_DOWN, prompt)) {
-            KeyOutcome.WAKE -> host.end()
+            KeyOutcome.WAKE -> {
+                noteWake()
+                host.end()
+            }
             KeyOutcome.DISMISS_PROMPT -> current?.dismissPrompt()
             KeyOutcome.SCREEN_OFF, KeyOutcome.OPEN_POWER_MENU -> {
                 app.saver.displayOff.run()
@@ -109,6 +115,10 @@ class SaverEngine(
             null -> Unit
         }
         return true
+    }
+
+    private fun noteWake() {
+        if (!options.preview && run?.board?.notice is Notice.Card) app.saver.cardWakeAtMs = SystemClock.elapsedRealtime()
     }
 
     fun stop() {

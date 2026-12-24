@@ -59,4 +59,24 @@ class ViewportTest {
         assertEquals(0, v.focus)
         assertEquals(true, v.visible.isEmpty())
     }
+
+    @Test
+    fun aRestoredWindowKeepsItsFirstRow() {
+        val v = Viewport.at(total = 50, size = 6, focus = 20, first = 17)
+        assertEquals(20, v.focus)
+        assertEquals(17..22, v.visible)
+    }
+
+    @Test
+    fun aRestoredWindowMovesOnlyToShowFocus() {
+        assertEquals(25..30, Viewport.at(total = 50, size = 6, focus = 30, first = 17).visible, "focus below the window")
+        assertEquals(10..15, Viewport.at(total = 50, size = 6, focus = 10, first = 17).visible, "focus above the window")
+        val shrunk = Viewport.at(total = 8, size = 6, focus = 20, first = 17)
+        assertEquals(7, shrunk.focus)
+        assertEquals(2..7, shrunk.visible)
+        val negative = Viewport.at(total = 8, size = 6, focus = -3, first = -9)
+        assertEquals(0, negative.focus)
+        assertEquals(0..5, negative.visible)
+        assertEquals(true, Viewport.at(total = 0, size = 6, focus = 4, first = 2).visible.isEmpty())
+    }
 }

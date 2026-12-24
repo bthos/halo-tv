@@ -11,6 +11,7 @@ import android.widget.TextView
 import dev.xgimitv.home.MainActivity
 import dev.xgimitv.home.R
 import dev.xgimitv.home.core.home.Screen
+import dev.xgimitv.home.core.home.Spot
 import dev.xgimitv.home.core.screensaver.Brightness
 import dev.xgimitv.home.core.screensaver.ClipState
 import dev.xgimitv.home.core.screensaver.ClockMode
@@ -71,14 +72,18 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
     private val items: List<Item> = items()
     private val rows = LinkedHashMap<String, RowView>()
 
+    /** The rows and, after each, its «Показать» button. */
+    private val targets = LinkedHashMap<String, View>()
+    private val list = ui.column()
+    private val scroller = ui.scroller(list)
+
     init {
-        val list = ui.column()
         for (item in items) list.addView(line(item), ui.size(ROW_WIDTH, 80, top = if (list.childCount == 0) 0 else 8))
         if (screen == Screen.SAVER_SCENE) {
             list.addView(ui.text("Музыка показывается сама, когда играет", 24, ui.colors.fg2), ui.size(Ui.WRAP, Ui.WRAP, top = 24))
         }
         view.addView(stateLine, ui.at(96, 132, 1600, Ui.WRAP))
-        view.addView(ui.scroller(list), ui.at(80, 174, 1104, 906))
+        view.addView(scroller, ui.at(80, 174, 1104, 906))
         view.addView(
             ui.column().apply {
                 addView(help, ui.size(Ui.MATCH, Ui.WRAP))
@@ -89,9 +94,9 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
         bind()
     }
 
-    override fun focus(restoreId: String?) {
-        (rows[restoreId] ?: rows.values.first()).view.requestFocus()
-    }
+    override fun read(): Spot = targets.focusedSpot(scroller)
+
+    override fun focus(spot: Spot?) = restore(scroller, spot?.let(targets::viewAt) ?: targets.values.first(), spot)
 
     override fun tick() = bind()
 
@@ -135,6 +140,7 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
             if (item.chevron) addView(ui.icon(R.drawable.ic_chevron, 28, ui.colors.fg2), ui.size(28, 28, left = 16))
         }
         rows[item.id] = RowView(row, label, check, value)
+        targets[item.id] = row
         FocusStyle.apply(ui, row, 20, scale = false) { hasFocus ->
             if (hasFocus) {
                 focused = item
@@ -160,7 +166,9 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
         val preview = item.preview ?: return row
         return ui.row().apply {
             addView(row, ui.size(ROW_WIDTH - 248, 80))
-            addView(ui.action("Показать") { preview() }.view, ui.size(232, 72, left = 16))
+            val show = ui.action("Показать") { preview() }.view
+            targets["show:${item.id}"] = show
+            addView(show, ui.size(232, 72, left = 16))
         }
     }
 
@@ -213,7 +221,7 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
     )
 
     private fun link(id: String, label: String, to: Screen, value: () -> String, help: () -> String) =
-        Item(id, label, value, help, ok = { activity.show(to, id) }, chevron = true)
+        Item(id, label, value, help, ok = { activity.show(to) }, chevron = true)
 
     // ---- the pages ----
 
@@ -254,7 +262,7 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
                 },
                 ok = {
                     if (everywhere()) {
-                        activity.openSaverAccess(AccessId.SCREENSAVER, "enabled")
+                        activity.openSaverAccess(AccessId.SCREENSAVER)
                     } else {
                         set { copy(homeOnly = !homeOnly) }
                     }
@@ -262,7 +270,7 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
                 on = on,
             ),
             Item("now", "Показать сейчас", { "OK" }, { "Запускает заставку с этими настройками. Любая кнопка — выйти." }, ok = {
-                activity.previewScreensaver("now")
+                activity.previewScreensaver()
             }),
             link("scene", "Сцена", Screen.SAVER_SCENE, { sceneName(settings.pinned) }) {
                 "Авто выбирает по времени суток и тому, что вы смотрели."
@@ -295,7 +303,7 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
                 "Включить везде",
                 { "OK" },
                 { "Открывает системный экран: выберите там Halo TV, и заставка будет работать поверх любого приложения." },
-                ok = { activity.openSaverAccess(AccessId.SCREENSAVER, "everywhere") },
+                ok = { activity.openSaverAccess(AccessId.SCREENSAVER) },
             )
         }
         return rows
@@ -348,7 +356,7 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
                 },
                 ok = { set { copy(pinned = scene) } },
                 enabled = { missing() == null },
-                preview = { activity.previewScreensaver(key, scene = key) },
+                preview = { activity.previewScreensaver(scene = key) },
             )
         }
     }
@@ -383,10 +391,10 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
                 sample = night,
             ),
             Item("see_day", "Посмотреть днём", { "OK" }, { "Заставка с дневным потолком." }, ok = {
-                activity.previewScreensaver("see_day", part = DayPart.DAY)
+                activity.previewScreensaver(part = DayPart.DAY)
             }, sample = day),
             Item("see_night", "Посмотреть ночью", { "OK" }, { "Заставка как ночью." }, ok = {
-                activity.previewScreensaver("see_night", part = DayPart.NIGHT)
+                activity.previewScreensaver(part = DayPart.NIGHT)
             }, sample = night),
         )
     }
@@ -454,7 +462,7 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
                         "Музыка в заставке недоступна. Откройте доступ: OK. Уведомления не читаются."
                     }
                 },
-                ok = { activity.openSaverAccess(AccessId.MEDIA, "access") },
+                ok = { activity.openSaverAccess(AccessId.MEDIA) },
                 chevron = true,
             ),
             coverLinks(),

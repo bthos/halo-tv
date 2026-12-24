@@ -8,33 +8,29 @@ import android.widget.ImageView
 import android.widget.TextView
 import dev.xgimitv.home.MainActivity
 import dev.xgimitv.home.R
+import dev.xgimitv.home.core.home.Row
+import dev.xgimitv.home.core.home.Spot
+import dev.xgimitv.home.core.home.find
 import dev.xgimitv.home.core.rtve.LiveChannel
 import dev.xgimitv.home.core.rtve.LiveView
 import dev.xgimitv.home.core.rtve.RtveLinks
 import dev.xgimitv.home.core.shelf.FeedKind
-import dev.xgimitv.home.core.shelf.ShelfTitle
+import dev.xgimitv.home.core.shelf.SearchState
 import dev.xgimitv.home.core.text.RuText
 import java.time.ZoneId
-
-/** A search the user submitted; it outlives the page, so BACK from a card returns to the results. */
-class SearchState(val query: String) {
-    var titles: List<ShelfTitle> = emptyList()
-    var shown = 0
-    var page = 0
-    var hasMore = false
-    var loading = true
-    var failed = false
-
-    companion object {
-        const val STEP = 5
-    }
-}
 
 /** S11 RTVE: what is on now, the catalogue rows and the search. Channel rows never move under focus. */
 class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() {
     private val shelf = activity.app.shelf
     private val content = ui.column()
+    private val scroller = ui.scroller(content)
     private val targets = LinkedHashMap<String, View>()
+
+    /** The ids of [targets] by the row they are in, top to bottom. */
+    private val lines = LinkedHashMap<String, ArrayList<String>>()
+
+    /** The horizontally scrolled rows, by row. */
+    private val strips = LinkedHashMap<String, HorizontalScrollView>()
     private var channelRows: List<ChannelRow> = emptyList()
     private var catalogueShown = false
     /** After «Ещё»: the index of the first newly shown result, which takes the focus. */
@@ -44,12 +40,49 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
     private val header = ui.headerRight(view)
 
     init {
-        view.addView(ui.scroller(content), ui.at(80, 134, 1760, 946))
+        view.addView(scroller, ui.at(80, 134, 1760, 946))
         fill()
     }
 
-    override fun focus(restoreId: String?) {
-        (targets[restoreId] ?: targets.values.firstOrNull())?.requestFocus()
+    override fun read(): Spot {
+        val id = targets.entries.firstOrNull { it.value.isFocused }?.key ?: return Spot()
+        val rows = rows()
+        val at = rows.indexOfFirst { id in it.ids }
+        val row = rows[at]
+        val item = targets.getValue(id)
+        return Spot(
+            id = id,
+            row = row.key,
+            rowIndex = at,
+            index = row.ids.indexOf(id),
+            offset = scroller.offsetOf(item),
+            offsetX = strips[row.key]?.let { item.leftIn(it) - it.scrollX } ?: 0,
+            scrollX = strips.filterKeys { it != row.key }.mapValues { it.value.scrollX },
+        )
+    }
+
+    override fun focus(spot: Spot?) {
+        val rows = rows()
+        val place = spot?.find(rows)
+        if (spot == null || place == null) {
+            targets.values.firstOrNull()?.requestFocus()
+            return
+        }
+        val row = rows[place.row]
+        val target = targets.getValue(row.ids[place.index])
+        target.requestFocus()
+        scrollBeforeDraw(spot) {
+            spot.scrollX.forEach { (key, x) -> strips[key]?.scrollTo(x, 0) }
+            strips[row.key]?.let { it.scrollTo(target.leftIn(it) - spot.offsetX, 0) }
+            scroller.place(target, spot.offset)
+        }
+    }
+
+    private fun rows(): List<Row> = lines.map { Row(it.key, it.value) }
+
+    private fun target(row: String, id: String, item: View) {
+        targets[id] = item
+        lines.getOrPut(row) { ArrayList() } += id
     }
 
     override fun tick() {
@@ -60,7 +93,7 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
         if (activity.search == null) return false
         activity.search = null
         fill()
-        focus(SEARCH_ID)
+        targets[SEARCH_ID]?.requestFocus()
         return true
     }
 
@@ -84,19 +117,23 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
         val index = focusFrom ?: return
         val search = activity.search ?: return
         if (index >= search.shown) return
-        search.titles.getOrNull(index)?.let { focus("found:${it.key}") }
+        search.titles.getOrNull(index)?.let { targets["found:${it.key}"]?.requestFocus() }
         if (!search.loading) focusFrom = null
     }
 
     private fun refill() {
-        val focused = targets.entries.firstOrNull { it.value.isFocused }?.key
+        val at = spot()
+        pending = null
         fill()
-        focus(focused)
+        // A new instance: a scroll still waiting from before the rebuild holds removed views and must not run.
+        focus(at.copy())
     }
 
     private fun fill() {
         content.removeAllViews()
         targets.clear()
+        lines.clear()
+        strips.clear()
         channelRows = emptyList()
         val search = activity.search
         if (search == null) fillLive() else fillSearch(search)
@@ -131,7 +168,7 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
         channelRows = shelf.lives().map { ChannelRow(it) }
         channelRows.forEach {
             content.addView(it.view, ui.size(1728, 80, top = 8))
-            targets["ch:${it.channel.abbr}"] = it.view
+            target(LIVE, "ch:${it.channel.abbr}", it.view)
         }
         for (row in rows) {
             content.addView(ui.sectionLabel(row.label), ui.size(Ui.WRAP, Ui.WRAP, top = 24))
@@ -139,9 +176,9 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
             row.titles.forEachIndexed { index, title ->
                 val id = "${row.label}:${title.key}"
                 val card = ui.poster(activity.app.posters, title, "${index + 1} из ${row.titles.size}") {
-                    activity.openTitle(title, id)
+                    activity.openTitle(title)
                 }
-                targets[id] = card
+                target(row.label, id, card)
                 posters.addView(card, ui.size(POSTER_WIDTH, POSTER_HEIGHT, left = if (index == 0) 0 else POSTER_GAP))
             }
             val strip = HorizontalScrollView(ui.context).apply {
@@ -150,6 +187,7 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
                 clipChildren = false
                 addView(posters)
             }
+            strips[row.label] = strip
             content.addView(strip, ui.size(1760, Ui.WRAP).apply { leftMargin = -ui.px(16) })
         }
         // Only while a fetch is running: an empty catalogue is an answer too.
@@ -159,8 +197,8 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
             ui.grid(placeholders, List(PER_ROW) { ui.flatCard("Загружаю") })
             content.addView(placeholders, ui.size(Ui.WRAP, Ui.WRAP, top = 16))
         }
-        val find = ui.action("Найти по названию", R.drawable.ic_search) { activity.openSearch(SEARCH_ID) }
-        targets[SEARCH_ID] = find.view
+        val find = ui.action("Найти по названию", R.drawable.ic_search) { activity.openSearch() }
+        target(SEARCH_ID, SEARCH_ID, find.view)
         content.addView(find.view, ui.size(Ui.WRAP, 72, top = 24))
     }
 
@@ -169,7 +207,7 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
             activity.refreshShelf(FeedKind.NOW_NEXT, force = true)
             activity.refreshShelf(FeedKind.CATALOGUE, force = true)
         }
-        targets["retry"] = retry.view
+        target(RETRY, RETRY, retry.view)
         content.addView(ui.notice(title, line, R.drawable.ic_cloud_off, retry), ui.size(1728, Ui.WRAP))
     }
 
@@ -277,7 +315,7 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
             search.loading && search.titles.isEmpty() -> state("Ищу…")
             search.failed && search.titles.isEmpty() -> {
                 val retry = ui.action("Повторить") { activity.searchMore() }
-                targets["retry"] = retry.view
+                target(RETRY, RETRY, retry.view)
                 content.addView(ui.notice("Поиск не ответил", icon = R.drawable.ic_cloud_off, buttons = arrayOf(retry)), ui.size(900, Ui.WRAP))
             }
             search.titles.isEmpty() -> state("Ничего не найдено")
@@ -290,7 +328,7 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
         card.isFocusable = true
         card.isFocusableInTouchMode = true
         card.defaultFocusHighlightEnabled = false
-        targets["state"] = card
+        target(FOUND, "state", card)
         content.addView(card, ui.size(900, Ui.WRAP))
     }
 
@@ -299,8 +337,8 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
         val shown = search.titles.take(search.shown)
         val cards = shown.mapIndexedTo(ArrayList<View>()) { index, title ->
             val id = "found:${title.key}"
-            ui.poster(activity.app.posters, title, "${index + 1} из ${shown.size}") { activity.openTitle(title, id) }
-                .also { targets[id] = it }
+            ui.poster(activity.app.posters, title, "${index + 1} из ${shown.size}") { activity.openTitle(title) }
+                .also { target(FOUND, id, it) }
         }
         if (search.shown < search.titles.size || search.hasMore) {
             val value = when {
@@ -315,7 +353,7 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
                 focusFrom = search.shown
                 activity.searchMore()
             }
-            targets["more"] = more
+            target(FOUND, "more", more)
             cards += more
         }
         val grid = ui.column()
@@ -325,5 +363,8 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
 
     private companion object {
         const val SEARCH_ID = "search"
+        const val LIVE = "live"
+        const val FOUND = "found"
+        const val RETRY = "retry"
     }
 }

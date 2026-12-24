@@ -16,7 +16,7 @@ import org.json.JSONObject
  * Everything Home remembers, local only. The data is tiny (at most 50 log lines and 30 days of launches) and the first
  * frame reads it synchronously, so it lives in preferences rather than a database.
  */
-class Store(context: Context) {
+class Store(private val context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("halo", Context.MODE_PRIVATE)
 
     var events: List<LaunchEvent>
@@ -72,6 +72,14 @@ class Store(context: Context) {
         get() = prefs.getStringSet("seen_cards", emptySet())!!.toSet()
         set(value) = prefs.edit().putStringSet("seen_cards", value).apply()
 
+    /** Kept apart from [prefs], which the Home path reads and every write rewrites whole. */
+    private val position by lazy { context.getSharedPreferences("position", Context.MODE_PRIVATE) }
+
+    fun savePosition(text: String) = position.edit().putString(POSITION, text).apply()
+
+    /** Reads and removes: a record is applied once. */
+    fun takePosition(): String? = position.getString(POSITION, null)?.also { position.edit().remove(POSITION).apply() }
+
     private fun <T> list(key: String, read: (JSONObject) -> T): List<T> {
         val array = JSONArray(prefs.getString(key, null) ?: return emptyList())
         return List(array.length()) { read(array.getJSONObject(it)) }
@@ -88,5 +96,6 @@ class Store(context: Context) {
         const val DISMISSALS = "dismissals"
         const val LOG = "log"
         const val WALL = "wall_square"
+        const val POSITION = "position"
     }
 }

@@ -4,6 +4,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import dev.xgimitv.home.MainActivity
+import dev.xgimitv.home.core.home.Spot
 
 /** S6 Как управлять: the Compass drawn once as the cross with its four meanings. */
 class HowToPage(private val activity: MainActivity, private val ui: Ui, private val firstRun: Boolean) : Page() {
@@ -32,7 +33,7 @@ class HowToPage(private val activity: MainActivity, private val ui: Ui, private 
         done.view.setOnClickListener { activity.leaveHowTo() }
     }
 
-    override fun focus(restoreId: String?) {
+    override fun focus(spot: Spot?) {
         done.view.requestFocus()
     }
 

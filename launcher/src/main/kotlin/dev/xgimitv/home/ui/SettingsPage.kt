@@ -13,6 +13,7 @@ import dev.xgimitv.home.R
 import dev.xgimitv.home.core.confirm.ArmedConfirm
 import dev.xgimitv.home.core.home.AppOrder
 import dev.xgimitv.home.core.home.Screen
+import dev.xgimitv.home.core.home.Spot
 import dev.xgimitv.home.core.legal.AboutData
 import dev.xgimitv.home.core.screensaver.SaverHost
 import dev.xgimitv.home.core.theme.Palette
@@ -23,6 +24,7 @@ import dev.xgimitv.home.core.theme.WallCalibration
 class SettingsPage(private val activity: MainActivity, private val ui: Ui, about: String) : Page() {
     private val rows = LinkedHashMap<String, LinearLayout>()
     private val list = ui.column()
+    private val scroller = ui.scroller(list)
     private var armed = ArmedConfirm()
     private val disarmLater = Runnable { disarm() }
     private var forgetValue: TextView? = null
@@ -32,41 +34,41 @@ class SettingsPage(private val activity: MainActivity, private val ui: Ui, about
     init {
         val store = activity.app.store
         themeRow(store.theme)
-        row("wall", "Стена", WallCalibration.summary(store.wall)) { activity.show(Screen.CALIBRATION, "wall") }
+        row("wall", "Стена", WallCalibration.summary(store.wall)) { activity.show(Screen.CALIBRATION) }
         row("suggestions", "Предложения", if (store.suggestions) "включены" else "выключены") {
             store.suggestions = !store.suggestions
-            activity.settingsChanged("suggestions")
+            activity.settingsChanged()
         }
         forgetValue = row("forget", "Забыть историю использования", "", chevron = false) { pressForget() }
         row("order", "Порядок приложений", if (store.appOrder == AppOrder.USAGE) "по использованию" else "по алфавиту") {
             store.appOrder = if (store.appOrder == AppOrder.USAGE) AppOrder.ALPHA else AppOrder.USAGE
-            activity.settingsChanged("order")
+            activity.settingsChanged()
         }
         val confirm = if (store.confirmRemoval) "включено" else "выключено"
         row("confirm_removal", "Спрашивать перед удалением из дока", confirm) {
             store.confirmRemoval = !store.confirmRemoval
-            activity.settingsChanged("confirm_removal")
+            activity.settingsChanged()
         }
         // Home Assistant is not built yet, so the row only states that nothing is linked.
         row("ha", "Home Assistant", "не подключено", chevron = false, onClick = null)
         val accesses = activity.app.access.rows()
         row("access", "Доступы", "включено ${accesses.count { it.on }} из ${accesses.size}") {
-            activity.show(Screen.ACCESS, "access")
+            activity.show(Screen.ACCESS)
         }
         val saver = activity.app.saver
         val scene = SaverPage.sceneName(saver.settings().pinned)
-        row("saver", "Заставка", SaverHost.summary(saver.facts(), scene)) { activity.show(Screen.SAVER, "saver") }
-        row("shelf", "Полка", "о данных") { activity.show(Screen.SETTINGS_ABOUT_DATA, "shelf") }
-        row("howto", "Как управлять", "показать схему") { activity.show(Screen.HOW_TO, "howto") }
+        row("saver", "Заставка", SaverHost.summary(saver.facts(), scene)) { activity.show(Screen.SAVER) }
+        row("shelf", "Полка", "о данных") { activity.show(Screen.SETTINGS_ABOUT_DATA) }
+        row("howto", "Как управлять", "показать схему") { activity.show(Screen.HOW_TO) }
         row("system", "Система", "настройки Android") { activity.openSystemSettings() }
         row("about", "О приложении", about, chevron = false, onClick = null)
         // More rows than fit: the list scrolls with focus.
-        view.addView(ui.scroller(list), ui.at(80, 134, 1232, 946))
+        view.addView(scroller, ui.at(80, 134, 1232, 946))
     }
 
-    override fun focus(restoreId: String?) {
-        (rows[restoreId] ?: rows.values.first()).requestFocus()
-    }
+    override fun read(): Spot = rows.focusedSpot(scroller)
+
+    override fun focus(spot: Spot?) = restore(scroller, spot?.let(rows::viewAt) ?: rows.values.first(), spot)
 
     private fun row(id: String, label: String, value: String, chevron: Boolean = true, onClick: (() -> Unit)?): TextView {
         val valueView = ui.text(value, 28, ui.colors.fg2)
@@ -129,7 +131,7 @@ class SettingsPage(private val activity: MainActivity, private val ui: Ui, about
 
     private fun pick(current: Theme, step: Int) {
         activity.app.store.theme = Theme.entries[(current.ordinal + step).mod(Theme.entries.size)]
-        activity.settingsChanged("theme")
+        activity.settingsChanged()
     }
 
     private fun name(theme: Theme): String = theme.name.lowercase().replaceFirstChar { it.uppercase() }
@@ -205,7 +207,7 @@ class AboutDataPage(ui: Ui, providerDataShown: Boolean) : Page() {
         })
     }
 
-    override fun focus(restoreId: String?) {
+    override fun focus(spot: Spot?) {
         card.requestFocus()
     }
 }

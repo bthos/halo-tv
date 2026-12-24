@@ -9,6 +9,7 @@ import android.widget.ScrollView
 import dev.xgimitv.home.MainActivity
 import dev.xgimitv.home.core.home.AppItem
 import dev.xgimitv.home.core.home.AppOrder
+import dev.xgimitv.home.core.home.Spot
 import dev.xgimitv.home.core.text.RuText
 import java.time.ZoneId
 
@@ -18,11 +19,12 @@ class AppsPage(
     private val ui: Ui,
     private val apps: List<AppItem>,
     order: AppOrder,
-    rankedAt: Long,
+    private val rankedAt: Long,
     columns: Int,
     appIcon: (String) -> Drawable?,
 ) : Page() {
     private val cells = LinkedHashMap<String, View>()
+    private var scroller: ScrollView? = null
 
     override val view: FrameLayout = ui.titled("Приложения")
 
@@ -38,12 +40,16 @@ class AppsPage(
         if (apps.isEmpty()) {
             view.addView(ui.text("Приложений нет", 40, weight = Weight.STRONG), ui.at(96, 160, 800, Ui.WRAP))
         } else {
-            view.addView(grid(columns, appIcon), ui.at(80, 134, 1760, 930))
+            view.addView(grid(columns, appIcon).also { scroller = it }, ui.at(80, 134, 1760, 930))
         }
     }
 
-    override fun focus(restoreId: String?) {
-        (cells[restoreId] ?: cells.values.firstOrNull())?.requestFocus()
+    override fun read(): Spot = cells.focusedSpot(scroller).copy(order = apps.map { it.id }, orderedAtMs = rankedAt)
+
+    override fun focus(spot: Spot?) {
+        val scroller = scroller ?: return
+        val target = spot?.let(cells::viewAt) ?: cells.values.first()
+        restore(scroller, target, spot)
     }
 
     private fun grid(columns: Int, appIcon: (String) -> Drawable?): ScrollView {

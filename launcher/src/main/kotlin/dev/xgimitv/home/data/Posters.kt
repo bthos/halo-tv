@@ -27,6 +27,10 @@ class Posters(context: Context) {
     /** Raised on the main thread by [cancel]; a load started before is stale. */
     @Volatile
     private var generation = 0
+
+    /** While a returned-to screen is being drawn, only what is on disk loads. Guards [waiting] too. */
+    private var held = false
+    private val waiting = ArrayList<Runnable>()
     private val memory = object : LruCache<String, Bitmap>(MEMORY_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
     }
@@ -38,26 +42,51 @@ class Posters(context: Context) {
         view.setImageBitmap(cached)
         if (cached != null) return onShown()
         val asked = generation
-        pool.execute {
-            if (asked != generation) return@execute
-            val file = file(url) { asked != generation } ?: return@execute
-            // A file that does not decode (cut off by a power loss) is fetched again next time.
-            val bitmap = decode(file, width, height) ?: return@execute Unit.also { file.delete() }
-            main.post {
-                if (asked != generation) return@post
-                memory.put(url, bitmap)
-                if (view.tag == url) {
-                    view.setImageBitmap(bitmap)
-                    onShown()
+        val task = object : Runnable {
+            override fun run() {
+                if (asked != generation) return
+                val target = target(url)
+                if (!target.isFile && waits(this)) return
+                val file = file(url, target) { asked != generation } ?: return
+                // A file that does not decode (cut off by a power loss) is fetched again next time.
+                val bitmap = decode(file, width, height) ?: return Unit.also { file.delete() }
+                main.post {
+                    if (asked != generation) return@post
+                    memory.put(url, bitmap)
+                    if (view.tag == url) {
+                        view.setImageBitmap(bitmap)
+                        onShown()
+                    }
                 }
             }
         }
+        pool.execute(task)
+    }
+
+    /** Until [release], a poster that is not on disk is not asked for. */
+    @Synchronized
+    fun hold() {
+        held = true
+    }
+
+    @Synchronized
+    fun release() {
+        held = false
+        waiting.forEach(pool::execute)
+        waiting.clear()
+    }
+
+    @Synchronized
+    private fun waits(task: Runnable): Boolean {
+        if (held) waiting.add(task)
+        return held
     }
 
     /** The page is left: what is queued is forgotten, and what is being fetched stops and is not kept (AC-1). */
     fun cancel() {
         generation++
         queue.clear()
+        synchronized(this) { waiting.clear() }
     }
 
     /** Home shows no posters, so their memory goes back when it is drawn. */
@@ -66,10 +95,12 @@ class Posters(context: Context) {
         memory.evictAll()
     }
 
-    private fun file(url: String, cancelled: () -> Boolean): File? {
-        val name = MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
-            .joinToString("") { "%02x".format(it) }
-        val file = File(directory, name)
+    private fun target(url: String): File = File(
+        directory,
+        MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).joinToString("") { "%02x".format(it) },
+    )
+
+    private fun file(url: String, file: File, cancelled: () -> Boolean): File? {
         if (file.isFile) {
             file.setLastModified(System.currentTimeMillis())
             return file
@@ -77,7 +108,7 @@ class Posters(context: Context) {
         val bytes = Web.get(url, MAX_IMAGE_BYTES, cancelled = cancelled).body ?: return null
         return try {
             directory.mkdirs()
-            val next = File(directory, "$name.${System.nanoTime()}.tmp")
+            val next = File(directory, "${file.name}.${System.nanoTime()}.tmp")
             next.writeBytes(bytes)
             next.renameTo(file)
             trim()

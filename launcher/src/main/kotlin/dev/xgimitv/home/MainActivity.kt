@@ -35,7 +35,12 @@ import dev.xgimitv.home.core.home.HomeInputs
 import dev.xgimitv.home.core.home.HomeModel
 import dev.xgimitv.home.core.home.NavStack
 import dev.xgimitv.home.core.home.PendingRequest
+import dev.xgimitv.home.core.home.Position
+import dev.xgimitv.home.core.home.PositionCodec
+import dev.xgimitv.home.core.home.ReturnRules
 import dev.xgimitv.home.core.home.Screen
+import dev.xgimitv.home.core.home.Spot
+import dev.xgimitv.home.core.home.keepOrder
 import dev.xgimitv.home.core.home.TileState
 import dev.xgimitv.home.core.home.TileStatus
 import dev.xgimitv.home.core.home.Zone
@@ -61,6 +66,8 @@ import dev.xgimitv.home.core.shelf.ChannelHistory
 import dev.xgimitv.home.core.shelf.ChannelLaunch
 import dev.xgimitv.home.core.shelf.ContinueList
 import dev.xgimitv.home.core.shelf.FeedKind
+import dev.xgimitv.home.core.shelf.SearchState
+import dev.xgimitv.home.core.shelf.ShelfKind
 import dev.xgimitv.home.core.shelf.ShelfLink
 import dev.xgimitv.home.core.shelf.ShelfLinks
 import dev.xgimitv.home.core.shelf.ShelfTitle
@@ -100,13 +107,12 @@ import dev.xgimitv.home.ui.LogPage
 import dev.xgimitv.home.ui.MessageCardView
 import dev.xgimitv.home.ui.Page
 import dev.xgimitv.home.ui.RtvePage
-import dev.xgimitv.home.ui.SearchState
 import dev.xgimitv.home.ui.SettingsPage
 import dev.xgimitv.home.ui.SetupPage
-import dev.xgimitv.home.ui.ShelfKind
 import dev.xgimitv.home.ui.ShelfPage
 import dev.xgimitv.home.ui.SourcesPage
 import dev.xgimitv.home.ui.Ui
+import dev.xgimitv.home.ui.afterFirstFrame
 import java.time.ZoneId
 
 /**
@@ -161,6 +167,10 @@ class MainActivity : Activity() {
 
     /** A screen above Home may have changed the lists or feeds its shelf tiles speak of. */
     private var contentStale = false
+
+    /** A restored search whose request has not been asked again yet. */
+    private var searchCut = false
+
     private var resumed = false
     private var firstFrameDrawn = false
     private var dreaming = false
@@ -174,11 +184,16 @@ class MainActivity : Activity() {
         }
     }
 
-    /** A system screen was opened from here (Настройки, Доступы): coming back returns to the same page, not to Home. */
-    private var inSystemSettings = false
+    /** The position read at start, until the first settle applies it. */
+    private var restored: Position? = null
 
-    /** The row of the page a system screen or a preview was opened from, to stay on that page and focus it again. */
-    private var returnTo: String? = null
+    /** When the window last took focus: HOME goes Home only if it has had it for a while. */
+    private var focusedAtMs = 0L
+
+    private val boot by lazy { Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1) }
+
+    /** When this APK was installed: a position written by another one is not read. */
+    private val build by lazy { packageManager.getPackageInfo(packageName, 0).lastUpdateTime }
 
     /** The Home-only screensaver (AC-4): starts after the remote has been idle on Home. */
     private val startScreensaver = Runnable { startActivity(ScreensaverActivity.intent(this, preview = false)) }
@@ -248,6 +263,10 @@ class MainActivity : Activity() {
         )
         cardsWatch = watchCards()
         app.shelf.onChange = ::shelfChanged
+        // Read and removed at once: whatever goes wrong with it, the next start is on Home (AC-8).
+        restored = PositionCodec.decode(app.store.takePosition(), boot, build)
+        launched = restored?.closed
+        launchedKey = restored?.closedKey
     }
 
     override fun onStart() {
@@ -270,9 +289,12 @@ class MainActivity : Activity() {
         dreaming = false
         // The user is back: a resume still waiting for its app must not act later (AC-6).
         app.media.cancelResume()
+        // A wake that did not stop the activity has no settle to see the card (AC-23).
+        if (wokeOnCard()) {
+            nav = NavStack.EMPTY
+            render(null)
+        }
         // Some system screens only cover the launcher, so this is where the state is read again (AC-3).
-        inSystemSettings = false
-        returnTo = null
         (page as? AccessPage)?.refresh(accessOpened)
         (page as? SaverPage)?.bind()
         accessOpened = null
@@ -289,6 +311,8 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         resumed = false
+        // Whatever covers the launcher may take the process with it (AC-6).
+        save()
         ticker.removeCallbacks(refreshTick)
         ticker.removeCallbacks(startScreensaver)
     }
@@ -316,6 +340,24 @@ class MainActivity : Activity() {
         app.network.unwatch()
         app.posters.cancel()
         leaveSetup()
+        save()
+    }
+
+    private fun save() {
+        val current = page ?: return
+        val position = Position.capture(
+            boot = boot,
+            build = build,
+            nav = nav,
+            top = current.spot(),
+            shelf = shelfKind.takeIf { nav.frames.any { it.screen == Screen.SHELF } },
+            card = cardTitle?.key?.takeIf { nav.frames.any { it.screen == Screen.MOVIE } },
+            search = search,
+            closed = launched,
+            closedKey = launchedKey,
+            accessOpened = accessOpened,
+        )
+        app.store.savePosition(PositionCodec.encode(position))
     }
 
     override fun onDestroy() {
@@ -326,13 +368,12 @@ class MainActivity : Activity() {
         app.shelf.onChange = null
     }
 
-    /** HOME while the launcher is in front: back to Home with focus on the Tip, nothing re-ranked. */
+    /** HOME while the launcher is in front: back to Home with focus on the Tip. HOME from elsewhere is a return. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (!intent.hasCategory(Intent.CATEGORY_HOME)) return
-        inSystemSettings = false
-        // When the launcher was behind another app, the settle in onStart goes to Home.
-        if (needsSettle || !app.store.firstRunDone) return
+        if (!app.store.firstRunDone) return
+        if (!ReturnRules.homeGoesHome(hasWindowFocus(), SystemClock.elapsedRealtime() - focusedAtMs)) return
         nav = NavStack.EMPTY
         render(null)
     }
@@ -341,6 +382,7 @@ class MainActivity : Activity() {
         super.onWindowFocusChanged(hasFocus)
         @Suppress("DEPRECATION") // the insets controller replacement starts at API 30; minSdk is 28
         if (hasFocus) {
+            focusedAtMs = SystemClock.elapsedRealtime()
             window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
@@ -349,6 +391,7 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) page?.keyPressed()
         val dpad = event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT
         val current = page
         if (dpad && current != null) {
@@ -377,10 +420,12 @@ class MainActivity : Activity() {
 
     // ---- settle ----
 
-    /** Gathers the facts, rebuilds Home and, unless the user only stepped into Android Settings, returns to it. */
+    /** Gathers the facts, rebuilds Home and puts the screen the user left back as it was. */
     private fun settle(justClosed: String?) {
         val now = System.currentTimeMillis()
         settledAtMs = now
+        // Before anything changes: where the page that was left stands.
+        var top = page?.spot()
         val store = app.store
         val apps = app.catalog.load()
         val config = app.files.config()
@@ -399,19 +444,76 @@ class MainActivity : Activity() {
         intakeCards(settled.cards, homeVisible = false)
         model = buildHome()
         modelStale = false
-        contentStale = false
-        if (inSystemSettings || returnTo != null) {
-            inSystemSettings = false
-            render(returnTo ?: "system")
-        } else {
-            // A first run that is interrupted (HOME, screen off) goes on from the step it was on.
-            nav = when {
-                store.firstRunDone -> NavStack.EMPTY
-                nav.frames.isEmpty() -> NavStack.EMPTY.push(Screen.CALIBRATION, null)
-                else -> nav
-            }
-            render(null)
+        restored?.let { saved ->
+            restored = null
+            val title = saved.card?.let { findTitle(it, saved.search) }
+            title?.let { cardTitle = it }
+            val position = if (saved.card == null) saved else saved.withCard(title)
+            nav = position.nav
+            top = position.top
+            position.shelf?.let { shelfKind = it }
+            search = position.search
+            accessOpened = position.accessOpened
+            // The request that was running went with the process; it stays «loading» until it is asked again.
+            searchCut = search?.loading == true
         }
+        if (wokeOnCard()) {
+            nav = NavStack.EMPTY
+            top = null
+        }
+        // A first run goes on from the step it was on.
+        if (!store.firstRunDone && nav.frames.isEmpty()) {
+            nav = NavStack.EMPTY.push(Screen.CALIBRATION, Spot())
+            top = null
+        }
+        // Home under a restored sub-screen is rebuilt when it is next shown.
+        contentStale = nav.frames.isNotEmpty()
+        app.posters.hold()
+        render(top)
+        pageLayer.afterFirstFrame { afterSettle() }
+    }
+
+    /** What the first frame does without: poster downloads and the refreshes opening these screens would run. */
+    private fun afterSettle() {
+        app.posters.release()
+        if (!started) return
+        firstFrameDrawn = true
+        if (searchCut) {
+            searchCut = false
+            search?.let {
+                it.loading = false
+                searchMore()
+            }
+        }
+        when (nav.top) {
+            Screen.RTVE -> {
+                refreshShelf(FeedKind.NOW_NEXT)
+                refreshShelf(FeedKind.CATALOGUE)
+            }
+            Screen.CHANNELS -> refreshShelf(FeedKind.PLAYLIST)
+            Screen.SHELF -> if (shelfKind == ShelfKind.TRENDS) refreshShelf(FeedKind.TMDB)
+            else -> Unit
+        }
+    }
+
+    /** True once, for the return that a wake with a card on the wall causes. */
+    private fun wokeOnCard(): Boolean {
+        val at = app.saver.cardWakeAtMs
+        app.saver.cardWakeAtMs = null
+        return ReturnRules.wakeLandsHome(at, SystemClock.elapsedRealtime())
+    }
+
+    /** The card's title from what is stored here; an entry purged of its name does not count. */
+    private fun findTitle(key: String, search: SearchState?): ShelfTitle? {
+        val shelf = app.shelf
+        val saved = sequence {
+            yieldAll(shelf.store.continued.map { it.title })
+            yieldAll(shelf.store.watchlist.map { it.title })
+            yieldAll(search?.titles.orEmpty())
+            yieldAll(shelf.trends().flatMap { it.titles })
+            yieldAll(shelf.catalogue().flatMap { it.titles })
+        }
+        return saved.firstOrNull { it.key == key && it.name.isNotEmpty() }
     }
 
     private fun buildHome(): HomeModel {
@@ -453,37 +555,37 @@ class MainActivity : Activity() {
 
     // ---- pages ----
 
-    fun show(screen: Screen, originId: String?) {
+    fun show(screen: Screen) {
         contentStale = true
-        nav = nav.push(screen, originId)
+        nav = nav.push(screen, page?.spot() ?: Spot())
         render(null)
     }
 
     private fun back() {
         val pop = nav.pop() ?: return
         nav = pop.stack
-        render(pop.restoreId)
+        render(pop.below)
     }
 
     private fun newUi(floor: Int = app.store.wall.floor): Ui = Ui(this, app.fonts, app.store.theme, floor)
 
-    private fun render(restoreId: String?) {
+    private fun render(spot: Spot?) {
         ui = newUi()
         // On the window, not on the root view: the wall is then filled once per frame, not twice.
         window.setBackgroundDrawable(ColorDrawable(ui.colors.wall))
         page?.dispose()
         app.posters.cancel()
         if (nav.frames.none { it.screen == Screen.RTVE }) search = null
-        val next = createPage(nav.top)
+        val next = createPage(nav.top, spot)
         page = next
         pageLayer.removeAllViews()
         pageLayer.addView(next.view)
         redrawCard(entering = false)
-        next.focus(restoreId)
+        next.focus(spot)
         armScreensaver()
     }
 
-    private fun createPage(screen: Screen?): Page {
+    private fun createPage(screen: Screen?, spot: Spot?): Page {
         val store = app.store
         return when (screen) {
             null -> homePage()
@@ -491,16 +593,19 @@ class MainActivity : Activity() {
             Screen.APPS -> AppsPage(
                 this,
                 ui,
-                AppGrid.order(
-                    installed = settled.labels,
-                    hidden = settled.config.hidden,
-                    exclude = setOf(packageName),
-                    events = store.events,
-                    nowMs = settled.atMs,
-                    order = store.appOrder,
-                ),
+                keepOrder(
+                    AppGrid.order(
+                        installed = settled.labels,
+                        hidden = settled.config.hidden,
+                        exclude = setOf(packageName),
+                        events = store.events,
+                        nowMs = settled.atMs,
+                        order = store.appOrder,
+                    ),
+                    spot?.order,
+                ) { it.id },
                 store.appOrder,
-                settled.atMs,
+                spot?.orderedAtMs ?: settled.atMs,
                 settled.config.columns,
                 ::appIcon,
             )
@@ -514,7 +619,7 @@ class MainActivity : Activity() {
                 ::newUi,
             )
             Screen.HOW_TO -> HowToPage(this, ui, firstRun = !store.firstRunDone)
-            Screen.SHELF -> ShelfPage(this, ui, shelfKind)
+            Screen.SHELF -> ShelfPage(this, ui, shelfKind, spot?.order)
             Screen.MOVIE -> CardPage(this, ui, cardTitle!!)
             Screen.RTVE -> RtvePage(this, ui)
             Screen.CHANNELS -> ChannelsPage(this, ui)
@@ -559,49 +664,49 @@ class MainActivity : Activity() {
 
     fun openContent(item: ContentItem) {
         when (item.kind) {
-            ContentKind.CONTINUE -> openShelf(ShelfKind.CONTINUE, item.id)
-            ContentKind.WATCHLIST -> openShelf(ShelfKind.WATCHLIST, item.id)
+            ContentKind.CONTINUE -> openShelf(ShelfKind.CONTINUE)
+            ContentKind.WATCHLIST -> openShelf(ShelfKind.WATCHLIST)
             ContentKind.TRENDING -> if (item.setup) {
-                openSetup(SetupMode.KEY, item.id)
+                openSetup(SetupMode.KEY)
             } else {
                 // The fetch starts before the page is built, so the page knows one is running.
                 refreshShelf(FeedKind.TMDB)
-                openShelf(ShelfKind.TRENDS, item.id)
+                openShelf(ShelfKind.TRENDS)
             }
             ContentKind.RTVE -> {
                 refreshShelf(FeedKind.NOW_NEXT)
                 refreshShelf(FeedKind.CATALOGUE)
-                show(Screen.RTVE, item.id)
+                show(Screen.RTVE)
             }
             ContentKind.CHANNELS -> if (app.shelf.store.enabledSources.isEmpty()) {
-                openSources(item.id)
+                openSources()
             } else {
-                show(Screen.CHANNELS, item.id)
+                show(Screen.CHANNELS)
                 refreshShelf(FeedKind.PLAYLIST)
             }
         }
     }
 
-    private fun openShelf(kind: ShelfKind, originId: String) {
+    private fun openShelf(kind: ShelfKind) {
         shelfKind = kind
-        show(Screen.SHELF, originId)
+        show(Screen.SHELF)
     }
 
-    fun openTitle(title: ShelfTitle, originId: String) {
+    fun openTitle(title: ShelfTitle) {
         cardTitle = title
-        show(Screen.MOVIE, originId)
+        show(Screen.MOVIE)
     }
 
-    fun openSources(originId: String) = show(Screen.ADD_CHANNELS, originId)
+    fun openSources() = show(Screen.ADD_CHANNELS)
 
-    private fun openSetup(mode: SetupMode, originId: String) {
+    private fun openSetup(mode: SetupMode) {
         setupMode = mode
-        show(Screen.SETUP, originId)
+        show(Screen.SETUP)
     }
 
-    fun openOwnPlaylist(originId: String) = openSetup(SetupMode.PLAYLIST, originId)
+    fun openOwnPlaylist() = openSetup(SetupMode.PLAYLIST)
 
-    fun openSearch(originId: String) = openSetup(SetupMode.SEARCH, originId)
+    fun openSearch() = openSetup(SetupMode.SEARCH)
 
     /** The setup screen closes, and its server with it: «Готово», screen off, the screensaver, leaving the launcher. */
     fun leaveSetup() {
@@ -610,8 +715,11 @@ class MainActivity : Activity() {
 
     fun searchEntered(query: String) {
         if (nav.top != Screen.SETUP) return
+        val pop = nav.pop() ?: return
         search = SearchState(query)
-        back()
+        nav = pop.stack
+        // The results are new: where the channel view stood says nothing about them.
+        render(null)
         searchMore()
     }
 
@@ -771,17 +879,17 @@ class MainActivity : Activity() {
         model = model.copy(tipHidden = true)
     }
 
-    fun openChip(chip: StatusChip, id: String) {
+    fun openChip(chip: StatusChip) {
         when (chip.target) {
-            ChipTarget.LOG -> show(Screen.LOG, id)
-            ChipTarget.CALIBRATION -> show(Screen.CALIBRATION, id)
+            ChipTarget.LOG -> show(Screen.LOG)
+            ChipTarget.CALIBRATION -> show(Screen.CALIBRATION)
             // The HA status page arrives with the Home Assistant feature; its chips cannot appear before it.
             ChipTarget.HA_STATUS, ChipTarget.NONE -> Unit
         }
     }
 
-    fun openEndcap(kind: Endcap, id: String) {
-        show(if (kind == Endcap.APPS) Screen.APPS else Screen.SETTINGS, id)
+    fun openEndcap(kind: Endcap) {
+        show(if (kind == Endcap.APPS) Screen.APPS else Screen.SETTINGS)
     }
 
     fun openApp(pkg: String, label: String): Boolean {
@@ -811,7 +919,7 @@ class MainActivity : Activity() {
         val index = model.ids(Zone.DOCK).indexOf(item.id)
         store.grownDock = GrowingDock.remove(store.grownDock, item.packageName)
         model = HomeBuilder.withDock(model, settled.config, settled.labels, store.grownDock)
-        render(model.ids(Zone.DOCK)[index])
+        render(page?.spot()?.copy(id = model.ids(Zone.DOCK)[index], row = Zone.DOCK.name, index = index))
         post(Message(APP_SOURCE, "Убрано из дока: ${item.label}"), showNow = true)
     }
 
@@ -832,7 +940,7 @@ class MainActivity : Activity() {
                     app.media.resume(action.packageName)
                 }
             }
-            TipAction.ChooseApp -> show(Screen.APPS, HomeModel.TIP_ID)
+            TipAction.ChooseApp -> show(Screen.APPS)
             is TipAction.Open -> openProposal(tip, action.link)
         }
     }
@@ -842,9 +950,9 @@ class MainActivity : Activity() {
 
     // ---- settings ----
 
-    fun settingsChanged(rowId: String) {
+    fun settingsChanged() {
         modelStale = true
-        render(rowId)
+        render(page?.spot())
     }
 
     fun forgetHistory() {
@@ -859,11 +967,7 @@ class MainActivity : Activity() {
     }
 
     fun openSystemSettings() {
-        if (openSystemScreen(Intent(Settings.ACTION_SETTINGS))) {
-            inSystemSettings = true
-        } else {
-            failed("Не удалось открыть настройки Android")
-        }
+        if (!openSystemScreen(Intent(Settings.ACTION_SETTINGS))) failed("Не удалось открыть настройки Android")
     }
 
     /** In the launcher's own task, so BACK from it comes straight here and not to an older page of Settings. */
@@ -878,16 +982,14 @@ class MainActivity : Activity() {
 
     // ---- screensaver ----
 
-    /** «Показать сейчас» and the other previews; back on the row [rowId] when it ends. */
-    fun previewScreensaver(rowId: String, scene: String? = null, part: DayPart? = null) {
-        returnTo = rowId
+    /** «Показать сейчас» and the other previews. */
+    fun previewScreensaver(scene: String? = null, part: DayPart? = null) {
         startActivity(ScreensaverActivity.intent(this, preview = true, scene = scene, part = part))
     }
 
     /** The system screen of [id], from a row of «Заставка». */
-    fun openSaverAccess(id: AccessId, rowId: String) {
+    fun openSaverAccess(id: AccessId) {
         val row = app.access.rows().firstOrNull { it.id == id } ?: return
-        returnTo = rowId
         openAccess(row, app.access.screen(row))
     }
 
@@ -908,9 +1010,8 @@ class MainActivity : Activity() {
             return
         }
         // Never a dead OK: a screen that will not start gives way to Settings with the way written out.
-        if (screen != SystemScreen.SETTINGS && intent != null && openSystemScreen(intent)) {
-            inSystemSettings = true
-        } else if (row.id == AccessId.SCREENSAVER) {
+        if (screen != SystemScreen.SETTINGS && intent != null && openSystemScreen(intent)) return
+        if (row.id == AccessId.SCREENSAVER) {
             // No menu path to it is verified on the device, so none is written out.
             failed("Не удалось открыть экран заставки")
         } else {
@@ -940,7 +1041,7 @@ class MainActivity : Activity() {
         if (app.store.firstRunDone) {
             back()
         } else {
-            nav = NavStack.EMPTY.push(Screen.HOW_TO, null)
+            nav = NavStack.EMPTY.push(Screen.HOW_TO, Spot())
             render(null)
         }
     }
@@ -951,7 +1052,7 @@ class MainActivity : Activity() {
         if (app.store.firstRunDone) {
             back()
         } else {
-            nav = NavStack.EMPTY.push(Screen.ACCESS, null)
+            nav = NavStack.EMPTY.push(Screen.ACCESS, Spot())
             render(null)
         }
     }

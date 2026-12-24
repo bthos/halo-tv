@@ -34,6 +34,15 @@ object HomeFocus {
         else -> BackResult.Nothing
     }
 
+    /** Focus on a return: the recorded item wherever it is now, else its neighbour in the same zone, else the centre. */
+    fun restore(model: HomeModel, spot: Spot): Focus {
+        val id = spot.id ?: return hub
+        model.focusOf(id)?.let { return it }
+        val zone = Zone.entries.firstOrNull { it.name == spot.row } ?: return hub
+        val place = spot.find(listOf(Row(zone.name, model.ids(zone)))) ?: return hub
+        return Focus.In(zone, place.index)
+    }
+
     private fun inZone(model: HomeModel, from: Focus.In, key: Key): Focus {
         if (key == keyBackToHub(from.zone)) return hub
         val step = when (key) {

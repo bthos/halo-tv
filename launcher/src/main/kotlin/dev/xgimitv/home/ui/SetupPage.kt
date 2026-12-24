@@ -18,6 +18,7 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import dev.xgimitv.home.MainActivity
+import dev.xgimitv.home.core.home.Spot
 import dev.xgimitv.home.R
 import dev.xgimitv.home.core.setup.CheckResult
 import dev.xgimitv.home.core.setup.PageResponse
@@ -72,7 +73,7 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
         start()
     }
 
-    override fun focus(restoreId: String?) {
+    override fun focus(spot: Spot?) {
         field.requestFocus()
     }
 

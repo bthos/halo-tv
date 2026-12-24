@@ -166,4 +166,38 @@ class HomeFocusTest {
     fun aLauncherNeverExitsBackOnTheClockCardDoesNothing() {
         assertEquals(BackResult.Nothing, HomeFocus.back(noTip, tip))
     }
+
+    // ---- a return (return-to-position) ----
+
+    private fun spot(zone: Zone, id: String, index: Int) = Spot(id = id, row = zone.name, index = index)
+
+    @Test
+    fun restoreFindsTheItemInAnyZone() {
+        val m = model()
+        assertEquals(at(Zone.STRIP, 1), HomeFocus.restore(m, spot(Zone.STRIP, m.ids(Zone.STRIP)[1], 1)))
+        assertEquals(at(Zone.ROOM, 2), HomeFocus.restore(m, spot(Zone.ROOM, "ha:r3", 0)))
+        assertEquals(at(Zone.DOCK, 4), HomeFocus.restore(m, spot(Zone.DOCK, "app:p5", 4)))
+        assertEquals(at(Zone.CONTENT, 1), HomeFocus.restore(m, spot(Zone.DOCK, "content:c2", 5)), "found outside its old zone")
+    }
+
+    @Test
+    fun aGoneDockAppGivesItsNeighbour() {
+        val m = model()
+        assertEquals(at(Zone.DOCK, 2), HomeFocus.restore(m, spot(Zone.DOCK, "app:gone", 2)))
+        assertEquals(at(Zone.DOCK, 5), HomeFocus.restore(m, spot(Zone.DOCK, "app:gone", 6)))
+    }
+
+    @Test
+    fun aClearedChipWithNoNeighbourGivesTheTip() {
+        // The other zones are full: a neighbour is only ever taken from the zone the item was in.
+        assertEquals(tip, HomeFocus.restore(model(strip = 0), spot(Zone.STRIP, "chip:LOG", 0)))
+    }
+
+    @Test
+    fun aReturnFromTheTipStaysOnTheTipWhateverItShows() {
+        val left = Spot(id = HomeModel.TIP_ID)
+        assertEquals(tip, HomeFocus.restore(model(), left))
+        assertEquals(tip, HomeFocus.restore(model(tip = null), left))
+        assertEquals(tip, HomeFocus.restore(model(), Spot()), "nothing recorded")
+    }
 }
