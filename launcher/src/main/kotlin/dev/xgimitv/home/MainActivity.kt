@@ -723,6 +723,8 @@ class MainActivity : Activity() {
 
     fun openSearch() = openSetup(SetupMode.SEARCH)
 
+    fun openWeatherPlace() = openSetup(SetupMode.PLACE)
+
     /** The setup screen closes, and its server with it: «Готово», screen off, the screensaver, leaving the launcher. */
     fun leaveSetup() {
         if (nav.top == Screen.SETUP) back()

@@ -11,6 +11,8 @@ data class SessionTrack(
     val album: String? = null,
     val hasArt: Boolean = false,
     val artUri: String? = null,
+    val durationMs: Long? = null,
+    val playhead: Playhead? = null,
 )
 
 /**

@@ -1,7 +1,7 @@
 package dev.xgimitv.home.core.screensaver
 
 /** The networked features of the screensaver, each with its own switch. */
-enum class NetFeature { SCENE_VIDEO, COVER_LINKS }
+enum class NetFeature { SCENE_VIDEO, COVER_LINKS, WEATHER, LYRICS }
 
 /** Every request of the screensaver goes through [run]; with a switch off the request is not made at all. */
 class NetworkGate(private val switches: () -> NetworkSwitches) {
@@ -10,6 +10,8 @@ class NetworkGate(private val switches: () -> NetworkSwitches) {
         return now.master && when (feature) {
             NetFeature.SCENE_VIDEO -> now.sceneVideo
             NetFeature.COVER_LINKS -> now.coverLinks
+            NetFeature.WEATHER -> now.weather
+            NetFeature.LYRICS -> now.lyrics
         }
     }
 

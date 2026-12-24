@@ -2,7 +2,7 @@ package dev.xgimitv.home.core.setup
 
 import dev.xgimitv.home.core.text.RuText
 
-enum class SetupMode { KEY, PLAYLIST, SEARCH }
+enum class SetupMode { KEY, PLAYLIST, SEARCH, PLACE }
 
 enum class SetupPhase { WAITING, CHECKING, ACCEPTED, REJECTED, UNCHECKED, CLOSED }
 

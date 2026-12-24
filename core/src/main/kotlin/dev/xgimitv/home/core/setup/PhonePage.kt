@@ -14,16 +14,19 @@ object PhonePage {
             SetupMode.KEY -> "Чтобы на полке появились тренды"
             SetupMode.PLAYLIST -> "Каналы из вашего списка M3U"
             SetupMode.SEARCH -> "Результаты появятся на большом экране"
+            SetupMode.PLACE -> "Проектор отправит координаты в Open-Meteo и покажет погоду на заставке"
         }
         val label = when (mode) {
             SetupMode.KEY -> "Ваш ключ"
             SetupMode.PLAYLIST -> "Адрес списка"
             SetupMode.SEARCH -> "Название"
+            SetupMode.PLACE -> "Координаты"
         }
         val placeholder = when (mode) {
             SetupMode.KEY -> "Вставьте ключ сюда"
             SetupMode.PLAYLIST -> "https://…/playlist.m3u"
             SetupMode.SEARCH -> "Например, Isabel"
+            SetupMode.PLACE -> "55.75, 37.62"
         }
         val button = if (mode == SetupMode.SEARCH) "Найти на проекторе" else "Отправить на проектор"
         val problem = when (result) {
@@ -33,6 +36,7 @@ object PhonePage {
                     SetupMode.KEY -> "<b>TMDB не принял этот ключ.</b> Скопируйте его целиком и отправьте ещё раз."
                     SetupMode.PLAYLIST -> "<b>По этому адресу нет списка каналов.</b> Нужна ссылка на файл M3U."
                     SetupMode.SEARCH -> "<b>Не получилось.</b> Отправьте ещё раз."
+                    SetupMode.PLACE -> "<b>Это не координаты.</b> Нужны два числа, например 55.75, 37.62."
                 },
             )
             CheckResult.UNCHECKED -> message(
@@ -41,24 +45,35 @@ object PhonePage {
                     SetupMode.KEY -> "<b>TMDB не отвечает.</b> Ключ не проверен и не сохранён."
                     SetupMode.PLAYLIST -> "<b>Адрес не отвечает.</b> Список не проверен и не сохранён."
                     SetupMode.SEARCH -> "<b>Поиск не ответил.</b> Отправьте ещё раз."
+                    // Coordinates are checked on the projector: there is nothing that could be silent.
+                    SetupMode.PLACE -> "<b>Не получилось.</b> Отправьте ещё раз."
                 },
             )
             else -> ""
         }
         val prefill = if (mode == SetupMode.KEY) "" else escape(value)
-        val help = if (mode != SetupMode.KEY) {
-            ""
+        val help = when (mode) {
+            SetupMode.KEY ->
+                """<div class="how"><b>Где взять ключ</b><ol><li>Войдите или зарегистрируйтесь на TMDB</li>""" +
+                    """<li>Откройте «Настройки» → «API»</li><li>Скопируйте «API Key» или «Read Access Token»</li></ol>""" +
+                    """<a class="link" href="$TMDB_KEY_PAGE" target="_blank" rel="noreferrer">themoviedb.org/settings/api ↗</a></div>"""
+            SetupMode.PLACE ->
+                """<div class="how"><b>Где взять координаты</b><ol><li>Откройте карты на телефоне</li>""" +
+                    """<li>Удерживайте палец на своём доме или районе</li><li>Скопируйте два числа: широту и долготу</li></ol>""" +
+                    """Проектор округлит их примерно до километра.</div>"""
+            SetupMode.PLAYLIST, SetupMode.SEARCH -> ""
+        }
+        val foot = if (mode == SetupMode.PLACE) {
+            "С телефона уходит только на ваш проектор по домашней сети. Проектор отправляет координаты в Open-Meteo."
         } else {
-            """<div class="how"><b>Где взять ключ</b><ol><li>Войдите или зарегистрируйтесь на TMDB</li>""" +
-                """<li>Откройте «Настройки» → «API»</li><li>Скопируйте «API Key» или «Read Access Token»</li></ol>""" +
-                """<a class="link" href="$TMDB_KEY_PAGE" target="_blank" rel="noreferrer">themoviedb.org/settings/api ↗</a></div>"""
+            "Уходит только на ваш проектор по домашней сети."
         }
         val body = """<div class="card"><h1>$title</h1><p class="lead">$lead</p>$problem""" +
             """<form method="post" action="/$code" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='Проверяю…'">""" +
             """<label for="v">$label</label>""" +
             """<textarea id="v" name="v" rows="3" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="$placeholder">$prefill</textarea>""" +
             """<p class="hint">Нажмите на поле и удерживайте → «Вставить»</p><button type="submit">$button</button></form>$help</div>""" +
-            """<p class="foot">Уходит только на ваш проектор по домашней сети.</p>"""
+            """<p class="foot">$foot</p>"""
         return PageResponse(200, page(title, body))
     }
 
@@ -68,6 +83,7 @@ object PhonePage {
             SetupMode.KEY -> "Ключ принят" to "Тренды уже загружаются на проекторе. Эту страницу можно закрыть."
             SetupMode.PLAYLIST -> "Найдено $channels" to "Список включён. Каналы — в «Телеканалах» на проекторе."
             SetupMode.SEARCH -> "Отправлено" to "Смотрите на экран проектора."
+            SetupMode.PLACE -> "Место сохранено" to "Погода появится на заставке. Эту страницу можно закрыть."
         }
         return PageResponse(200, page(title, state(CHECK_ICON, title, line)))
     }
@@ -81,6 +97,7 @@ object PhonePage {
         SetupMode.KEY -> "Ключ TMDB"
         SetupMode.PLAYLIST -> "Свой плейлист"
         SetupMode.SEARCH -> "Поиск в RTVE"
+        SetupMode.PLACE -> "Место для погоды"
     }
 
     private fun state(icon: String, title: String, line: String) = """<div class="card state">$icon<h1>$title</h1><p>$line</p></div>"""

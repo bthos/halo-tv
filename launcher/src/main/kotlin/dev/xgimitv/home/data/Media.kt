@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import dev.xgimitv.home.MediaAccessService
+import dev.xgimitv.home.core.screensaver.Playhead
 import dev.xgimitv.home.core.screensaver.SessionTrack
 import dev.xgimitv.home.core.system.Playback
 import dev.xgimitv.home.core.system.ResumeStep
@@ -57,6 +58,11 @@ class Media(private val context: Context) {
                 shown = null
             }
 
+            /** On the `elapsedRealtime` clock; null when the player reports no position. */
+            private fun playhead(): Playhead? = controller.playbackState
+                ?.takeIf { it.position >= 0 && it.lastPositionUpdateTime > 0 }
+                ?.let { Playhead(it.position, it.lastPositionUpdateTime, it.playbackSpeed) }
+
             fun now(): NowPlaying = shown ?: run {
                 val data = metadata
                 val art = data?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
@@ -76,6 +82,8 @@ class Media(private val context: Context) {
                             MediaMetadata.METADATA_KEY_ART_URI,
                             MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI,
                         ),
+                        durationMs = data?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.takeIf { it > 0 },
+                        playhead = playhead(),
                     ),
                     art,
                 ).also { shown = it }

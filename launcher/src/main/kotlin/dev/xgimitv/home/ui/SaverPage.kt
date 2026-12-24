@@ -1,6 +1,7 @@
 package dev.xgimitv.home.ui
 
 import android.graphics.Color
+import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -30,6 +31,7 @@ import dev.xgimitv.home.core.screensaver.SettingsCodec
 import dev.xgimitv.home.core.system.AccessId
 import dev.xgimitv.home.core.system.SystemScreen
 import java.time.ZoneId
+import java.util.Date
 import kotlin.math.roundToInt
 
 /**
@@ -194,6 +196,9 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
         step = { put(!get()) },
         on = get,
     )
+
+    /** A switch whose value also says where the data comes from. */
+    private fun Item.named(value: () -> String) = Item(id, label, value, help, ok = ok, step = step, on = on)
 
     /** LEFT and RIGHT go through [steps] without wrapping round. */
     private fun <T> stepper(
@@ -527,8 +532,34 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
                 step = { setNetwork { copy(sceneVideo = !sceneVideo) } },
                 on = { settings.network.sceneVideo },
             ),
+            switch("weather", "Погода", { settings.network.weather }, { on -> setNetwork { copy(weather = on) } }) {
+                "Уходят: координаты места. Источник: Open-Meteo.${weatherState()}"
+            }.named { "${waiting(settings.network.weather)} · Open-Meteo" },
+            switch("lyrics", "Тексты песен", { settings.network.lyrics }, { on -> setNetwork { copy(lyrics = on) } }) {
+                "Уходят: исполнитель, название, длительность. Источник: LRCLIB."
+            }.named { "${waiting(settings.network.lyrics)} · LRCLIB" },
             coverLinks(),
+            Item(
+                "place",
+                "Место для погоды",
+                { settings.weatherPlace?.text ?: "не задано" },
+                { "Координаты вводятся с телефона, хранятся с точностью около километра и уходят только в Open-Meteo." },
+                ok = { activity.openWeatherPlace() },
+                chevron = true,
+            ),
         )
+    }
+
+    /** What is known of the weather without asking for it. */
+    private fun weatherState(): String {
+        val store = saver.weather
+        val cache = store.cache?.takeIf { it.place == settings.weatherPlace }
+        return when {
+            settings.weatherPlace == null -> "\n\nМесто не задано."
+            store.failed -> "\n\nНет связи."
+            cache != null -> "\n\nОбновлено в ${DateFormat.getTimeFormat(ui.context).format(Date(cache.fetchedAtMs))}."
+            else -> ""
+        }
     }
 
     private fun clipWord(): String {
@@ -559,6 +590,7 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
             SceneId.STARS -> "Звёзды"
             SceneId.FIRE -> "Камин"
             SceneId.CONTEXT -> "Что смотрели"
+            SceneId.RAIN -> "Дождь"
             SceneId.MUSIC -> "Музыка"
             SceneId.PLAIN_CLOCK -> "Часы"
         }

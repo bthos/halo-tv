@@ -126,12 +126,49 @@ With **Спросить**, the screensaver asks «Выключить экран?
 
 A card suggests what to continue and says why. The clock uses the system's 12 or 24 hour format.
 
-## Internet switches (Интернет)
+## Weather (Погода)
 
-| Switch | What it allows | Default |
-|---|---|---|
-| **Разрешить интернет заставке** | Master switch. Off: the screensaver makes no network requests | **Вкл** |
-| **Видео сцен** | One-time download of the «Камин» video, about 6 MB | **Вкл** |
-| **Обложки по ссылке** | Fetching a cover from the address the music player supplies | **Вкл** |
+The screensaver shows the temperature and the sky at the top right, for example «+3° облачно». It shows nothing until you set a place.
 
-A feature uses the network only when the master switch and its own switch are both on.
+### Set the place
+
+1. Open **Настройки → Заставка → Интернет → Место для погоды** and press OK.
+2. Scan the QR code with a phone on the same Wi‑Fi, or open the address shown on the TV.
+3. Paste the coordinates (latitude, then longitude), for example `55.75, 37.62`, and send. To get them, hold your finger on your home or district in a maps app and copy the two numbers.
+
+You can also type the coordinates on the TV, in the field on the same screen. Halo TV rounds them to about 1 km and shows the saved place in the **Место для погоды** row. To change it, enter new coordinates. The place cannot be cleared; to stop the weather, switch **Погода** off.
+
+### What you see
+
+- The forecast is renewed every 30 minutes, only while the screensaver is on the screen.
+- If an answer is older than 35 minutes, its time replaces the words: «+3° · от 14:05».
+- After 3 hours without a new answer the weather is hidden.
+- With the **Погода** row focused, the settings say when it was last updated, or **Нет связи**.
+
+Weather data: [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0.
+
+## Lyrics (Тексты песен)
+
+While the **Музыка** scene is up, the words of the song appear under the title and artist. This needs **Доступ к музыке** (see [Music](#music-музыка)) and a player that reports the artist and title.
+
+- **Timed lyrics:** the current line and the next one follow the song. This needs the player to report the song's length and position.
+- **Otherwise:** plain text, six lines at a time, changing every 20 seconds.
+
+The lyrics are hidden while the music is paused, and while a card or a question is on the screen. If there is no text for the song, or no network, the area stays empty without a message. The text is not saved on the TV.
+
+Lyrics come from [LRCLIB](https://lrclib.net/). They are **on by default**; to stop them, switch **Тексты песен** off.
+
+## Internet (Интернет)
+
+Under **Настройки → Заставка → Интернет**:
+
+| Row | What it does | What leaves the TV | Default |
+|---|---|---|---|
+| **Разрешить интернет заставке** | Master switch. Off: the screensaver makes no network requests | Nothing when off | **Вкл** |
+| **Видео сцен** | Downloads each scene video once | A request for the video file | **Вкл** |
+| **Погода** | Asks Open-Meteo for the weather | The coordinates of your place, rounded to about 1 km | **Вкл** (nothing is sent until a place is set) |
+| **Тексты песен** | Asks LRCLIB for the words of the song on screen | Artist, title and song length (if the player reports it), plus the app's name and version | **Вкл** |
+| **Обложки по ссылке** | Fetches a cover from the address the music player supplies | A request to that address | **Вкл** |
+| **Место для погоды** | Sets the place | — | not set |
+
+A feature uses the network only when the master switch and its own switch are both on. As with any internet request, the server that answers also sees your home's public IP address.

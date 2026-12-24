@@ -31,6 +31,7 @@ import dev.xgimitv.home.core.screensaver.Fades
 import dev.xgimitv.home.core.screensaver.KenBurns
 import dev.xgimitv.home.core.screensaver.KenBurnsFrame
 import dev.xgimitv.home.core.screensaver.Look
+import dev.xgimitv.home.core.screensaver.LyricsView
 import dev.xgimitv.home.core.screensaver.Offset
 import dev.xgimitv.home.core.screensaver.SessionTrack
 import dev.xgimitv.home.ui.Ui
@@ -352,11 +353,17 @@ internal class MusicScene(
     }
     private var cap = 0f
 
+    /** The place kept for lyrics: below the texts, so that nothing moves when they come or go. */
+    private val lyricsArea = FrameLayout(ui.context)
+    private var lyrics: LyricsView? = null
+    private var lyricsBlock: View? = null
+
     override val view = FrameLayout(ui.context).apply {
         addView(gradient)
         addView(backdrop.apply { alpha = 0f })
         addView(cover, ui.at(192, 300, 480, 480))
         addView(texts, if (coverBlock) ui.at(752, 380, 976, Ui.WRAP) else ui.at(192, 380, 1536, Ui.WRAP))
+        addView(lyricsArea, if (coverBlock) ui.at(752, 712, 976, 320) else ui.at(192, 712, 1536, 320))
     }
 
     override fun look(look: Look) {
@@ -372,6 +379,35 @@ internal class MusicScene(
         album.setTextColor(soft)
         pauseText.setTextColor(strong)
         pauseIcon.imageTintList = android.content.res.ColorStateList.valueOf(strong)
+        // A new cap recolours the lines that are up.
+        lyricsBlock?.let { old ->
+            lyricsArea.removeView(old)
+            lyricsBlock = lyrics?.let(::block)?.also(lyricsArea::addView)
+        }
+    }
+
+    /** Null leaves the area empty; a change crosses over. */
+    fun lyrics(next: LyricsView?) {
+        if (next == lyrics) return
+        lyrics = next
+        lyricsBlock?.let { old -> Fade(old).to(0f, LINE_FADE_MS) { lyricsArea.removeView(old) } }
+        lyricsBlock = next?.let(::block)?.also {
+            it.alpha = 0f
+            lyricsArea.addView(it)
+            Fade(it).to(1f, LINE_FADE_MS)
+        }
+    }
+
+    private fun block(shown: LyricsView): View = ui.column().apply {
+        fun line(value: String, size: Int, color: Int, weight: Weight = Weight.MEDIUM, top: Int = 0) =
+            addView(ui.text(value, size, Brightness.dim(color, cap), weight, 2, lineHeight = 1.25f), ui.size(Ui.MATCH, Ui.WRAP, top = top))
+        when (shown) {
+            is LyricsView.Synced -> {
+                line(shown.current.orEmpty(), 40, ui.colors.fg1, Weight.STRONG)
+                line(shown.next.orEmpty(), 32, ui.colors.fg2, top = 12)
+            }
+            is LyricsView.Plain -> for (value in shown.lines) line(value, 32, ui.colors.fg1)
+        }
     }
 
     fun paused(value: Boolean) = pauseFade.to(if (value) 1f else 0f, Fades.SCENE_MS)
@@ -407,5 +443,6 @@ internal class MusicScene(
 
     private companion object {
         const val BEHIND = 0.35f
+        const val LINE_FADE_MS = 400L
     }
 }

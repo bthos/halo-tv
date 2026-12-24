@@ -25,6 +25,11 @@ object AboutData {
     private const val SCENE_CREDITS =
         "Заставка: камин — National Park Service / Gregory Purifoy, звёздное небо — Joshua Tree National Park, NPS."
 
+    /** Open-Meteo asks for the attribution (CC BY 4.0). */
+    private const val WEATHER = "Погода: Open-Meteo.com, лицензия CC BY 4.0."
+
+    private const val LYRICS = "Тексты песен в заставке — из базы LRCLIB (lrclib.net)."
+
     /** The JustWatch line appears only when watch-provider data is shown on screen. */
     fun lines(providerDataShown: Boolean): List<String> =
         buildList {
@@ -32,6 +37,8 @@ object AboutData {
             add(TMDB_GLOSS)
             add(RTVE_NOTICE)
             add(SCENE_CREDITS)
+            add(WEATHER)
+            add(LYRICS)
             add(WINDOW)
             if (providerDataShown) add(JUSTWATCH)
         }

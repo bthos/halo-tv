@@ -1,5 +1,6 @@
 package dev.xgimitv.home.saver
 
+import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
 import android.text.format.DateFormat
 import android.view.Gravity
@@ -7,14 +8,18 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import dev.xgimitv.home.R
 import dev.xgimitv.home.core.screensaver.Brightness
 import dev.xgimitv.home.core.screensaver.ClockSpot
 import dev.xgimitv.home.core.screensaver.Fades
 import dev.xgimitv.home.core.screensaver.Notice
 import dev.xgimitv.home.core.screensaver.PromptVariant
+import dev.xgimitv.home.core.screensaver.Sky
+import dev.xgimitv.home.core.screensaver.WeatherView
 import dev.xgimitv.home.ui.Ui
 import dev.xgimitv.home.ui.Weight
 import java.util.Date
+import kotlin.math.ceil
 
 /** Black behind text that lies on a picture. */
 private const val SCRIM = 0x99000000.toInt()
@@ -44,6 +49,13 @@ internal class ClockView(private val ui: Ui, private val layer: FrameLayout) {
         shown.setTextColor(Brightness.dim(ui.colors.fg1, cap))
     }
 
+    /** The width in pixels a clock at the top right takes; 0 when none stands there. */
+    fun cornerWidth(): Int {
+        val shown = text ?: return 0
+        if (place?.spot != ClockSpot.TOP_RIGHT) return 0
+        return ceil(shown.paint.measureText(shown.text, 0, shown.text.length)).toInt() + shown.paddingLeft + shown.paddingRight
+    }
+
     private fun add(at: Place): TextView {
         val view = ui.text("", at.size, weight = Weight.DISPLAY, lineHeight = 1.2f)
         if (at.overPicture) {
@@ -62,6 +74,69 @@ internal class ClockView(private val ui: Ui, private val layer: FrameLayout) {
         layer.addView(view, params)
         Fade(view).to(1f, Fades.SCENE_MS)
         return view
+    }
+}
+
+/** Temperature and sky at the top right, left of a clock that stands there; an icon is never alone. */
+internal class WeatherOverlay(private val ui: Ui, layer: FrameLayout) {
+    private val icon = ImageView(ui.context)
+    private val text = ui.text("", 32)
+    private val plate = ui.rounded(SCRIM, 20)
+    private val row = ui.row().apply {
+        setPadding(ui.px(20), 0, ui.px(20), 0)
+        addView(icon, ui.size(32, 32))
+        addView(text, ui.size(Ui.WRAP, Ui.WRAP, left = 12))
+        alpha = 0f
+    }
+    private val fade = Fade(row)
+    private val params = FrameLayout.LayoutParams(-2, ui.px(62), Gravity.TOP or Gravity.END).apply {
+        topMargin = ui.px(54)
+        marginEnd = ui.px(76)
+    }
+    private var iconId = 0
+
+    init {
+        layer.addView(row, params)
+    }
+
+    /** [view] null is no weather. [label] is its line. */
+    fun show(view: WeatherView?, label: String?, overPicture: Boolean, clockWidth: Int, cap: Float) {
+        if (view != null && label != null) {
+            val id = icon(view)
+            if (id != iconId) {
+                iconId = id
+                icon.setImageResource(id)
+            }
+            if (label != text.text.toString()) text.text = label
+            val color = Brightness.dim(ui.colors.fg1, cap)
+            text.setTextColor(color)
+            icon.imageTintList = ColorStateList.valueOf(color)
+            val background = plate.takeIf { overPicture }
+            if (row.background !== background) {
+                row.background = background
+                row.setPadding(ui.px(20), 0, ui.px(20), 0)
+            }
+            // The plate's own padding reaches into the margin, so the words line up with the clock's.
+            val end = if (clockWidth == 0) ui.px(76) else ui.px(96) + clockWidth + ui.px(16)
+            if (end != params.marginEnd) {
+                params.marginEnd = end
+                row.layoutParams = params
+            }
+        }
+        fade.to(if (view != null) 1f else 0f, Fades.SCENE_MS)
+    }
+
+    fun dispose() = fade.cancel()
+
+    private fun icon(view: WeatherView): Int = when (view.now.sky) {
+        Sky.CLEAR -> if (view.now.day) R.drawable.ic_sun else R.drawable.ic_moon
+        Sky.PARTLY -> if (view.now.day) R.drawable.ic_cloud_sun else R.drawable.ic_cloud_moon
+        Sky.CLOUDY -> R.drawable.ic_cloud
+        Sky.FOG -> R.drawable.ic_cloud_fog
+        Sky.DRIZZLE -> R.drawable.ic_cloud_drizzle
+        Sky.RAIN, Sky.SHOWERS -> R.drawable.ic_cloud_rain
+        Sky.SNOW -> R.drawable.ic_cloud_snow
+        Sky.THUNDER -> R.drawable.ic_cloud_lightning
     }
 }
 

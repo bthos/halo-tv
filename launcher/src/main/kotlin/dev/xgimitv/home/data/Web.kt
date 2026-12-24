@@ -8,8 +8,11 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
-/** [status] is null when nothing came back; [body] is there only for a 2xx answer within the cap. */
-class Fetched(val status: Int?, val body: ByteArray?) {
+/**
+ * [status] is null when nothing came back; [body] is there only for a 2xx answer within the cap. [retryAfterSec] is
+ * the wait a refusing server asked for, when it gave it in seconds.
+ */
+class Fetched(val status: Int?, val body: ByteArray?, val retryAfterSec: Int? = null) {
     fun text(): String? = body?.toString(Charsets.UTF_8)
 }
 
@@ -58,7 +61,9 @@ object Web {
                         address = resolved.toString()
                         return@repeat
                     }
-                    if (status !in 200..299) return Fetched(status, null)
+                    if (status !in 200..299) {
+                        return Fetched(status, null, connection.getHeaderField("Retry-After")?.toIntOrNull())
+                    }
                     return connection.inputStream.use { input ->
                         val out = ByteArrayOutputStream(16 * 1024)
                         val buffer = ByteArray(16 * 1024)

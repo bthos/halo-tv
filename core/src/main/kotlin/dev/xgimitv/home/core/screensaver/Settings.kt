@@ -9,7 +9,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 
 /** What the wall can show. [MUSIC] and [PLAIN_CLOCK] are never pinned: the router alone chooses them. */
-enum class SceneId { SOFT_LIGHT, STARS, FIRE, CONTEXT, MUSIC, PLAIN_CLOCK }
+enum class SceneId { SOFT_LIGHT, STARS, FIRE, CONTEXT, RAIN, MUSIC, PLAIN_CLOCK }
 
 enum class ClockMode { NIGHT, ALWAYS, NEVER }
 
@@ -20,7 +20,13 @@ enum class ScreenOffMode { ASK, AUTO, NEVER }
 data class DaySchedule(val nightStartMin: Int = 23 * 60, val nightEndMin: Int = 6 * 60)
 
 /** [master] and one switch per networked feature; a feature touches the network only when both are on. */
-data class NetworkSwitches(val master: Boolean = true, val sceneVideo: Boolean = true, val coverLinks: Boolean = true)
+data class NetworkSwitches(
+    val master: Boolean = true,
+    val sceneVideo: Boolean = true,
+    val coverLinks: Boolean = true,
+    val weather: Boolean = true,
+    val lyrics: Boolean = true,
+)
 
 /** Every «Заставка» setting. [pinned] null is «Авто»; a null duration is «Без ограничения», the default. */
 data class ScreensaverSettings(
@@ -39,6 +45,7 @@ data class ScreensaverSettings(
     val screenOff: ScreenOffMode = ScreenOffMode.ASK,
     val promptDelaySec: Int = 60,
     val network: NetworkSwitches = NetworkSwitches(),
+    val weatherPlace: Place? = null,
 ) {
     /** The values each setting offers, in the order the TV steps through them. */
     companion object {
@@ -122,6 +129,13 @@ object SettingsCodec {
                 PINNABLE.firstOrNull { it.name.lowercase() == p.content }?.let { Accepted(it) }
             }
         }
+        val place = value<Place?>("weather_place", base.weatherPlace) { p ->
+            when {
+                !p.isString -> null
+                p.content.isEmpty() -> Accepted(null)
+                else -> Place.parse(p.content)?.let { Accepted(it) }
+            }
+        }
         val settings = ScreensaverSettings(
             homeOnly = flag("enabled", base.homeOnly),
             pinned = pinned,
@@ -144,7 +158,10 @@ object SettingsCodec {
                 master = flag("internet", base.network.master),
                 sceneVideo = flag("scene_video", base.network.sceneVideo),
                 coverLinks = flag("cover_links", base.network.coverLinks),
+                weather = flag("weather", base.network.weather),
+                lyrics = flag("lyrics", base.network.lyrics),
             ),
+            weatherPlace = place,
         )
         return DecodedSettings(settings, warnings)
     }
@@ -153,7 +170,7 @@ object SettingsCodec {
 
     private const val AUTO = "auto"
     private const val NEVER = "never"
-    private val PINNABLE = listOf(SceneId.SOFT_LIGHT, SceneId.STARS, SceneId.FIRE, SceneId.CONTEXT)
+    private val PINNABLE = listOf(SceneId.SOFT_LIGHT, SceneId.STARS, SceneId.FIRE, SceneId.CONTEXT, SceneId.RAIN)
 
     private fun parse(text: String): JsonObject? = try {
         Json.parseToJsonElement(text) as? JsonObject
@@ -192,5 +209,8 @@ object SettingsCodec {
         "internet" to JsonPrimitive(s.network.master),
         "scene_video" to JsonPrimitive(s.network.sceneVideo),
         "cover_links" to JsonPrimitive(s.network.coverLinks),
+        "weather" to JsonPrimitive(s.network.weather),
+        "lyrics" to JsonPrimitive(s.network.lyrics),
+        "weather_place" to JsonPrimitive(s.weatherPlace?.encode().orEmpty()),
     )
 }

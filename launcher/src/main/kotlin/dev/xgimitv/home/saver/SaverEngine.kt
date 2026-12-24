@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.text.format.DateFormat
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
@@ -22,8 +23,13 @@ import dev.xgimitv.home.core.screensaver.Fades
 import dev.xgimitv.home.core.screensaver.KeyOutcome
 import dev.xgimitv.home.core.screensaver.Look
 import dev.xgimitv.home.core.screensaver.Looks
+import dev.xgimitv.home.core.screensaver.Lrclib
+import dev.xgimitv.home.core.screensaver.LyricsPicker
+import dev.xgimitv.home.core.screensaver.LyricsSlot
+import dev.xgimitv.home.core.screensaver.LyricsView
 import dev.xgimitv.home.core.screensaver.MusicState
 import dev.xgimitv.home.core.screensaver.NetFeature
+import dev.xgimitv.home.core.screensaver.NetworkGate
 import dev.xgimitv.home.core.screensaver.NetworkLimits
 import dev.xgimitv.home.core.screensaver.Notice
 import dev.xgimitv.home.core.screensaver.NoticeBoard
@@ -36,7 +42,9 @@ import dev.xgimitv.home.core.screensaver.SceneId
 import dev.xgimitv.home.core.screensaver.ScenePlan
 import dev.xgimitv.home.core.screensaver.SceneRouter
 import dev.xgimitv.home.core.screensaver.ScreensaverSettings
+import dev.xgimitv.home.core.screensaver.Song
 import dev.xgimitv.home.core.screensaver.WakeKeys
+import dev.xgimitv.home.core.screensaver.WeatherRules
 import dev.xgimitv.home.core.shelf.Backdrops
 import dev.xgimitv.home.core.system.LauncherIds
 import dev.xgimitv.home.core.theme.Theme
@@ -49,6 +57,7 @@ import dev.xgimitv.home.data.tipContext
 import dev.xgimitv.home.ui.SaverPage
 import dev.xgimitv.home.ui.Ui
 import java.time.ZoneId
+import java.util.Date
 
 /**
  * One run of the screensaver, the same for both hosts (AC-4): once a second it reads the sessions, asks `:core` what
@@ -164,7 +173,9 @@ class SaverEngine(
         private var playing: NowPlaying? = null
 
         private var ready: Set<SceneId> = emptySet()
-        private val broken = HashSet<SceneId>()
+
+        /** Rain has no renderer yet: pinned, it shows the plain clock. */
+        private val broken = hashSetOf(SceneId.RAIN)
         private var limit = RunLimit(startMs)
         private val path: OffPath = app.saver.displayOff.path()
 
@@ -190,6 +201,16 @@ class SaverEngine(
 
         private val clock: ClockView
         private val receipt: ReceiptView
+        private val weather: WeatherOverlay
+        private val timeFormat = DateFormat.getTimeFormat(context)
+
+        /** What this run may ask of the network; the request itself passes the app's gate. */
+        private val gate = NetworkGate { settings.network }
+
+        private val lyrics = LyricsSlot()
+        private var song: Song? = null
+        private var songSinceMs = 0L
+        private val lyricsBeat = Runnable { guard(::showLyrics) }
 
         private var notice: Notice? = null
         private var noticeView: View? = null
@@ -209,6 +230,7 @@ class SaverEngine(
             view.addView(curtain, FrameLayout.LayoutParams(-1, -1))
             clock = ClockView(ui, overlayLayer)
             receipt = ReceiptView(ui, overlayLayer)
+            weather = WeatherOverlay(ui, overlayLayer)
             sessions = app.media.watchSessions()
         }
 
@@ -221,6 +243,8 @@ class SaverEngine(
 
         fun end() {
             handler.removeCallbacks(beat)
+            handler.removeCallbacks(lyricsBeat)
+            weather.dispose()
             app.saver.clips.cancel()
             sessions.close()
             curtainFade.cancel()
@@ -274,6 +298,8 @@ class SaverEngine(
                 return
             }
             showNotice()
+            followSong(plan)
+            showLyrics()
 
             if (ticks++ % HALF_MINUTE_TICKS == 0) {
                 app.saver.stayAwake.poke()
@@ -341,6 +367,67 @@ class SaverEngine(
                 else -> null
             }
             receipt.show(label, cap, Fades.SCENE_MS)
+            showWeather(plan, now, overPicture)
+        }
+
+        private fun showWeather(plan: ScenePlan, now: Long, overPicture: Boolean) {
+            val store = app.saver.weather
+            val place = settings.weatherPlace
+            val allowed = gate.allows(NetFeature.WEATHER)
+            // The plain clock asks nothing of the network (AC-17).
+            if (allowed && plan.scene != SceneId.PLAIN_CLOCK) store.refresh(place, now)
+            val view = WeatherRules.view(place, store.cache, allowed, plan.scene, now)
+            val label = view?.label { timeFormat.format(Date(it)) }
+            weather.show(view, label, overPicture, clock.cornerWidth(), cap)
+        }
+
+        /** Asks for the lyrics of the song on the wall; the text of any other is forgotten (AC-21). */
+        private fun followSong(plan: ScenePlan) {
+            val track = music.track.takeIf { plan.scene == SceneId.MUSIC && gate.allows(NetFeature.LYRICS) }
+            val next = track?.let(Song::of)
+            if (next != song) {
+                song = next
+                songSinceMs = SystemClock.elapsedRealtime()
+            }
+            lyrics.want(next, SystemClock.elapsedRealtime())?.let(::fetchLyrics)
+        }
+
+        private fun showLyrics() {
+            handler.removeCallbacks(lyricsBeat)
+            val shown = scene as? MusicScene ?: return
+            val now = SystemClock.elapsedRealtime()
+            val position = music.track?.playhead?.takeIf { it.speed > 0 }?.at(now)
+            // A card or the prompt lies over the lower part of the lyrics' place.
+            val text = lyrics.text.takeUnless { music.paused || board.notice != null }
+            val view = text?.let { LyricsPicker.view(it, position, position ?: (now - songSinceMs)) }
+            shown.lyrics(view)
+            // A second is too coarse for a line that follows the voice.
+            if (view is LyricsView.Synced) handler.postDelayed(lyricsBeat, LINE_MS)
+        }
+
+        private fun fetchLyrics(wanted: Song) {
+            val agent = app.saver.userAgent
+            app.saver.web.execute {
+                val answer = app.saver.gate.run(NetFeature.LYRICS) {
+                    Web.get(
+                        Lrclib.url(wanted).value,
+                        LYRICS_CAP,
+                        headers = mapOf("User-Agent" to agent),
+                        timeoutMs = NetworkLimits.STALL_TIMEOUT_MS,
+                        httpsOnly = true,
+                    )
+                }
+                val text = answer?.text()?.let { Lrclib.parse(it, wanted) }
+                handler.post {
+                    if (run !== this) return@post
+                    // 404: the service does not have this song.
+                    if (answer != null && (answer.body != null || answer.status == 404)) {
+                        lyrics.found(wanted, text)
+                    } else {
+                        lyrics.failed(wanted, SystemClock.elapsedRealtime(), answer?.retryAfterSec)
+                    }
+                }
+            }
         }
 
         /** A preview of «Что смотрели» with nothing to show says what stands in for it. */
@@ -362,7 +449,7 @@ class SaverEngine(
         /** Null when the scene failed: it is then left out of this run and the router answers again (AC-17). */
         private fun create(plan: ScenePlan): Scene? = try {
             when (plan.scene) {
-                SceneId.PLAIN_CLOCK -> PlainScene(context)
+                SceneId.PLAIN_CLOCK, SceneId.RAIN -> PlainScene(context)
                 SceneId.STARS -> SkyScene(context, ui.animate, seed, theme, floor) { failed(SceneId.STARS) }
                 SceneId.CONTEXT -> picture()
                 SceneId.MUSIC -> musicScene()
@@ -490,6 +577,8 @@ class SaverEngine(
         const val PREVIEW_LABEL_MS = 6_000L
         const val COVER_PX = 640
         const val COVER_CAP = 1024 * 1024
+        const val LYRICS_CAP = 512 * 1024
+        const val LINE_MS = 250L
 
         /** Keys that keep their system behaviour (AC-5). */
         val SYSTEM_KEYS = setOf(

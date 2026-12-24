@@ -19,6 +19,7 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import dev.xgimitv.home.MainActivity
 import dev.xgimitv.home.core.home.Spot
+import dev.xgimitv.home.core.screensaver.Place
 import dev.xgimitv.home.R
 import dev.xgimitv.home.core.setup.CheckResult
 import dev.xgimitv.home.core.setup.PageResponse
@@ -46,12 +47,14 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
     private var port = 0
     private var shownCode = ""
     private var channelCount = 0
+    private var place: Place? = null
 
     override val view: FrameLayout = ui.titled(
         when (mode) {
             SetupMode.KEY -> "Ключ TMDB"
             SetupMode.PLAYLIST -> "Свой плейлист"
             SetupMode.SEARCH -> "Поиск в RTVE"
+            SetupMode.PLACE -> "Место для погоды"
         },
     )
     private val header = ui.headerRight(view)
@@ -101,7 +104,12 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
         qr.setBackgroundColor(Color.WHITE)
         qr.contentDescription = "QR-код с адресом страницы для телефона"
         pairing.addView(qr, ui.size(416, 416))
-        val write = if (mode == SetupMode.KEY) "Вставьте ключ" else if (mode == SetupMode.PLAYLIST) "Вставьте адрес" else "Введите название"
+        val write = when (mode) {
+            SetupMode.KEY -> "Вставьте ключ"
+            SetupMode.PLAYLIST -> "Вставьте адрес"
+            SetupMode.SEARCH -> "Введите название"
+            SetupMode.PLACE -> "Вставьте координаты"
+        }
         pairing.addView(
             ui.column().apply {
                 addView(ui.text("1. Наведите камеру телефона на код", 32, weight = Weight.STRONG))
@@ -117,6 +125,12 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
                     ui.size(Ui.WRAP, Ui.WRAP, top = 32),
                 )
                 addView(ui.text("Телефон и проектор — в одной сети Wi‑Fi", 24, ui.colors.fg2), ui.size(Ui.WRAP, Ui.WRAP, top = 12))
+                if (mode == SetupMode.PLACE) {
+                    addView(
+                        ui.text("Координаты уходят только в Open-Meteo, чтобы узнать погоду", 24, ui.colors.fg2),
+                        ui.size(Ui.WRAP, Ui.WRAP, top = 12),
+                    )
+                }
             },
             ui.size(Ui.WRAP, Ui.WRAP, left = 48),
         )
@@ -127,6 +141,7 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
             SetupMode.KEY -> "Или вставьте ключ здесь"
             SetupMode.PLAYLIST -> "Или введите адрес списка здесь"
             SetupMode.SEARCH -> "Или введите название здесь"
+            SetupMode.PLACE -> "Или введите координаты здесь"
         }
         field.apply {
             this.hint = hint
@@ -216,7 +231,12 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
     }
 
     private fun hint() {
-        val what = if (mode == SetupMode.KEY) "вставьте ключ" else if (mode == SetupMode.PLAYLIST) "введите адрес" else "введите название"
+        val what = when (mode) {
+            SetupMode.KEY -> "вставьте ключ"
+            SetupMode.PLAYLIST -> "введите адрес"
+            SetupMode.SEARCH -> "введите название"
+            SetupMode.PLACE -> "введите координаты"
+        }
         cards.removeAllViews()
         cards.addView(
             ui.notice("Телефон не открывает страницу?", "Та же сеть Wi‑Fi (не гостевая), VPN выключен. Или $what прямо здесь."),
@@ -268,6 +288,17 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
                 // After the answer is on its way: the screen closes and the server with it.
                 view.post { activity.searchEntered(value.value) }
             }
+            SetupMode.PLACE -> {
+                // Checked here: nothing is asked of the network.
+                val entered = Place.parse(value.value)
+                if (entered != null) {
+                    place = entered
+                    activity.app.saver.change { it.copy(weatherPlace = entered) }
+                }
+                val result = if (entered == null) CheckResult.REJECTED else CheckResult.ACCEPTED
+                reply(session.finish(result))
+                answered(result)
+            }
         }
     }
 
@@ -287,18 +318,26 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
                 pairing.visibility = View.GONE
                 entry.visibility = View.GONE
                 val done = ui.action("Готово", R.drawable.ic_check, primary = true) { activity.leaveSetup() }
-                val (title, line) = if (mode == SetupMode.KEY) {
-                    "Ключ принят" to "Тренды загружаются."
-                } else {
-                    "Найдено ${RuText.count(channelCount, "канал", "канала", "каналов")}" to "Список включён."
+                val (title, line) = when (mode) {
+                    SetupMode.KEY -> "Ключ принят" to "Тренды загружаются."
+                    SetupMode.PLACE -> "Место сохранено" to "${place?.text}. Погода появится на заставке."
+                    else -> "Найдено ${RuText.count(channelCount, "канал", "канала", "каналов")}" to "Список включён."
                 }
                 cards.addView(ui.notice(title, line, R.drawable.ic_check, done), ui.size(Ui.MATCH, Ui.WRAP))
                 done.view.requestFocus()
                 return
             }
             CheckResult.REJECTED -> {
-                val title = if (mode == SetupMode.KEY) "TMDB не принял этот ключ" else "По этому адресу нет списка каналов"
-                cards.addView(ui.notice(title, "Отправьте ещё раз: код на экране новый.", R.drawable.ic_alert), ui.size(Ui.MATCH, Ui.WRAP))
+                val title = when (mode) {
+                    SetupMode.KEY -> "TMDB не принял этот ключ"
+                    SetupMode.PLACE -> "Это не координаты"
+                    else -> "По этому адресу нет списка каналов"
+                }
+                val example = if (mode == SetupMode.PLACE) "Нужны два числа, например 55.75, 37.62. " else ""
+                cards.addView(
+                    ui.notice(title, "${example}Отправьте ещё раз: код на экране новый.", R.drawable.ic_alert),
+                    ui.size(Ui.MATCH, Ui.WRAP),
+                )
             }
             CheckResult.UNCHECKED -> {
                 val title = if (mode == SetupMode.KEY) "Не удалось проверить: TMDB не отвечает" else "Не удалось проверить: адрес не отвечает"

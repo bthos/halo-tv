@@ -29,10 +29,21 @@ class Saver(private val app: HaloApp) {
     /** Bitmap decoding and cover links, one at a time. */
     val worker = Executors.newSingleThreadExecutor()
 
+    /** Weather and lyrics requests: a slow server must not hold back the decoding. */
+    val web = Executors.newSingleThreadExecutor()
+
     /** Every request of the screensaver goes through here; the switches are read at each one. */
     val gate = NetworkGate { settings().network }
 
     val clips by lazy { ClipStore(app, prefs, gate) }
+
+    val weather by lazy { WeatherStore(prefs, gate, web) }
+
+    /** LRCLIB asks a client to say who it is. */
+    val userAgent by lazy {
+        val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName
+        "HaloTV/$version (https://github.com/bthos/halo-tv)"
+    }
 
     val displayOff = DisplayOff(app)
 
