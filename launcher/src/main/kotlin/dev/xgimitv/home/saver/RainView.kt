@@ -76,7 +76,7 @@ internal class RainView(
     private val mood: Look,
     onFailed: () -> Unit,
     private val onFirstFrame: () -> Unit,
-) : GlView(context, "rain", 2, 1f, onFailed) {
+) : GlView(context, "rain", 2, SHARE, onFailed) {
     private var shown = false
 
     override fun onSurfaceTextureUpdated(st: SurfaceTexture) {
@@ -86,10 +86,17 @@ internal class RainView(
     }
 
     override fun draw(frames: Frames) {
+        var started = SystemClock.uptimeMillis()
         val gl = Glass(frames.width, frames.height)
         val rain = RainStep(seed)
         gl.prepare(rain)
-        var started = SystemClock.uptimeMillis()
+        // The first frame does not wait for the warm-up: it runs a few steps a frame, under the fade from black.
+        var warm = RainStep.WARM_UP_STEPS
+        // A still picture has no later frames for it.
+        if (!animate) {
+            repeat(warm) { gl.step(rain) }
+            warm = 0
+        }
         while (true) {
             gl.render(rain)
             frames.present(started)
@@ -97,7 +104,9 @@ internal class RainView(
             if (!animate) Thread.sleep(Long.MAX_VALUE)
             if (Thread.interrupted()) throw InterruptedException()
             started = SystemClock.uptimeMillis()
-            gl.step(rain)
+            val extra = min(warm, WARM_UP_PER_FRAME)
+            warm -= extra
+            repeat(1 + extra) { gl.step(rain) }
         }
     }
 
@@ -113,12 +122,23 @@ internal class RainView(
         val gain = at("uGain")
         val stretch = at("uStretch")
         val shape = at("uShape")
+        val shadow = at("uShadow")
 
         private fun at(name: String) = GLES20.glGetUniformLocation(id, name)
     }
 
-    /** A texture that is drawn into. */
-    private class Target(val texture: Int, val buffer: Int, val width: Int, val height: Int)
+    /**
+     * A texture that is drawn into. [width] x [height] is what its draws are measured in; the glass holds fewer texels,
+     * one for each pixel of the surface.
+     */
+    private class Target(
+        val texture: Int,
+        val buffer: Int,
+        val width: Int,
+        val height: Int,
+        val texelsX: Int,
+        val texelsY: Int,
+    )
 
     private class Backdrop(val bitmap: Bitmap, val gain: Float)
 
@@ -151,21 +171,18 @@ internal class RainView(
             fog = target(480, 270)
             wiped = target(480, 270)
             lens = target(960, 540)
-            glass = target(RainStep.W.toInt(), RainStep.H.toInt())
+            glass = target(RainStep.W.toInt(), RainStep.H.toInt(), screenW, screenH)
+            // Every program is linked: the compiler's memory is not needed again.
+            GLES20.glReleaseShaderCompiler()
         }
 
-        /** Defocuses the backdrop, fogs the pane and rains on it for a while. */
+        /** Defocuses the backdrop, fogs the pane and wets it; the trails come with the warm-up. */
         fun prepare(rain: RainStep) {
             backdrops()
             GLES20.glEnable(GLES20.GL_BLEND)
             into(glass)
             full(fog.texture, 1f)
             rain.settle(this)
-            for (i in 0 until RainStep.WARM_UP_STEPS) {
-                if (Thread.interrupted()) throw InterruptedException()
-                rain.step(this)
-                if (i % FLUSH_STEPS == 0) GLES20.glFlush()
-            }
             val error = GLES20.glGetError()
             check(error == GLES20.GL_NO_ERROR) { "GL error $error" }
         }
@@ -188,8 +205,14 @@ internal class RainView(
 
         override fun wipe(x: Float, y: Float, hx: Float, hy: Float) = flat(wiped.texture, x, y, hx, hy, 0.93f, 0.45f, 0.1f)
 
-        override fun drop(x: Float, y: Float, r: Float, stretch: Float, a2: Float, p2: Float, a3: Float, p3: Float) {
+        override fun erase(x: Float, y: Float, r: Float, clear: Boolean) =
+            flat(if (clear) wiped.texture else fog.texture, x, y, r, r, 0.96f, 0.25f, if (clear) 0.1f else 1f)
+
+        override fun drop(
+            x: Float, y: Float, r: Float, stretch: Float, a2: Float, p2: Float, a3: Float, p3: Float, shadow: Float,
+        ) {
             if (bound !== drop) use(drop, lens.texture)
+            GLES20.glUniform1f(drop.shadow, shadow)
             GLES20.glUniform1f(drop.radius, r)
             GLES20.glUniform1f(drop.stretch, stretch)
             GLES20.glUniform4f(drop.shape, a2, p2, a3, p3)
@@ -197,24 +220,23 @@ internal class RainView(
             quad(drop, x, y, half, half * stretch)
         }
 
-        /** The three defocused copies; the photograph and its halvings are freed again. */
+        /** The three defocused copies; the photograph and its halving are freed again. */
         private fun backdrops() {
             val backdrop = backdrop()
             val source = texture()
-            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, backdrop.bitmap, 0)
-            backdrop.bitmap.recycle()
-            val half = target(960, 540)
+            val photo = sized(backdrop.bitmap)
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, photo, 0)
+            photo.recycle()
+            val sharp = Target(source, 0, SOURCE_W, SOURCE_H, SOURCE_W, SOURCE_H) // only read from
             val small = target(480, 270)
             GLES20.glDisable(GLES20.GL_BLEND)
-            into(half) // two halvings: no aliasing of small lights
+            into(small) // halved: no aliasing of small lights
             full(source, 0f)
-            into(small)
-            full(half.texture, 0f)
             defocus(fog, small, 15f, 14f, backdrop.gain) // the city, far out of focus
             defocus(wiped, small, 6f, 6f, backdrop.gain) // through a wiped trail
-            defocus(lens, half, 5f, 4f, backdrop.gain) // through a drop
-            GLES20.glDeleteFramebuffers(2, intArrayOf(half.buffer, small.buffer), 0)
-            GLES20.glDeleteTextures(3, intArrayOf(source, half.texture, small.texture), 0)
+            defocus(lens, sharp, 5f, 4f, backdrop.gain) // through a drop
+            GLES20.glDeleteFramebuffers(1, intArrayOf(small.buffer), 0)
+            GLES20.glDeleteTextures(2, intArrayOf(source, small.texture), 0)
         }
 
         private fun defocus(to: Target, from: Target, radius: Float, boost: Float, gain: Float) {
@@ -231,7 +253,7 @@ internal class RainView(
             current = target
             bound = null
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, target?.buffer ?: 0)
-            GLES20.glViewport(0, 0, target?.width ?: screenW, target?.height ?: screenH)
+            GLES20.glViewport(0, 0, target?.texelsX ?: screenW, target?.texelsY ?: screenH)
         }
 
         private fun use(program: Program, texture: Int) {
@@ -295,10 +317,10 @@ internal class RainView(
             return ids[0]
         }
 
-        private fun target(width: Int, height: Int): Target {
+        private fun target(width: Int, height: Int, texelsX: Int = width, texelsY: Int = height): Target {
             val texture = texture()
             GLES20.glTexImage2D(
-                GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, width, height, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null,
+                GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, texelsX, texelsY, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null,
             )
             val ids = IntArray(1)
             GLES20.glGenFramebuffers(1, ids, 0)
@@ -307,9 +329,9 @@ internal class RainView(
                 GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, texture, 0,
             )
             check(GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER) == GLES20.GL_FRAMEBUFFER_COMPLETE) {
-                "no ${width}x$height target"
+                "no ${texelsX}x$texelsY target"
             }
-            return Target(texture, ids[0], width, height)
+            return Target(texture, ids[0], width, height, texelsX, texelsY)
         }
     }
 
@@ -318,6 +340,13 @@ internal class RainView(
         val next = photo()
         val bitmap = context.assets.open(next.asset).use(BitmapFactory::decodeStream)
         return if (bitmap != null) Backdrop(bitmap, next.gain) else Backdrop(gradient(), 1f)
+    }
+
+    /** [source] at the size the copies are made from. */
+    private fun sized(source: Bitmap): Bitmap {
+        val scaled = Bitmap.createScaledBitmap(source, SOURCE_W, SOURCE_H, true)
+        if (scaled !== source) source.recycle()
+        return scaled
     }
 
     /** The middle 16:9 of [source]: the glass would stretch anything else. */
@@ -330,7 +359,7 @@ internal class RainView(
     }
 
     private fun gradient(): Bitmap {
-        val bitmap = Bitmap.createBitmap(960, 540, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(SOURCE_W, SOURCE_H, Bitmap.Config.ARGB_8888)
         val paint = Paint().apply {
             isDither = true
             shader = RadialGradient(480f, 270f, 672f, mood.top, mood.bottom, Shader.TileMode.CLAMP)
@@ -340,6 +369,15 @@ internal class RainView(
     }
 
     private companion object {
-        const val FLUSH_STEPS = 50
+        /**
+         * The surface and the glass are 1280 x 720: at 1920 x 1080 their buffers alone break the memory budget
+         * (AC-15a). The view scales the picture up.
+         */
+        const val SHARE = 2f / 3
+        const val SOURCE_W = 960
+        const val SOURCE_H = 540
+
+        /** Five times the speed of the rain: done in about 1.3 s, while the glass is still coming out of black. */
+        const val WARM_UP_PER_FRAME = 4
     }
 }

@@ -9,6 +9,7 @@ uniform vec4 uRect;
 uniform float uRadius;        // px
 uniform float uStretch;       // 1 = resting, >1 = drawn out upwards
 uniform vec4 uShape;          // amplitude2, phase2, amplitude3, phase3
+uniform float uShadow;        // 1 = first paint, less when a drop is painted again over itself
 varying vec2 vLocal;
 void main() {
   vec2 q = vLocal * uRect.zw / uRadius;       // in drop radii, y down
@@ -24,7 +25,7 @@ void main() {
 
   // contact shadow and caustic lift just under the drop
   float below = length((n - vec2(0.0, 0.16)) * vec2(1.04, 0.96));
-  float shadow = 0.34 * smoothstep(1.22, 0.92, below);
+  float shadow = 0.34 * uShadow * smoothstep(1.22, 0.92, below);
 
   float inside = smoothstep(1.0 + aa, 1.0 - aa, d);
   if (inside <= 0.0) {
