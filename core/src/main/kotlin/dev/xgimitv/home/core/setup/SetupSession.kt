@@ -2,7 +2,7 @@ package dev.xgimitv.home.core.setup
 
 import dev.xgimitv.home.core.text.RuText
 
-enum class SetupMode { KEY, PLAYLIST, SEARCH, PLACE }
+enum class SetupMode { KEY, PLAYLIST, SEARCH, PLACE, WINDOW_VIEW, WINDOW_SEARCH }
 
 enum class SetupPhase { WAITING, CHECKING, ACCEPTED, REJECTED, UNCHECKED, CLOSED }
 
@@ -16,13 +16,24 @@ sealed interface SetupAction {
 /**
  * One visit to the setup screen: the one-time code, what was submitted and what the check said. A code takes one
  * submission; after a rejected or unchecked value there is a new one. The server's threads and the UI share this.
+ * [prefill] is what the fresh form already holds.
  */
-class SetupSession(private val mode: SetupMode, private val openedAtMs: Long, private val newCode: () -> String) {
+class SetupSession(
+    private val mode: SetupMode,
+    private val openedAtMs: Long,
+    private val prefill: String = "",
+    private val newCode: () -> String,
+) {
     var code: String = newCode()
         @Synchronized get
         private set
 
     var phase: SetupPhase = SetupPhase.WAITING
+        @Synchronized get
+        private set
+
+    /** The name sent with the value in [SetupMode.WINDOW_VIEW]; empty in every other mode. */
+    var name: String = ""
         @Synchronized get
         private set
 
@@ -38,17 +49,23 @@ class SetupSession(private val mode: SetupMode, private val openedAtMs: Long, pr
         contacted = true
         if (!accepting || request.path != "/$code") return SetupAction.Reply(PhonePage.expired())
         if (request.method == "POST") {
-            val value = field(request.body)
-            if (value.isNotEmpty()) return SetupAction.Check(take(value))
+            val value = field(request.body, "v")
+            // An own view without a link is still answered: it is refused with the reason.
+            if (value.isNotEmpty() || mode == SetupMode.WINDOW_VIEW) {
+                name = field(request.body, "n")
+                return SetupAction.Check(take(value))
+            }
         }
-        return SetupAction.Reply(PhonePage.form(mode, code))
+        return SetupAction.Reply(PhonePage.form(mode, code, value = prefill))
     }
 
-    /** The same rules for the field on the TV; null when there is nothing to check now. */
+    /** The same rules for the fields on the TV; null when there is nothing to check now. */
     @Synchronized
-    fun submitFromTv(text: String): Secret? {
+    fun submitFromTv(text: String, name: String = ""): Secret? {
         val value = text.trim()
-        return if (accepting && value.isNotEmpty()) take(value) else null
+        if (!accepting || value.isEmpty() && mode != SetupMode.WINDOW_VIEW) return null
+        this.name = name.trim()
+        return take(value)
     }
 
     /** «Повторить»: the value that could not be checked, or null when none is held. */
@@ -83,6 +100,17 @@ class SetupSession(private val mode: SetupMode, private val openedAtMs: Long, pr
         return PhonePage.form(mode, code, result, value)
     }
 
+    /** A check on the projector said no and why: both values go back to the phone under a new code. */
+    @Synchronized
+    fun refuse(problem: String): PageResponse {
+        if (phase != SetupPhase.CHECKING) return PhonePage.expired()
+        val value = held?.value.orEmpty()
+        held = null
+        phase = SetupPhase.REJECTED
+        code = newCode()
+        return PhonePage.form(mode, code, value = value, name = name, problem = problem)
+    }
+
     /** The screen is gone: the code dies and the held value with it. */
     @Synchronized
     fun close() {
@@ -103,8 +131,10 @@ class SetupSession(private val mode: SetupMode, private val openedAtMs: Long, pr
         return Secret(value).also { held = it }
     }
 
-    private fun field(body: String): String =
-        body.split('&').firstOrNull { it.startsWith("v=") }?.let { UrlText.decodeForm(it.substring(2)).trim() }.orEmpty()
+    private fun field(body: String, key: String): String = body.split('&')
+        .firstOrNull { it.startsWith("$key=") }
+        ?.let { UrlText.decodeForm(it.substring(key.length + 1)).trim() }
+        .orEmpty()
 
     private companion object {
         const val HINT_AFTER_MS = 60_000L

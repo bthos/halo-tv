@@ -181,20 +181,21 @@ class WindowViewsTest {
         assertTrue(WindowViews.refreshDue(asked, asked - 1), "clock set back")
     }
 
-    /** Keys of the list of [zones] (key to zone, in file order) as ordered at [nowMs]. */
-    private fun orderAt(nowMs: Long, vararg zones: Pair<String, String>): List<String> =
-        WindowViews.ordered(zones.map { (key, zone) -> view(zone, key) }, nowMs).map { it.key }
+    /** Keys of the list of [zones] (key to zone, in file order) as ordered at [nowMs] on a projector in [home]. */
+    private fun orderAt(nowMs: Long, home: String, vararg zones: Pair<String, String>): List<String> =
+        WindowViews.ordered(zones.map { (key, zone) -> view(zone, key) }, nowMs, ZoneId.of(home)).map { it.key }
 
     @Test
-    fun viewsAreListedByTheirLocalTimeFromSixInTheMorning() {
-        // 21:40 UTC: Sydney 08:40, Honolulu 11:40, New York 16:40, Rome 22:40, Tokyo 06:40.
+    fun viewsAreListedByTheirLocalTimeFromTheOneNearestToTheProjectors() {
+        // 21:40 UTC, projector 22:40: Rome 22:40, Tokyo 06:40, Sydney 08:40, Honolulu 11:40, New York 16:40.
         assertEquals(
-            listOf("tokyo", "sydney", "honolulu", "new-york", "rome"),
+            listOf("rome", "tokyo", "sydney", "honolulu", "new-york"),
             orderAt(
                 TestTime.EVENING,
-                "rome" to "Europe/Rome",
+                "Europe/Warsaw",
                 "new-york" to "America/New_York",
                 "sydney" to "Australia/Sydney",
+                "rome" to "Europe/Rome",
                 "honolulu" to "Pacific/Honolulu",
                 "tokyo" to "Asia/Tokyo",
             ),
@@ -202,24 +203,58 @@ class WindowViewsTest {
     }
 
     @Test
-    fun sixOClockIsFirstAndAMinuteBeforeItIsLast() {
-        val zones = arrayOf(
-            "minus-one" to "Atlantic/Cape_Verde",
-            "plus-one" to "Africa/Lagos",
-            "zero" to "Africa/Abidjan",
+    fun theNearestClockIsFoundAcrossMidnight() {
+        // Projector 23:30: Rome 00:30 is one hour ahead, Sao Paulo 20:30 three behind, Tokyo 08:30.
+        assertEquals(
+            listOf("rome", "tokyo", "sao-paulo"),
+            orderAt(
+                TestTime.utc(2026, 12, 19, 23, 30),
+                "Africa/Abidjan",
+                "sao-paulo" to "America/Sao_Paulo",
+                "tokyo" to "Asia/Tokyo",
+                "rome" to "Europe/Rome",
+            ),
         )
-        // Abidjan reads 06:00, then 05:59.
-        assertEquals(listOf("zero", "plus-one", "minus-one"), orderAt(TestTime.utc(2026, 12, 19, 6, 0), *zones))
-        assertEquals(listOf("plus-one", "minus-one", "zero"), orderAt(TestTime.utc(2026, 12, 19, 5, 59, 59), *zones))
+    }
+
+    @Test
+    fun ofTwoEquallyNearClocksTheOneBehindIsFirstAndTheOneAheadNext() {
+        // Projector 23:30: Lagos 00:30, Cape Verde 22:30.
+        assertEquals(
+            listOf("cape-verde", "lagos", "tokyo"),
+            orderAt(
+                TestTime.utc(2026, 12, 19, 23, 30),
+                "Africa/Abidjan",
+                "lagos" to "Africa/Lagos",
+                "tokyo" to "Asia/Tokyo",
+                "cape-verde" to "Atlantic/Cape_Verde",
+            ),
+        )
+    }
+
+    @Test
+    fun aProjectorFarFromEveryViewStillStartsWithTheNearest() {
+        // Projector 05:30: New York 19:00 is 10.5 h behind, Denver 17:00 and Chicago 18:00 further off.
+        assertEquals(
+            listOf("new-york", "denver", "chicago"),
+            orderAt(
+                TestTime.utc(2026, 12, 19, 0, 0),
+                "Asia/Kolkata",
+                "chicago" to "America/Chicago",
+                "denver" to "America/Denver",
+                "new-york" to "America/New_York",
+            ),
+        )
     }
 
     @Test
     fun viewsWithoutAPlaceComeLastAndEqualTimesKeepTheFileOrder() {
-        // At 06:00 UTC a view with no place would otherwise be the first; Los Angeles still reads 22:00.
+        // A view with no place reads the projector's own 06:00 and would otherwise be the first.
         assertEquals(
             listOf("lagos", "monterey", "reef", "iss", "station"),
             orderAt(
                 TestTime.utc(2026, 12, 19, 6, 0),
+                "Africa/Abidjan",
                 "iss" to "UTC",
                 "monterey" to "America/Los_Angeles",
                 "station" to "UTC",
@@ -231,20 +266,18 @@ class WindowViewsTest {
 
     @Test
     fun theOrderFollowsDaylightSavingAndHalfHourZones() {
-        // 00:30 UTC: Karachi 05:30, Dhaka 06:30, Kolkata 06:00.
-        assertEquals(
-            listOf("kolkata", "dhaka", "karachi"),
-            orderAt(
-                TestTime.utc(2026, 12, 19, 0, 30),
-                "karachi" to "Asia/Karachi",
-                "dhaka" to "Asia/Dhaka",
-                "kolkata" to "Asia/Kolkata",
-            ),
+        val zones = arrayOf(
+            "karachi" to "Asia/Karachi",
+            "dhaka" to "Asia/Dhaka",
+            "kolkata" to "Asia/Kolkata",
         )
-        // Lagos has no daylight saving: it is an hour ahead of London in winter and level with it in summer.
-        val pair = arrayOf("london" to "Europe/London", "lagos" to "Africa/Lagos")
-        assertEquals(listOf("lagos", "london"), orderAt(TestTime.utc(2026, 1, 15, 5, 30), *pair))
-        assertEquals(listOf("london", "lagos"), orderAt(TestTime.utc(2026, 7, 15, 5, 30), *pair))
+        val night = TestTime.utc(2026, 12, 19, 0, 30)
+        assertEquals(listOf("karachi", "kolkata", "dhaka"), orderAt(night, "Africa/Abidjan", *zones))
+        assertEquals(listOf("kolkata", "dhaka", "karachi"), orderAt(night, "Asia/Kolkata", *zones))
+        // A projector in London reads as Abidjan in winter and as Lagos in summer.
+        val pair = arrayOf("abidjan" to "Africa/Abidjan", "lagos" to "Africa/Lagos")
+        assertEquals(listOf("abidjan", "lagos"), orderAt(TestTime.utc(2026, 1, 15, 5, 30), "Europe/London", *pair))
+        assertEquals(listOf("lagos", "abidjan"), orderAt(TestTime.utc(2026, 7, 15, 5, 30), "Europe/London", *pair))
     }
 
     @Test
@@ -253,12 +286,13 @@ class WindowViewsTest {
         val newYork = view("America/New_York", "new-york")
         val sydney = view("Australia/Sydney", "sydney")
         val honolulu = view("Pacific/Honolulu", "honolulu")
-        val left = WindowViews.ordered(listOf(rome, newYork, sydney, honolulu), TestTime.EVENING).map { it.id }
+        val views = listOf(rome, newYork, sydney, honolulu)
+        val left = WindowViews.ordered(views, TestTime.EVENING, ZoneId.of("Europe/Rome")).map { it.id }
 
-        // Eight hours later a fresh open would start with Rome; New York is gone from the list and Tokyo is new.
-        val later = TestTime.EVENING + 8 * TestTime.HOUR
+        // The projector's zone has changed, so a fresh open would start elsewhere; New York is gone and Tokyo is new.
         val changed = listOf(rome, view("Asia/Tokyo", "tokyo"), sydney, honolulu)
-        val shown = keepOrder(WindowViews.ordered(changed, later), left) { it.id }
-        assertEquals(listOf("sydney", "honolulu", "rome", "tokyo"), shown.map { it.key })
+        val fresh = WindowViews.ordered(changed, TestTime.EVENING + TestTime.HOUR, ZoneId.of("Pacific/Honolulu"))
+        val shown = keepOrder(fresh, left) { it.id }
+        assertEquals(listOf("rome", "sydney", "honolulu", "tokyo"), shown.map { it.key })
     }
 }

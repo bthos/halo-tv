@@ -1,5 +1,7 @@
 package dev.xgimitv.home.core.setup
 
+import dev.xgimitv.home.core.window.WindowOwn
+
 /**
  * The page the projector serves to the phone: Halo TV look (variant B, Ember), one card, self-contained. The key is
  * never written back into it; a playlist address is, escaped, so a typo can be fixed.
@@ -7,29 +9,52 @@ package dev.xgimitv.home.core.setup
 object PhonePage {
     private const val TMDB_KEY_PAGE = "https://www.themoviedb.org/settings/api"
 
-    /** [result] is the failed check the form follows, or null for a fresh form. [value] is what was sent. */
-    fun form(mode: SetupMode, code: String, result: CheckResult? = null, value: String = ""): PageResponse {
+    /** The label of the form's button; the TV names it in its instructions. */
+    fun button(mode: SetupMode): String = when (mode) {
+        SetupMode.SEARCH -> "Найти на проекторе"
+        SetupMode.WINDOW_VIEW -> "Добавить на проектор"
+        else -> "Отправить на проектор"
+    }
+
+    /**
+     * [result] is the failed check the form follows, or null for a fresh form. [value] is what was sent, or what a
+     * fresh form holds. [name] and [problem] belong to the «Окно» forms, whose reason is given in words.
+     */
+    fun form(
+        mode: SetupMode,
+        code: String,
+        result: CheckResult? = null,
+        value: String = "",
+        name: String = "",
+        problem: String? = null,
+    ): PageResponse {
         val title = title(mode)
         val lead = when (mode) {
             SetupMode.KEY -> "Чтобы на полке появились тренды"
             SetupMode.PLAYLIST -> "Каналы из вашего списка M3U"
             SetupMode.SEARCH -> "Результаты появятся на большом экране"
             SetupMode.PLACE -> "Проектор отправит координаты в Open-Meteo и покажет погоду на заставке"
+            SetupMode.WINDOW_VIEW -> "Видео с YouTube в вашем «Окне»"
+            SetupMode.WINDOW_SEARCH -> "Что искать по кнопке в «Окне»"
         }
         val label = when (mode) {
             SetupMode.KEY -> "Ваш ключ"
             SetupMode.PLAYLIST -> "Адрес списка"
             SetupMode.SEARCH -> "Название"
             SetupMode.PLACE -> "Координаты"
+            SetupMode.WINDOW_VIEW -> "Ссылка на видео"
+            SetupMode.WINDOW_SEARCH -> "Запрос"
         }
         val placeholder = when (mode) {
             SetupMode.KEY -> "Вставьте ключ сюда"
             SetupMode.PLAYLIST -> "https://…/playlist.m3u"
             SetupMode.SEARCH -> "Например, Isabel"
             SetupMode.PLACE -> "55.75, 37.62"
+            SetupMode.WINDOW_VIEW -> "https://youtu.be/…"
+            SetupMode.WINDOW_SEARCH -> ""
         }
-        val button = if (mode == SetupMode.SEARCH) "Найти на проекторе" else "Отправить на проектор"
-        val problem = when (result) {
+        val button = button(mode)
+        val notice = if (problem != null) message("bad", "<b>${escape(problem)}</b>") else when (result) {
             CheckResult.REJECTED -> message(
                 "bad",
                 when (mode) {
@@ -37,6 +62,8 @@ object PhonePage {
                     SetupMode.PLAYLIST -> "<b>По этому адресу нет списка каналов.</b> Нужна ссылка на файл M3U."
                     SetupMode.SEARCH -> "<b>Не получилось.</b> Отправьте ещё раз."
                     SetupMode.PLACE -> "<b>Это не координаты.</b> Нужны два числа, например 55.75, 37.62."
+                    // Refused in words, above.
+                    SetupMode.WINDOW_VIEW, SetupMode.WINDOW_SEARCH -> "<b>Не получилось.</b> Отправьте ещё раз."
                 },
             )
             CheckResult.UNCHECKED -> message(
@@ -46,7 +73,7 @@ object PhonePage {
                     SetupMode.PLAYLIST -> "<b>Адрес не отвечает.</b> Список не проверен и не сохранён."
                     SetupMode.SEARCH -> "<b>Поиск не ответил.</b> Отправьте ещё раз."
                     // Coordinates are checked on the projector: there is nothing that could be silent.
-                    SetupMode.PLACE -> "<b>Не получилось.</b> Отправьте ещё раз."
+                    SetupMode.PLACE, SetupMode.WINDOW_VIEW, SetupMode.WINDOW_SEARCH -> "<b>Не получилось.</b> Отправьте ещё раз."
                 },
             )
             else -> ""
@@ -61,18 +88,32 @@ object PhonePage {
                 """<div class="how"><b>Где взять координаты</b><ol><li>Откройте карты на телефоне</li>""" +
                     """<li>Удерживайте палец на своём доме или районе</li><li>Скопируйте два числа: широту и долготу</li></ol>""" +
                     """Проектор округлит их примерно до километра.</div>"""
-            SetupMode.PLAYLIST, SetupMode.SEARCH -> ""
+            SetupMode.PLAYLIST, SetupMode.SEARCH, SetupMode.WINDOW_VIEW, SetupMode.WINDOW_SEARCH -> ""
         }
         val foot = if (mode == SetupMode.PLACE) {
             "С телефона уходит только на ваш проектор по домашней сети. Проектор отправляет координаты в Open-Meteo."
         } else {
             "Уходит только на ваш проектор по домашней сети."
         }
-        val body = """<div class="card"><h1>$title</h1><p class="lead">$lead</p>$problem""" +
+        // An empty link of an own view must reach the projector, which says what is wrong with it.
+        val required = if (mode == SetupMode.WINDOW_VIEW) "" else " required"
+        val limit = if (mode == SetupMode.WINDOW_SEARCH) " maxlength=\"${WindowOwn.MAX_QUERY}\"" else ""
+        val hint = when (mode) {
+            SetupMode.WINDOW_VIEW -> "В YouTube: «Поделиться» → «Копировать», потом удерживайте поле → «Вставить»"
+            SetupMode.WINDOW_SEARCH -> "Результаты открываются в YouTube на большом экране"
+            else -> "Нажмите на поле и удерживайте → «Вставить»"
+        }
+        val second = if (mode == SetupMode.WINDOW_VIEW) {
+            """<label for="n">Название</label><input id="n" name="n" maxlength="${WindowOwn.MAX_NAME}" autocomplete="off" """ +
+                """placeholder="Например, Моя гавань" value="${escape(name)}"><p class="hint">До ${WindowOwn.MAX_NAME} знаков</p>"""
+        } else {
+            ""
+        }
+        val body = """<div class="card"><h1>$title</h1><p class="lead">$lead</p>$notice""" +
             """<form method="post" action="/$code" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='Проверяю…'">""" +
             """<label for="v">$label</label>""" +
-            """<textarea id="v" name="v" rows="3" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="$placeholder">$prefill</textarea>""" +
-            """<p class="hint">Нажмите на поле и удерживайте → «Вставить»</p><button type="submit">$button</button></form>$help</div>""" +
+            """<textarea id="v" name="v" rows="3"$required$limit autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="$placeholder">$prefill</textarea>""" +
+            """<p class="hint">$hint</p>$second<button type="submit">$button</button></form>$help</div>""" +
             """<p class="foot">$foot</p>"""
         return PageResponse(200, page(title, body))
     }
@@ -84,6 +125,8 @@ object PhonePage {
             SetupMode.PLAYLIST -> "Найдено $channels" to "Список включён. Каналы — в «Телеканалах» на проекторе."
             SetupMode.SEARCH -> "Отправлено" to "Смотрите на экран проектора."
             SetupMode.PLACE -> "Место сохранено" to "Погода появится на заставке. Эту страницу можно закрыть."
+            SetupMode.WINDOW_VIEW -> "Вид добавлен" to "Он уже в «Окне» на проекторе. Эту страницу можно закрыть."
+            SetupMode.WINDOW_SEARCH -> "Запрос изменён" to "Смотрите на экран проектора."
         }
         return PageResponse(200, page(title, state(CHECK_ICON, title, line)))
     }
@@ -98,6 +141,8 @@ object PhonePage {
         SetupMode.PLAYLIST -> "Свой плейлист"
         SetupMode.SEARCH -> "Поиск в RTVE"
         SetupMode.PLACE -> "Место для погоды"
+        SetupMode.WINDOW_VIEW -> "Свой вид"
+        SetupMode.WINDOW_SEARCH -> "Поиск на YouTube"
     }
 
     private fun state(icon: String, title: String, line: String) = """<div class="card state">$icon<h1>$title</h1><p>$line</p></div>"""
@@ -141,8 +186,8 @@ object PhonePage {
             ".card{background:#1f1812;border-radius:24px;padding:22px 18px;box-shadow:0 0 0 1px #3a2c20,0 0 40px #ffa94d26}" +
             "h1{margin:0 0 4px;font-size:25px;line-height:1.2}.lead{margin:0 0 18px;color:#bdb5ad}" +
             "label{display:block;margin-bottom:8px;font-size:14px;font-weight:700;color:#ffa94d}" +
-            "textarea{display:block;width:100%;min-height:104px;border:2px solid #ffa94d;border-radius:16px;padding:16px;background:#120d09;color:#f5f1ec;font:17px/1.4 ui-monospace,Consolas,monospace;box-shadow:0 0 22px #ffa94d33;resize:vertical}" +
-            "textarea:focus{outline:3px solid #ffd9ad;outline-offset:2px}" +
+            "textarea,input{display:block;width:100%;border:2px solid #ffa94d;border-radius:16px;padding:16px;background:#120d09;color:#f5f1ec;font:17px/1.4 ui-monospace,Consolas,monospace;box-shadow:0 0 22px #ffa94d33}" +
+            "textarea{min-height:104px;resize:vertical}textarea:focus,input:focus{outline:3px solid #ffd9ad;outline-offset:2px}" +
             ".hint{margin:6px 0 14px;font-size:13px;color:#8f877f}" +
             "button{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:999px;background:#ffa94d;color:#1c0f02;font:800 18px system-ui,sans-serif}" +
             "button:disabled{background:#4a3726;color:#d9c7b5}" +

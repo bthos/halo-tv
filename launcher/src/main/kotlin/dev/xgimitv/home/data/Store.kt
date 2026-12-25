@@ -9,6 +9,8 @@ import dev.xgimitv.home.core.rank.LaunchEvent
 import dev.xgimitv.home.core.theme.Theme
 import dev.xgimitv.home.core.theme.WallSetting
 import dev.xgimitv.home.core.tip.Dismissal
+import dev.xgimitv.home.core.window.OwnView
+import dev.xgimitv.home.core.window.WindowOwn
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -76,6 +78,21 @@ class Store(private val context: Context) {
     var windowCheckedAtMs: Long?
         get() = if (prefs.contains("window_checked")) prefs.getLong("window_checked", 0) else null
         set(value) = prefs.edit().apply { if (value == null) remove("window_checked") else putLong("window_checked", value) }.apply()
+
+    /** The «Окно» views the user added, in the order added. */
+    var windowOwn: List<OwnView>
+        get() = WindowOwn.decodeOwn(prefs.getString("window_own", "")!!)
+        set(value) = prefs.edit().putString("window_own", WindowOwn.encodeOwn(value)).apply()
+
+    /** Keys of the published views the user hid. */
+    var windowHidden: Set<String>
+        get() = WindowOwn.decodeHidden(prefs.getString("window_hidden", "")!!)
+        set(value) = prefs.edit().putString("window_hidden", WindowOwn.encodeHidden(value)).apply()
+
+    /** What the search row of «Окно» looks for. */
+    var windowQuery: String
+        get() = prefs.getString("window_query", null)?.let(WindowOwn::query) ?: WindowOwn.DEFAULT_QUERY
+        set(value) = prefs.edit().putString("window_query", value).apply()
 
     /** Kept apart from [prefs], which the Home path reads and every write rewrites whole. */
     private val position by lazy { context.getSharedPreferences("position", Context.MODE_PRIVATE) }

@@ -9,10 +9,31 @@ A window on the wall: a short list of live views (a ski resort, a volcano, citie
 3. Press OK. The YouTube app opens on that live stream; start playback there if it does not start by itself.
 4. Press HOME to come back to the same view. BACK in the list returns to the main screen.
 
+## Add your own view
+
+1. In the list, go down to **Добавить свой вид**, the card after the last view, and press OK.
+2. Point your phone's camera at the code (phone and projector on the same Wi‑Fi). Paste the link of a YouTube video, type a name (up to 40 characters) and send. You can also type both into the fields on the TV.
+3. The screen closes and the new view is under focus.
+
+A link to one video works: `youtube.com/watch?v=…`, `youtube.com/live/…` or `youtu.be/…`. Your views come after all the others, in the order you added them, with no local time. You can have up to 24. The link is not checked: if the video is gone, YouTube says so, and you can remove the view.
+
+## Hide, remove, bring back
+
+Hold OK on a view until the bar is full. Letting go earlier does nothing; a short press opens the view.
+
+- A view that came with the app or from the published list is hidden at once. **Вернуть все виды**, the last row of the list, brings all hidden views back to their places.
+- Your own view is removed after a question. To get it back, add the link again.
+
+## Search on YouTube
+
+**Найти на YouTube**, under the views, opens YouTube's results for the words shown on it (at first `4K window view`). **Изменить запрос**, next to it, changes them from your phone or with the TV keyboard. «4K» is only a word in the search; the projector's picture is 1920×1080.
+
+Your views, the hidden ones and the search words are kept on the projector only. Uninstalling Halo TV deletes them.
+
 ## Order and updates
 
-- Views are ordered by the clock at each place, from 06:00 round to 05:59, so places with daylight come first. A view with no place on the ground (the Space Station) is last. The order is set when you open the list from the main screen and stays until you leave it.
-- More than twelve views scroll: keep pressing DOWN.
+- Views are ordered by the clock at each place, going forward round the 24 hours. The list starts with the place whose clock is closest to the projector's own time zone; if one place is as far behind as another is ahead, the one behind comes first. A view with no place on the ground (the Space Station) is last. The order is set when you open the list from the main screen and stays until you leave it.
+- The list scrolls: keep pressing DOWN.
 - The list updates by itself, with no new APK. A published change shows the second time you open the list after it: the first open fetches it (at most once an hour), the next one shows it.
 - Without a network you see the list last fetched, or the one that came with the app.
 
@@ -35,7 +56,7 @@ The pictures are illustrations kept on the TV, not what is on air now.
 
 ## Privacy
 
-While the list is open, and only then, Halo TV makes two kinds of anonymous request: the pictures from YouTube's image server (`i.ytimg.com`) when a picture is not yet stored on the TV, and the list itself from the project's repository on GitHub (`raw.githubusercontent.com`), at most once an hour. Google and GitHub see the TV's IP address, the platform's usual `User-Agent` and which file was asked for. No key, cookie or identifier is added, and the **Предложения** switch does not affect it. What the YouTube app collects is governed by YouTube.
+While the list is open, and only then, Halo TV makes two kinds of anonymous request: the pictures from YouTube's image server (`i.ytimg.com`) when a picture is not yet stored on the TV, and the list itself from the project's repository on GitHub (`raw.githubusercontent.com`), at most once an hour. Your own views add only the picture requests for their videos. Google and GitHub see the TV's IP address, the platform's usual `User-Agent` and which file was asked for. No key, cookie or identifier is added, and the **Предложения** switch does not affect it. What the YouTube app collects is governed by YouTube.
 
 ## Publishing a changed list (maintainer)
 

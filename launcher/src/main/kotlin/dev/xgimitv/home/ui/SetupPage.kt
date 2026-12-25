@@ -31,6 +31,7 @@ import dev.xgimitv.home.core.setup.SetupPhase
 import dev.xgimitv.home.core.setup.SetupSession
 import dev.xgimitv.home.core.shelf.FeedKind
 import dev.xgimitv.home.core.text.RuText
+import dev.xgimitv.home.core.window.WindowOwn
 import dev.xgimitv.home.data.SetupServer
 import java.security.SecureRandom
 
@@ -41,7 +42,11 @@ import java.security.SecureRandom
 class SetupPage(private val activity: MainActivity, private val ui: Ui, private val mode: SetupMode) : Page() {
     private val shelf = activity.app.shelf
     private val random = SecureRandom()
-    private val session = SetupSession(mode, System.currentTimeMillis()) { SetupCode.generate(random) }
+    private val session = SetupSession(
+        mode,
+        System.currentTimeMillis(),
+        prefill = if (mode == SetupMode.WINDOW_SEARCH) activity.app.store.windowQuery else "",
+    ) { SetupCode.generate(random) }
     private var server: SetupServer? = null
     private var host: String? = null
     private var port = 0
@@ -55,6 +60,8 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
             SetupMode.PLAYLIST -> "Свой плейлист"
             SetupMode.SEARCH -> "Поиск в RTVE"
             SetupMode.PLACE -> "Место для погоды"
+            SetupMode.WINDOW_VIEW -> "Свой вид"
+            SetupMode.WINDOW_SEARCH -> "Поиск на YouTube"
         },
     )
     private val header = ui.headerRight(view)
@@ -63,7 +70,17 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
     private val address = ui.text("", 28, ui.colors.fg1)
     private val entry = ui.row()
     private val field = EditText(ui.context)
-    private val check = ui.action("Проверить") { submit() }
+
+    /** The second line of an own view: its name, beside the button. */
+    private val nameRow = if (mode == SetupMode.WINDOW_VIEW) ui.row() else null
+    private val nameField = nameRow?.let { EditText(ui.context) }
+    private val check = ui.action(
+        when (mode) {
+            SetupMode.WINDOW_VIEW -> "Добавить"
+            SetupMode.WINDOW_SEARCH -> "Сохранить"
+            else -> "Проверить"
+        },
+    ) { submit() }
     private val cards = ui.column()
     private val hintLater = Runnable { if (session.showHint(System.currentTimeMillis())) hint() }
 
@@ -72,7 +89,8 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
         buildEntry()
         view.addView(pairing, ui.at(96, 150, 1728, 416))
         view.addView(entry, ui.at(96, 606, 1728, 80))
-        view.addView(cards, ui.at(96, 726, 1200, Ui.WRAP))
+        nameRow?.let { view.addView(it, ui.at(96, 702, 1728, 80)) }
+        view.addView(cards, ui.at(96, if (nameRow == null) 726 else 822, 1200, Ui.WRAP))
         start()
     }
 
@@ -82,7 +100,8 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
 
     override fun onKey(code: Int): Boolean {
         // RIGHT at the end of the text goes to the button; inside the text it moves the cursor.
-        if (code == KeyEvent.KEYCODE_DPAD_RIGHT && field.isFocused && field.selectionEnd == field.length()) {
+        val last = nameField ?: field
+        if (code == KeyEvent.KEYCODE_DPAD_RIGHT && last.isFocused && last.selectionEnd == last.length()) {
             check.view.requestFocus()
             return true
         }
@@ -109,6 +128,8 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
             SetupMode.PLAYLIST -> "Вставьте адрес"
             SetupMode.SEARCH -> "Введите название"
             SetupMode.PLACE -> "Вставьте координаты"
+            SetupMode.WINDOW_VIEW -> "Вставьте ссылку и название"
+            SetupMode.WINDOW_SEARCH -> "Напишите запрос"
         }
         pairing.addView(
             ui.column().apply {
@@ -121,7 +142,7 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
                     ui.size(Ui.WRAP, Ui.WRAP, top = 12),
                 )
                 addView(
-                    ui.text("2. $write на телефоне и нажмите «Отправить»", 32, weight = Weight.STRONG),
+                    ui.text("2. $write на телефоне и нажмите «${PhonePage.button(mode)}»", 32, weight = Weight.STRONG),
                     ui.size(Ui.WRAP, Ui.WRAP, top = 32),
                 )
                 addView(ui.text("Телефон и проектор — в одной сети Wi‑Fi", 24, ui.colors.fg2), ui.size(Ui.WRAP, Ui.WRAP, top = 12))
@@ -142,8 +163,27 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
             SetupMode.PLAYLIST -> "Или введите адрес списка здесь"
             SetupMode.SEARCH -> "Или введите название здесь"
             SetupMode.PLACE -> "Или введите координаты здесь"
+            SetupMode.WINDOW_VIEW -> "Или вставьте ссылку здесь"
+            SetupMode.WINDOW_SEARCH -> "Или напишите запрос здесь"
         }
-        field.apply {
+        val uri = mode == SetupMode.PLAYLIST || mode == SetupMode.WINDOW_VIEW
+        input(field, hint, uri, last = nameField == null)
+        entry.addView(field, ui.size(1200, 80))
+        val name = nameField
+        if (name != null) {
+            input(name, "Название", uri = false, last = true)
+            nameRow!!.addView(name, ui.size(1200, 80))
+        }
+        (nameRow ?: entry).addView(check.view, ui.size(Ui.WRAP, 72, left = 16))
+        if (mode == SetupMode.WINDOW_SEARCH) {
+            field.setText(activity.app.store.windowQuery)
+            field.setSelection(field.length())
+        }
+    }
+
+    /** One text field of the screen; Done in the [last] one submits, in one before it goes on. */
+    private fun input(box: EditText, hint: String, uri: Boolean, last: Boolean) {
+        box.apply {
             this.hint = hint
             setTextColor(ui.colors.fg1)
             setHintTextColor(ui.colors.fg2)
@@ -152,26 +192,25 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
             setPadding(ui.px(32), 0, ui.px(32), 0)
             isSingleLine = true
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
-                if (mode == SetupMode.PLAYLIST) InputType.TYPE_TEXT_VARIATION_URI else 0
-            imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                if (uri) InputType.TYPE_TEXT_VARIATION_URI else 0
+            val done = if (last) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT
+            imeOptions = done or EditorInfo.IME_FLAG_NO_EXTRACT_UI
             // Nothing the launcher's autofill or the system should keep.
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
             setOnEditorActionListener { _, action, _ ->
                 if (action == EditorInfo.IME_ACTION_DONE) {
-                    hideKeyboard()
+                    hideKeyboard(box)
                     submit()
                 }
                 action == EditorInfo.IME_ACTION_DONE
             }
         }
-        FocusStyle.apply(ui, field, 20, scale = false)
-        entry.addView(field, ui.size(1200, 80))
-        entry.addView(check.view, ui.size(Ui.WRAP, 72, left = 16))
+        FocusStyle.apply(ui, box, 20, scale = false)
     }
 
-    private fun hideKeyboard() {
+    private fun hideKeyboard(box: EditText) {
         (activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
-            .hideSoftInputFromWindow(field.windowToken, 0)
+            .hideSoftInputFromWindow(box.windowToken, 0)
     }
 
     // ---- server ----
@@ -236,6 +275,8 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
             SetupMode.PLAYLIST -> "введите адрес"
             SetupMode.SEARCH -> "введите название"
             SetupMode.PLACE -> "введите координаты"
+            SetupMode.WINDOW_VIEW -> "вставьте ссылку"
+            SetupMode.WINDOW_SEARCH -> "напишите запрос"
         }
         cards.removeAllViews()
         cards.addView(
@@ -247,8 +288,9 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
     // ---- submissions ----
 
     private fun submit() {
-        val value = session.submitFromTv(field.text.toString()) ?: return
-        field.setText("")
+        val value = session.submitFromTv(field.text.toString(), nameField?.text?.toString().orEmpty()) ?: return
+        // What «Окно» refuses stays in the fields; a key or an address is not left on the wall.
+        if (mode != SetupMode.WINDOW_VIEW && mode != SetupMode.WINDOW_SEARCH) field.setText("")
         run(value) { }
     }
 
@@ -299,10 +341,53 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
                 reply(session.finish(result))
                 answered(result)
             }
+            SetupMode.WINDOW_VIEW -> {
+                val store = activity.app.store
+                val own = store.windowOwn
+                val name = session.name
+                when (val checked = WindowOwn.check(value.value, name, activity.app.windowList.shown, store.windowHidden, own)) {
+                    is WindowOwn.Checked.Added -> {
+                        store.windowOwn = own + checked.view
+                        accepted(reply, WindowOwn.view(checked.view).id)
+                    }
+                    is WindowOwn.Checked.Refused -> {
+                        // What the phone sent is shown on the TV too, the cursor at its end: RIGHT reaches the button.
+                        field.setText(value.value)
+                        field.setSelection(field.length())
+                        nameField?.setText(name)
+                        nameField?.run { setSelection(length()) }
+                        refused(reply, checked.text)
+                    }
+                }
+            }
+            SetupMode.WINDOW_SEARCH -> {
+                val entered = WindowOwn.query(value.value)
+                if (entered != null) {
+                    activity.app.store.windowQuery = entered
+                    accepted(reply, WindowPage.SEARCH)
+                } else {
+                    field.setText(value.value)
+                    field.setSelection(field.length())
+                    val twoLines = value.value.trim().any(Char::isISOControl)
+                    refused(reply, if (twoLines) "Запрос — в одну строку" else "Запрос — до ${WindowOwn.MAX_QUERY} знаков")
+                }
+            }
         }
     }
 
-    private fun answered(result: CheckResult) {
+    /** The screen closes, and its server with it, once the answer is on its way; «Окно» focuses [id]. */
+    private fun accepted(reply: (PageResponse) -> Unit, id: String) {
+        reply(session.finish(CheckResult.ACCEPTED))
+        view.post { activity.windowEntered(id) }
+    }
+
+    private fun refused(reply: (PageResponse) -> Unit, problem: String) {
+        reply(session.refuse(problem))
+        answered(CheckResult.REJECTED, problem)
+    }
+
+    /** [problem] is the reason in words, when the check gives one. */
+    private fun answered(result: CheckResult, problem: String? = null) {
         // The screen may have been left while the check ran.
         if (session.phase == SetupPhase.CLOSED) return
         qr.alpha = 1f
@@ -328,14 +413,14 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
                 return
             }
             CheckResult.REJECTED -> {
-                val title = when (mode) {
+                val title = problem ?: when (mode) {
                     SetupMode.KEY -> "TMDB не принял этот ключ"
                     SetupMode.PLACE -> "Это не координаты"
                     else -> "По этому адресу нет списка каналов"
                 }
                 val example = if (mode == SetupMode.PLACE) "Нужны два числа, например 55.75, 37.62. " else ""
                 cards.addView(
-                    ui.notice(title, "${example}Отправьте ещё раз: код на экране новый.", R.drawable.ic_alert),
+                    ui.notice(title, if (server != null) "${example}Отправьте ещё раз: код на экране новый." else null, R.drawable.ic_alert),
                     ui.size(Ui.MATCH, Ui.WRAP),
                 )
             }

@@ -43,7 +43,7 @@ data class HomeInputs(
     val ctx: TipContext,
     val status: StatusInputs = StatusInputs(),
     /** Views in the «Окно» preset; 0 leaves the tile out. */
-    val windowViews: Int = 0,
+    val windowViews: Int? = null,
 )
 
 /**
@@ -86,7 +86,7 @@ object HomeBuilder {
     }
 
     /** The shelf zone in its fixed order (ux M-1): a tile is absent only when config switches its source off. */
-    private fun content(shelf: ShelfAvailability, windowViews: Int, ctx: TipContext): List<HomeItem> = listOfNotNull(
+    private fun content(shelf: ShelfAvailability, windowViews: Int?, ctx: TipContext): List<HomeItem> = listOfNotNull(
         ContentItem(
             id = "content:continue",
             label = "Продолжить",
@@ -149,7 +149,7 @@ object HomeBuilder {
     }
 
     /** Needs no setup and no network: the list ships with the app. */
-    private fun window(views: Int): ContentItem? = if (views == 0) {
+    private fun window(views: Int?): ContentItem? = if (views == null) {
         null
     } else {
         ContentItem("content:window", "Окно", ContentKind.WINDOW, RuText.count(views, "вид", "вида", "видов"), setup = false)

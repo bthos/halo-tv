@@ -9,8 +9,10 @@ import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.animation.LinearInterpolator
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -196,4 +198,56 @@ class Button(private val ui: Ui, label: String, icon: Int? = null, private val p
 fun Ui.receipt(text: String): LinearLayout = row().apply {
     addView(View(context).apply { setBackgroundColor(colors.accent) }, size(3, Ui.MATCH))
     addView(this@receipt.text(text, 24, colors.fg2), size(Ui.WRAP, Ui.WRAP, left = 16))
+}
+
+/**
+ * A removal question over [host]: «Оставить», which has focus, and «Убрать». LEFT and RIGHT stay between the two, and
+ * BACK keeps.
+ */
+class Question(private val ui: Ui, private val host: FrameLayout) {
+    private var scrim: View? = null
+    /** The view the open question is about; null when none is up. */
+    var about: View? = null
+        private set
+    private var answers: List<View> = emptyList()
+
+    /** [about] gets focus back when the answer is to keep. */
+    fun ask(about: View, title: String, line: String, remove: () -> Unit) {
+        // The release of a held OK is not a press of «Оставить»: a button clicks only for a press it saw begin.
+        val keep = ui.action("Оставить", primary = true) { close() }
+        val drop = ui.action("Убрать") {
+            close()
+            remove()
+        }
+        val card = ui.notice(title, line, buttons = arrayOf(keep, drop))
+        val over = ui.frame().apply {
+            setBackgroundColor(ui.colors.wall and 0x00FFFFFF or (0xD9 shl 24))
+            addView(card, FrameLayout.LayoutParams(ui.px(900), -2, Gravity.CENTER))
+        }
+        scrim = over
+        this.about = about
+        answers = listOf(keep.view, drop.view)
+        host.addView(over, FrameLayout.LayoutParams(-1, -1))
+        keep.view.requestFocus()
+    }
+
+    /** True while the question is up: a D-pad key then moves between its buttons only. */
+    fun onKey(code: Int): Boolean {
+        if (scrim == null) return false
+        if (code == KeyEvent.KEYCODE_DPAD_LEFT) answers.first().requestFocus()
+        if (code == KeyEvent.KEYCODE_DPAD_RIGHT) answers.last().requestFocus()
+        return true
+    }
+
+    /** False when there was no question to close. */
+    fun close(): Boolean {
+        val over = scrim ?: return false
+        scrim = null
+        // Focus goes back first: removing the focused button would hand it to some other view for a moment.
+        about?.requestFocus()
+        about = null
+        answers = emptyList()
+        host.removeView(over)
+        return true
+    }
 }

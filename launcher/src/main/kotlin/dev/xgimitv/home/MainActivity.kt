@@ -92,6 +92,7 @@ import dev.xgimitv.home.data.InstalledApp
 import dev.xgimitv.home.data.PushedFiles
 import dev.xgimitv.home.core.screensaver.DayPart
 import dev.xgimitv.home.core.screensaver.SaverHost
+import dev.xgimitv.home.core.window.WindowOwn
 import dev.xgimitv.home.core.window.WindowView
 import dev.xgimitv.home.core.window.WindowViews
 import dev.xgimitv.home.data.tipContext
@@ -532,9 +533,15 @@ class MainActivity : Activity() {
                 shelf = app.shelf.availability(),
                 ctx = app.tipContext(settled.atMs, settled.cards, settled.paused, settled.justClosed, settled.justClosedKey),
                 status = statusInputs(),
-                windowViews = app.windowList.latest.size,
+                windowViews = windowCount(),
             ),
         )
+    }
+
+    /** The views the «Окно» tile speaks of: what is not hidden, own ones included. */
+    private fun windowCount(): Int {
+        val hidden = app.store.windowHidden
+        return app.windowList.latest.count { it.key !in hidden } + app.store.windowOwn.size
     }
 
     /** The inputs the framework lists; a vendor HDMI player with no listed HDMI input still gets one HDMI tile. */
@@ -725,6 +732,18 @@ class MainActivity : Activity() {
 
     fun openWeatherPlace() = openSetup(SetupMode.PLACE)
 
+    fun openWindowView() = openSetup(SetupMode.WINDOW_VIEW)
+
+    fun openWindowSearchSetup() = openSetup(SetupMode.WINDOW_SEARCH)
+
+    /** An own view or a query was accepted: the setup screen closes and «Окно» shows the result under focus. */
+    fun windowEntered(id: String) {
+        if (nav.top != Screen.SETUP) return
+        val pop = nav.pop() ?: return
+        nav = pop.stack
+        render(pop.below.copy(id = id))
+    }
+
     /** The setup screen closes, and its server with it: «Готово», screen off, the screensaver, leaving the launcher. */
     fun leaveSetup() {
         if (nav.top == Screen.SETUP) back()
@@ -833,6 +852,11 @@ class MainActivity : Activity() {
 
     /** A live view is a launch of the YouTube app and nothing else (virtual-window AC-7). True when it started. */
     fun openWindow(view: WindowView): Boolean = openLink(WindowViews.link(view), "YouTube")
+
+    /** YouTube's results for the query of the search row; recorded as a view is. True when it started. */
+    fun openWindowSearch(): Boolean = openLink(WindowOwn.results(app.store.windowQuery), "YouTube")
+
+    fun windowViewHidden() = post(Message(APP_SOURCE, "Вид скрыт. Вернуть — внизу списка"), showNow = true)
 
     fun openLive(channel: LiveChannel) {
         val link = RtveLinks.channel(channel.idAsset) ?: return

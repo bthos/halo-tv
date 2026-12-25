@@ -94,6 +94,13 @@ class ShelfHomeTest {
     }
 
     @Test
+    fun theWindowTileStaysWithNoVisibleViews() {
+        val window = withWindow(ShelfAvailability(), views = 0).content.last() as ContentItem
+        assertEquals("content:window", window.id)
+        assertEquals("0 видов", window.status)
+    }
+
+    @Test
     fun withRtveOffTheWindowTileIsFifth() {
         val ids = withWindow(ShelfAvailability(rtve = null)).content.map { it.id }
         assertEquals(

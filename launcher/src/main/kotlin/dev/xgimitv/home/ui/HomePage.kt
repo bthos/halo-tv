@@ -1,13 +1,11 @@
 package dev.xgimitv.home.ui
 
-import android.animation.ValueAnimator
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
-import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -16,7 +14,6 @@ import dev.xgimitv.home.MainActivity
 import dev.xgimitv.home.R
 import dev.xgimitv.home.core.confirm.ArmedConfirm
 import dev.xgimitv.home.core.confirm.ConfirmPolicy
-import dev.xgimitv.home.core.confirm.HoldToRemove
 import dev.xgimitv.home.core.home.Announcement
 import dev.xgimitv.home.core.home.AppItem
 import dev.xgimitv.home.core.home.BackResult
@@ -71,16 +68,7 @@ class HomePage(
     private var armedId: String? = null
     private val disarmLater = Runnable { disarm() }
 
-    /** A dock tile under a held OK, and what has to be undone when the hold ends. */
-    private class Held(val tile: View, val fill: TimedBar, val shrink: ValueAnimator?, val complete: Runnable)
-
-    private val hold = HoldToRemove()
-    private var held: Held? = null
-
-    /** The removal question over Home, and the tile it is about; its buttons are «Оставить» and «Убрать». */
-    private var question: View? = null
-    private var asked: View? = null
-    private var answers: List<View> = emptyList()
+    private val hold = HoldOk(ui)
 
     private val clock = ui.text("", 40, weight = Weight.DISPLAY)
     private var bigClock: TextView? = null
@@ -95,6 +83,8 @@ class HomePage(
     private var rebuildingStrip = false
     private var roomWindow = Viewport.of(model.room.size, COLUMN_ROWS)
     private var contentWindow = Viewport.of(model.content.size, COLUMN_ROWS)
+
+    private val question: Question by lazy { Question(ui, view) }
 
     override val view: FrameLayout = ui.screen().apply {
         addView(
@@ -145,6 +135,7 @@ class HomePage(
     }
 
     override fun onKey(code: Int): Boolean {
+        if (question.onKey(code)) return true
         val key = when (code) {
             KeyEvent.KEYCODE_DPAD_UP -> Key.UP
             KeyEvent.KEYCODE_DPAD_DOWN -> Key.DOWN
@@ -152,21 +143,12 @@ class HomePage(
             KeyEvent.KEYCODE_DPAD_RIGHT -> Key.RIGHT
             else -> return false
         }
-        if (question != null) {
-            // Focus stays in the question.
-            if (key == Key.LEFT) answers.first().requestFocus()
-            if (key == Key.RIGHT) answers.last().requestFocus()
-            return true
-        }
         focusTo(HomeFocus.move(model, focus, key))
         return true
     }
 
     override fun onBack(): Boolean {
-        if (question != null) {
-            closeQuestion()
-            return true
-        }
+        if (question.close()) return true
         disarm()
         when (val result = HomeFocus.back(model, focus)) {
             is BackResult.MoveTo -> focusTo(result.focus)
@@ -374,103 +356,17 @@ class HomePage(
             setOnClickListener { activate(item) }
         }
         views[item.id] = tile
-        FocusStyle.apply(ui, tile, Tile.RADIUS) { has -> if (has) focused(item.id) else if (held?.tile === tile) endHold() }
-        if (item is AppItem) removeFromDock?.let { remove -> onHoldOk(tile, item, remove) }
+        FocusStyle.apply(ui, tile, Tile.RADIUS) { has -> if (has) focused(item.id) else hold.focusLost(tile) }
+        if (item is AppItem) {
+            removeFromDock?.let { remove -> hold.attach(tile, "убрать", HELD_SCALE) { removal(tile, item, remove) } }
+        }
         return tile
-    }
-
-    /**
-     * Hold OK to remove: the tile reacts from the first moment and for as long as the key is down (AC-9). The key is
-     * handled here, so the view's own click and long click never fire from the remote.
-     */
-    private fun onHoldOk(tile: View, item: AppItem, remove: (AppItem) -> Unit) {
-        // For an accessibility service's long click; a remote never gets this far.
-        tile.setOnLongClickListener {
-            removal(tile, item, remove)
-            true
-        }
-        tile.setOnKeyListener { _, code, event ->
-            if (code != KeyEvent.KEYCODE_DPAD_CENTER && code != KeyEvent.KEYCODE_ENTER && code != KeyEvent.KEYCODE_NUMPAD_ENTER) {
-                return@setOnKeyListener false
-            }
-            if (event.action == KeyEvent.ACTION_DOWN) {
-                if (hold.press(event.repeatCount, event.eventTime)) startHold(tile) { removal(tile, item, remove) }
-            } else {
-                val open = hold.release(event.eventTime)
-                endHold()
-                if (open) tile.performClick()
-            }
-            true
-        }
-    }
-
-    private fun startHold(tile: View, completed: () -> Unit) {
-        val fill = ui.holdBar(Tile.RADIUS, HoldToRemove.HOLD_MS)
-        fill.setBounds(0, 0, tile.width, tile.height)
-        tile.overlay.add(fill)
-        val shrink = if (!ui.animate) {
-            null
-        } else {
-            ValueAnimator.ofFloat(tile.scaleX, HELD_SCALE).apply {
-                duration = HoldToRemove.HOLD_MS
-                interpolator = LinearInterpolator()
-                addUpdateListener {
-                    tile.scaleX = it.animatedValue as Float
-                    tile.scaleY = tile.scaleX
-                }
-                start()
-            }
-        }
-        val complete = Runnable {
-            if (!hold.complete()) return@Runnable
-            endHold()
-            // Not when something else has come over Home while the key was down.
-            if (tile.isFocused && tile.hasWindowFocus()) completed()
-        }
-        held = Held(tile, fill, shrink, complete)
-        tile.postDelayed(complete, HoldToRemove.HOLD_MS)
-    }
-
-    private fun endHold() {
-        val current = held ?: return
-        held = null
-        hold.cancel()
-        current.tile.removeCallbacks(current.complete)
-        current.tile.overlay.remove(current.fill)
-        current.fill.stop()
-        current.shrink?.let {
-            it.cancel()
-            val scale = if (current.tile.isFocused) FocusStyle.SCALE else 1f
-            current.tile.animate().scaleX(scale).scaleY(scale).setDuration(FocusStyle.DURATION_MS).start()
-        }
     }
 
     /** A completed hold: removes at once, or asks first (AC-10). */
     private fun removal(tile: View, item: AppItem, remove: (AppItem) -> Unit) {
         if (!activity.app.store.confirmRemoval) return remove(item)
-        // The release of the held OK is not a press of «Оставить»: a button clicks only for a press it saw begin.
-        val keep = ui.action("Оставить", primary = true) { closeQuestion() }
-        val drop = ui.action("Убрать") { remove(item) }
-        val card = ui.notice("Убрать «${item.label}» из дока?", "Приложение останется в «Приложениях»", buttons = arrayOf(keep, drop))
-        val scrim = ui.frame().apply {
-            setBackgroundColor(ui.colors.wall and 0x00FFFFFF or (0xD9 shl 24))
-            addView(card, FrameLayout.LayoutParams(ui.px(900), -2, Gravity.CENTER))
-        }
-        question = scrim
-        asked = tile
-        answers = listOf(keep.view, drop.view)
-        view.addView(scrim, FrameLayout.LayoutParams(-1, -1))
-        keep.view.requestFocus()
-    }
-
-    private fun closeQuestion() {
-        val scrim = question ?: return
-        question = null
-        // Focus goes back first: removing the focused button would hand it to some other view for a moment.
-        asked?.requestFocus()
-        asked = null
-        answers = emptyList()
-        view.removeView(scrim)
+        question.ask(tile, "Убрать «${item.label}» из дока?", "Приложение останется в «Приложениях»") { remove(item) }
     }
 
     // ---- strip ----

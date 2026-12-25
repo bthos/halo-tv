@@ -2,6 +2,7 @@ package dev.xgimitv.home.core.window
 
 import dev.xgimitv.home.core.shelf.ShelfLink
 import dev.xgimitv.home.core.shelf.ShelfLinks
+import dev.xgimitv.home.core.home.keepOrder
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -9,19 +10,23 @@ import java.util.Locale
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** One live view of the «Окно» list. [key] names the entry for good; [videoId] changes when its stream is replaced. */
+/**
+ * One view of the «Окно» list. [key] names the entry for good; [videoId] changes when its stream is replaced. An own
+ * view of the user has no place, so no [zone] and no [source].
+ */
 data class WindowView(
     val key: String,
     val place: String,
     val what: String,
     val source: String,
-    val zone: ZoneId,
+    val zone: ZoneId?,
     val videoId: String,
 ) {
     val id: String get() = "window:$key"
+    val own: Boolean get() = zone == null
 }
 
-/** The list of live views: what a file of it may hold, its order, and what is asked of the network for it. */
+/** The list of views: what a file of it may hold, its order, and what is asked of the network for it. */
 object WindowViews {
     /** Where the list is published: a push to `main` changes it for every installed unit. */
     const val LIST_URL = "https://raw.githubusercontent.com/bthos/halo-tv/main/presets/window/views.json"
@@ -31,12 +36,11 @@ object WindowViews {
     const val MAX_VIEWS = 48
 
     private const val ASK_EVERY_MS = 60 * 60 * 1000L
-    private const val MORNING = 6 * 60
     private const val DAY = 24 * 60
-    private val KEY = Regex("[a-z0-9-]{1,40}")
+    internal val KEY = Regex("[a-z0-9-]{1,40}")
     /** A published file may carry fields that only a newer APK reads. */
     private val JSON = Json { ignoreUnknownKeys = true }
-    private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
+    internal val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
     private val H24 = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
     private val H12 = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
 
@@ -90,20 +94,50 @@ object WindowViews {
     }
 
     /**
-     * [views] by the clock at each place at [nowMs], from 06:00 round to 05:59. Equal times keep their order, and
-     * views with no place on the ground come last.
+     * Published [views] by the clock at each place at [nowMs], ascending round the 24 hours, starting with the one that
+     * reads closest to the clock in [home], the projector's zone; of two equally close, with the one behind. Equal times
+     * keep their order, and views with no place on the ground come last.
      */
-    fun ordered(views: List<WindowView>, nowMs: Long): List<WindowView> {
+    fun ordered(views: List<WindowView>, nowMs: Long, home: ZoneId): List<WindowView> {
         val now = Instant.ofEpochMilli(nowMs)
-        return views.sortedBy {
-            if (it.zone.id == "UTC") {
-                DAY
-            } else {
-                val there = now.atZone(it.zone)
-                (there.hour * 60 + there.minute - MORNING).mod(DAY)
+        val homeSeconds = home.rules.getOffset(now).totalSeconds
+        // Minutes each place reads ahead of home, round the clock; null off the ground.
+        val ahead = views.map { view ->
+            view.zone?.takeIf { it.id != "UTC" }
+                ?.let { ((it.rules.getOffset(now).totalSeconds - homeSeconds) / 60).mod(DAY) }
+        }
+        var first = 0
+        var nearest = Int.MAX_VALUE
+        for (minutes in ahead) {
+            if (minutes == null) continue
+            // Twice the distance, plus one for a place ahead: the place behind wins a tie.
+            val rank = if (minutes <= DAY / 2) minutes * 2 + 1 else (DAY - minutes) * 2
+            if (rank < nearest) {
+                nearest = rank
+                first = minutes
             }
         }
+        return views.indices
+            .sortedBy { i -> ahead[i]?.let { (it - first).mod(DAY) } ?: DAY }
+            .map(views::get)
     }
+
+    /**
+     * Every view of the screen, hidden ones included: the published ones by local time, then the [own] ones as added.
+     * [order] is the order of ids the user left, null on a fresh open.
+     */
+    fun listed(
+        published: List<WindowView>,
+        own: List<OwnView>,
+        order: List<String>?,
+        nowMs: Long,
+        home: ZoneId,
+    ): List<WindowView> =
+        keepOrder(ordered(published, nowMs, home) + own.map(WindowOwn::view), order) { it.id }
+
+    /** [listed] without the hidden presets. They are hidden after ordering, so a restored one is back in its place. */
+    fun visible(listed: List<WindowView>, hidden: Set<String>): List<WindowView> =
+        listed.filterNot { !it.own && it.key in hidden }
 
     /** Whether to ask for the list again: never asked, an hour since the last answer, or the clock was set back. */
     fun refreshDue(checkedAtMs: Long?, nowMs: Long): Boolean =
@@ -112,11 +146,13 @@ object WindowViews {
     /** The stream in the YouTube TV app, the same way as a trailer. */
     fun link(view: WindowView): ShelfLink = requireNotNull(ShelfLinks.trailer(view.videoId))
 
-    fun thumbnail(view: WindowView): String = "https://i.ytimg.com/vi/${view.videoId}/mqdefault_live.jpg"
+    fun thumbnail(view: WindowView): String =
+        "https://i.ytimg.com/vi/${view.videoId}/${if (view.own) "mqdefault" else "mqdefault_live"}.jpg"
 
-    /** The clock at the place: «там 09:40», or «UTC 16:40» for a view that has no place on the ground. */
+    /** The clock at the place: «там 09:40», «UTC 16:40» for a view off the ground, nothing for an own view. */
     fun localTime(view: WindowView, nowMs: Long, h24: Boolean): String {
-        val time = (if (h24) H24 else H12).format(Instant.ofEpochMilli(nowMs).atZone(view.zone))
-        return if (view.zone.id == "UTC") "UTC $time" else "там $time"
+        val zone = view.zone ?: return ""
+        val time = (if (h24) H24 else H12).format(Instant.ofEpochMilli(nowMs).atZone(zone))
+        return if (zone.id == "UTC") "UTC $time" else "там $time"
     }
 }

@@ -205,6 +205,70 @@ class SetupSessionTest {
         assertFalse(s.showHint(openedAt + 120_000), "the phone got through")
     }
 
+    // ---- virtual-window Tier B ----
+
+    private fun postView(code: String, link: String, name: String) =
+        PageRequest("POST", "/$code", "v=" + URLEncoder.encode(link, "UTF-8") + "&n=" + URLEncoder.encode(name, "UTF-8"))
+
+    @Test
+    fun aViewFormSubmitsItsLinkAndNameAndAnEmptyLinkIsStillAnswered() {
+        val s = session(SetupMode.WINDOW_VIEW)
+        val form = s.reply(get(first)).body
+        for (text in listOf("name=\"v\"", "name=\"n\"", "maxlength=\"40\"", "Название", "Добавить на проектор")) {
+            assertTrue(text in form, "missing: $text")
+        }
+        val link = "https://youtu.be/nviU2HYj-Jc?si=x&t=5"
+        assertEquals(link, s.check(postView(first, link, "Моя гавань & пирс")).value.value)
+        assertEquals("Моя гавань & пирс", s.name)
+        assertTrue("Вид добавлен" in s.finish(CheckResult.ACCEPTED).body)
+
+        val empty = session(SetupMode.WINDOW_VIEW)
+        assertEquals("", empty.check(postView(first, "  ", "Пирс")).value.value)
+        assertEquals("Пирс", empty.name)
+
+        val tv = session(SetupMode.WINDOW_VIEW)
+        assertEquals("", assertNotNull(tv.submitFromTv(" ", "Пирс")).value)
+        assertEquals("Пирс", tv.name)
+        assertEquals(SetupPhase.CHECKING, tv.phase)
+    }
+
+    @Test
+    fun aRefusedViewKeepsBothValuesEscapedUnderANewCode() {
+        val s = session(SetupMode.WINDOW_VIEW)
+        s.check(postView(first, "</textarea><script>link", "\"><script>name"))
+
+        val page = s.refuse("Это не ссылка на видео YouTube")
+
+        assertEquals(200, page.status)
+        assertTrue("Это не ссылка на видео YouTube" in page.body)
+        assertTrue("&lt;/textarea&gt;&lt;script&gt;link" in page.body, "the link is kept")
+        assertTrue("&quot;&gt;&lt;script&gt;name" in page.body, "the name is kept")
+        assertFalse("<script>" in page.body)
+        assertTrue("action=\"/$second\"" in page.body)
+        assertEquals(second, s.code)
+        assertEquals(SetupPhase.REJECTED, s.phase)
+        assertExpired(s.reply(get(first)))
+        assertEquals("https://youtu.be/x", s.check(postView(second, "https://youtu.be/x", "Пирс")).value.value)
+    }
+
+    @Test
+    fun theSearchFormIsPrefilledAndAnEmptyQueryChangesNothing() {
+        val codes = ArrayDeque(listOf(first, second))
+        val s = SetupSession(SetupMode.WINDOW_SEARCH, openedAt, prefill = "горы & <море>") { codes.removeFirst() }
+        val form = s.reply(get(first)).body
+        assertTrue(">горы &amp; &lt;море&gt;</textarea>" in form, "prefilled with the current query")
+        assertTrue("maxlength=\"100\"" in form)
+        assertTrue("Отправить на проектор" in form)
+
+        assertEquals(200, s.reply(post(first, "   ")).status)
+        assertNull(s.submitFromTv("  "))
+        assertEquals(first, s.code)
+        assertEquals(SetupPhase.WAITING, s.phase)
+
+        assertEquals("водопады", s.check(post(first, " водопады ")).value.value)
+        assertTrue("Запрос изменён" in s.finish(CheckResult.ACCEPTED).body)
+    }
+
     // ---- wire ----
 
     private fun read(text: String) = HttpRequests.read(text.toByteArray().inputStream())
