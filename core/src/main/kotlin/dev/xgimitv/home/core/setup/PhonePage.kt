@@ -192,7 +192,7 @@ object PhonePage {
             "button{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:999px;background:#ffa94d;color:#1c0f02;font:800 18px system-ui,sans-serif}" +
             "button:disabled{background:#4a3726;color:#d9c7b5}" +
             ".how{margin:18px 0 0;padding:16px 0 0;border-top:1px solid #3a2c20;font-size:14px;color:#bdb5ad}.how b{color:#f5f1ec}.how ol{margin:8px 0 10px;padding-left:20px}.how li{margin-bottom:4px}" +
-            ".link{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px solid #6b4a2c;border-radius:999px;color:#ffa94d;font-weight:700;text-decoration:none}" +
+            ".link{display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 18px;text-align:center;overflow-wrap:anywhere;border:1px solid #6b4a2c;border-radius:24px;color:#ffa94d;font-weight:700;text-decoration:none}" +
             ".state{text-align:center;padding:34px 18px}.state svg{margin-bottom:16px}.state p{margin:8px 0 0;color:#bdb5ad}" +
             ".msg{display:flex;gap:10px;margin:0 0 16px;padding:14px;border-radius:14px}.msg svg{flex:none}" +
             ".bad{background:#3d1c17;color:#ffd9d2;border:1px solid #ff8a75}.warn{background:#35290f;color:#ffe9b8;border:1px solid #e6bc55}" +

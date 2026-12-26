@@ -17,8 +17,7 @@ internal object HaPages {
             val address = PhonePage.escape(it.base)
             // The address passed the parser, so it holds no quote that could leave the script.
             """<p><a class="link" href="#" onclick="document.getElementById('v').value='$address';return false">""" +
-                """Найден в вашей сети: $address — подставить</a></p>""" +
-                if (it.cleartext) PhonePage.message("warn", HaAddress.CLEARTEXT_WARNING) else ""
+                """Найден в вашей сети: $address — подставить</a></p>"""
         }.orEmpty()
         val body = """<div class="card"><h1>$TITLE</h1>$notice""" +
             """<form method="post" action="/$code" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='Проверяю…'">""" +
@@ -32,7 +31,7 @@ internal object HaPages {
         return PageResponse(200, PhonePage.page(TITLE, body))
     }
 
-    /** The stop before HA's sign-in over `http://`. */
+    /** The stop before HA's sign-in over `http://`: the phone's one warning of a linking flow. */
     fun cleartext(url: String): PageResponse {
         val body = """<div class="card"><h1>$TITLE</h1>""" +
             PhonePage.message("warn", HaAddress.CLEARTEXT_WARNING) +

@@ -115,9 +115,12 @@ class HaSetupSessionTest {
         assertNull(page.location)
         assertTrue(warning in page.body)
         assertTrue("href=\"$found/auth/authorize?" in page.body)
+        assertEquals(1, page.body.split(warning).size - 1)
+        // The phone reads it once: the form that offers an http address does not repeat it.
         val offered = session(found).reply(PageRequest("GET", "/$code"))
         assertTrue(found in offered.body, "the address found on the network is offered")
-        assertTrue(warning in offered.body)
+        assertFalse(warning in offered.body)
+        assertEquals(302, session(found).signIn().status, "https goes straight to HA, with no warning")
     }
 
     @Test
