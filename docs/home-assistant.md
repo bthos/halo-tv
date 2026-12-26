@@ -77,7 +77,35 @@ data:
 
 To open something while another app or an input is on the screen, Halo TV needs the access **Открывать по кнопке HOME** (**Настройки → Доступы**), unless it is the projector's default home screen. Without it commands work only while a Halo TV screen, or a screensaver started from Halo TV itself, is showing; the screensaver started by the system counts as another app. A command that is carried out ends a running Halo TV screensaver first. A refused one leaves a line in Журнал and nothing else. An app that is not installed gives a card «приложение не установлено».
 
-The time and name of the last command appear under **Подробности**. `command_suggest` is reserved and does nothing yet. A command with missing or bad data, and any other message that starts with `command_`, is ignored.
+The time and name of the last command appear under **Подробности**. A command with missing or bad data, and any other message that starts with `command_`, is ignored.
+
+### Suggestion cards
+
+`command_suggest` puts one suggestion on the home screen. `data` holds:
+
+| Field | Value |
+|---|---|
+| `id` | the card's name; sending it again replaces the card |
+| `title`, `reason` | the headline, and why it is shown; both are required |
+| `action` | `ha:<entity id>` of a tile on the home screen (not a sensor), `app:<package>` or `input:hdmi2` (or `hdmi1`, `hdmi3`, `av`) |
+| `valid_until` | required, epoch milliseconds: when the card ends |
+| `valid_from` | optional, epoch milliseconds |
+| `now` | optional: `true` also announces a new card as a message: on the screen only while Home is in view, else in Журнал; sending the id again announces it again |
+| `priority` | optional: the higher number is offered first |
+
+```yaml
+action: notify.mobile_app_halo_tv
+data:
+  message: command_suggest
+  data:
+    id: movie
+    title: "Свет для кино"
+    reason: "Стемнело, проектор включён"
+    action: "ha:scene.kino"
+    valid_until: "{{ ((now().timestamp() + 3600) * 1000) | int }}"
+```
+
+Use the name Home Assistant gave the notify action of this device. The card never opens a link, and an `ha:` card is offered only while its tile is chosen; it always takes two presses of OK, and shows the tile's own name. Up to 20 cards are kept. An id that `cards.json` also uses belongs to the file. Unlinking erases the cards. A card that breaks these rules is ignored.
 
 ## Tiles
 

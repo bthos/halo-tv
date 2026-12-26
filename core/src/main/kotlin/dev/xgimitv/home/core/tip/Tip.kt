@@ -55,6 +55,8 @@ data class Tip(
     val action: TipAction,
     val needsConfirm: Boolean,
     val key: String,
+    /** A card pushed by Home Assistant. */
+    val fromHa: Boolean = false,
 )
 
 /** A pushed suggestion from `cards.json`, written by something that runs a model and read by a router that has none. */
@@ -67,6 +69,8 @@ data class IntentCard(
     val validUntilMs: Long,
     val now: Boolean,
     val priority: Int,
+    /** Pushed by Home Assistant (`command_suggest`), not by the file. */
+    val fromHa: Boolean = false,
 )
 
 /** [source] is `hdmi1..3` or `av`: the input that woke the projector at [atMs]. */
@@ -138,5 +142,7 @@ data class TipEnv(
     val installed: Map<String, String>,
     val excluded: Set<String> = emptySet(),
     val knownTileIds: Set<String> = emptySet(),
+    /** Their names, by tile id: a card that acts on a tile says which. */
+    val tileNames: Map<String, String> = emptyMap(),
     val dockHasRoom: Boolean = false,
 )

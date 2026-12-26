@@ -37,7 +37,7 @@ class HaloApp : Application() {
     val saver by lazy { Saver(this) }
     val windowList by lazy { WindowList(this, store) }
     val haStore by lazy { HaStore(this) }
-    val ha by lazy { HaHub(this, haStore, store, HaActions(this)::run) }
+    val ha by lazy { HaHub(this, haStore, store, HaActions(this)::run, ::suggested) }
 
     /** The activity, while there is one. */
     var home: MainActivity? = null
@@ -52,6 +52,12 @@ class HaloApp : Application() {
 
     /** When this APK was installed: a position written by another one is not read. */
     val build by lazy { packageManager.getPackageInfo(packageName, 0).lastUpdateTime }
+
+    /** A repeated id is a new announcement, unless it is the file's card that holds the id. */
+    private fun suggested(id: String) {
+        if (files.cards().none { it.id == id }) store.seenCards -= id
+        home?.cardsChanged()
+    }
 
     override fun onCreate() {
         super.onCreate()

@@ -477,7 +477,7 @@ class HomePage(
             return
         }
         card.addView(tipText(tip), ui.at(32, 28, 728, Ui.WRAP))
-        card.addView(badge(tip.action), ui.at(784, 32, 96, 96))
+        card.addView(badge(tip), ui.at(784, 32, 96, 96))
         val button = Button(ui, tip.actionLabel, R.drawable.ic_play, primary = true)
         tipButton = button
         card.addView(
@@ -503,18 +503,18 @@ class HomePage(
         if (tip.receipt.isNotEmpty()) addView(ui.receipt(tip.receipt), ui.size(Ui.WRAP, Ui.WRAP, top = 16))
     }
 
-    private fun badge(action: TipAction): View {
+    private fun badge(tip: Tip): View {
         fun app(pkg: String) = ImageView(ui.context).apply {
             setImageDrawable(appIcon(pkg))
             layoutParams = LinearLayout.LayoutParams(ui.px(64), ui.px(64))
         }
-        val content = when (action) {
+        val content = when (val action = tip.action) {
             is CardAction.Launch -> when (val target = action.action) {
                 is LaunchAction.App -> app(target.packageName)
                 is LaunchAction.Input -> ui.icon(R.drawable.ic_cable, 56)
                 is LaunchAction.Uri -> ui.icon(R.drawable.ic_play, 56)
             }
-            is CardAction.HaTile -> ui.icon(R.drawable.ic_lightbulb, 56)
+            is CardAction.HaTile -> ui.icon(if (tip.fromHa) R.drawable.ic_house else R.drawable.ic_lightbulb, 56)
             is TipAction.Resume -> app(action.packageName)
             is TipAction.Open -> action.link.packageName?.let(::app) ?: ui.icon(R.drawable.ic_play, 56)
             TipAction.ChooseApp -> ui.icon(R.drawable.ic_grid, 56)

@@ -74,10 +74,12 @@ object HomeBuilder {
         )
         val docked = withDock(home, inputs.config, inputs.installed, inputs.grownDock)
         // The dock comes first: the first-step card speaks of it.
+        val acting = tiles.filter { it.acts }.associate { it.tileId to it.label }
         val env = TipEnv(
             installed = inputs.installed,
             excluded = inputs.config.hidden + LauncherIds.PACKAGE,
-            knownTileIds = tiles.filter { it.acts }.map { it.tileId }.toSet(),
+            knownTileIds = acting.keys,
+            tileNames = acting,
             dockHasRoom = docked.freeDockPlaces.isNotEmpty(),
         )
         return docked.copy(tip = TipRouter.route(inputs.ctx, env))

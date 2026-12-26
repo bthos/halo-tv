@@ -32,6 +32,7 @@ import dev.xgimitv.home.core.home.Endcap
 import dev.xgimitv.home.core.home.GrowingDock
 import dev.xgimitv.home.core.home.HomeBuilder
 import dev.xgimitv.home.core.home.HomeInputs
+import dev.xgimitv.home.core.ha.HaCommands
 import dev.xgimitv.home.core.ha.HaTiles
 import dev.xgimitv.home.core.home.HaTileItem
 import dev.xgimitv.home.core.home.HomeModel
@@ -97,6 +98,7 @@ import dev.xgimitv.home.core.screensaver.SaverHost
 import dev.xgimitv.home.core.window.WindowOwn
 import dev.xgimitv.home.core.window.WindowView
 import dev.xgimitv.home.core.window.WindowViews
+import dev.xgimitv.home.data.cards
 import dev.xgimitv.home.data.tipContext
 import dev.xgimitv.home.saver.ScreensaverActivity
 import dev.xgimitv.home.ui.SaverPage
@@ -136,7 +138,7 @@ class MainActivity : Activity() {
         val justClosed: String?,
         val justClosedKey: String?,
         val config: Config,
-        val cards: List<IntentCard>,
+        var cards: List<IntentCard>,
         val apps: Map<String, InstalledApp>,
         val caps: Capabilities,
         /** Installed apps by package, with the owner's renames. */
@@ -456,7 +458,7 @@ class MainActivity : Activity() {
         launchedKey = null
         app.shelf.pushed = config.shelf
         app.shelf.purge(now)
-        settled = Settle(now, justClosed, justClosedKey, config, app.files.cards(), apps, app.device.probe(), labels, app.media.paused())
+        settled = Settle(now, justClosed, justClosedKey, config, app.cards(), apps, app.device.probe(), labels, app.media.paused())
         store.events.let { events -> UsageHistory.prune(events, now).let { if (it.size != events.size) store.events = it } }
         store.dismissals.let { all ->
             val live = all.filter { now - it.atMs < TipRouter.DISMISS_WINDOW_MS }
@@ -541,15 +543,17 @@ class MainActivity : Activity() {
 
     private fun buildHome(): HomeModel {
         val store = app.store
+        // A redraw can come long after the settle: a card may have begun or ended since.
+        val now = System.currentTimeMillis()
         return HomeBuilder.build(
             HomeInputs(
                 config = settled.config,
                 installed = settled.labels,
                 grownDock = store.grownDock,
                 roomInputs = roomInputs(),
-                haTiles = app.ha.tileSpecs(settled.atMs),
+                haTiles = app.ha.tileSpecs(now),
                 shelf = app.shelf.availability(),
-                ctx = app.tipContext(settled.atMs, settled.cards, settled.paused, settled.justClosed, settled.justClosedKey),
+                ctx = app.tipContext(now, settled.cards, settled.paused, settled.justClosed, settled.justClosedKey),
                 status = statusInputs(),
                 windowViews = windowCount(),
             ),
@@ -776,7 +780,9 @@ class MainActivity : Activity() {
 
     /** An unlink is done: «Подробности» has nothing left to say, S4a says what became of the key. */
     fun closeHaDetails() {
-        if (nav.top == Screen.SETTINGS_HA_DETAILS) back()
+        // Its cards are erased: Home must not go on offering one.
+        cardsChanged()
+        if (nav.top == Screen.SETTINGS_HA_DETAILS) back() else if (started && nav.top == null) render(page?.spot())
     }
 
     fun openSearch() = openSetup(SetupMode.SEARCH)
@@ -1255,24 +1261,30 @@ class MainActivity : Activity() {
         MessageCardView.show(ui, cardLayer, card, onHome = nav.top == null, entering = entering)
     }
 
+    /** Home Assistant pushed a card: announced if it says `now`; the Tip takes it when Home is next drawn. */
+    fun cardsChanged() {
+        if (!::settled.isInitialized) return
+        settled.cards = app.cards()
+        intakeCards(settled.cards, homeVisible = started && nav.top == null)
+        modelStale = true
+    }
+
     /**
      * `now` cards that are new: drawn while Home is in view, otherwise logged (D-A12). Cards without `now` wait for
-     * the next settle and reach the screen only as a Tip. So do `ha:` cards, `now` or not: they act, after two OK.
+     * the next settle and reach the screen only as a Tip. An announcement acts on nothing.
      */
     private fun intakeCards(cards: List<IntentCard>, homeVisible: Boolean) {
         val store = app.store
         val seen = store.seenCards
-        val handled = HashSet<String>()
-        for (card in cards) {
-            if (!card.now || card.id in seen || card.action is CardAction.HaTile) continue
-            val intake = MessageIntake.forCard(card, homeVisible, System.currentTimeMillis())
-            if (intake != Intake.ShowCard && intake != Intake.LogOnly) continue
-            post(Message(CARD_SOURCE, "${card.title} · ${card.reason}"), showNow = intake == Intake.ShowCard)
-            handled += card.id
+        val tileIds = app.ha.tileSpecs().filter { it.acts }.mapTo(HashSet()) { it.tileId }
+        val intake = MessageIntake.cards(cards, seen, tileIds, homeVisible, System.currentTimeMillis())
+        fun announce(card: IntentCard, showNow: Boolean) {
+            val source = if (card.fromHa) HaCommands.SOURCE else CARD_SOURCE
+            post(Message(source, "${card.title} · ${card.reason}"), showNow)
         }
-        val ids = cards.mapTo(HashSet()) { it.id }
-        val next = seen.filterTo(HashSet()) { it in ids }.apply { addAll(handled) }
-        if (next != seen) store.seenCards = next
+        intake.shown.forEach { announce(it, showNow = true) }
+        intake.logged.forEach { announce(it, showNow = false) }
+        if (intake.seen != seen) store.seenCards = intake.seen
     }
 
     /** adb writes `cards.json` in place; a `now` card in it is shown while Home is in view. */
@@ -1282,7 +1294,7 @@ class MainActivity : Activity() {
         val observer = object : FileObserver(directory.path, CLOSE_WRITE or MOVED_TO) {
             override fun onEvent(event: Int, path: String?) {
                 if (path != PushedFiles.CARDS) return
-                runOnUiThread { intakeCards(app.files.cards(), homeVisible = started && nav.top == null) }
+                runOnUiThread { intakeCards(app.cards(), homeVisible = started && nav.top == null) }
             }
         }
         observer.startWatching()

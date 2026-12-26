@@ -29,6 +29,7 @@ import dev.xgimitv.home.core.ha.HaResponse
 import dev.xgimitv.home.core.ha.HaScreen
 import dev.xgimitv.home.core.ha.HaTile
 import dev.xgimitv.home.core.ha.HaTiles
+import dev.xgimitv.home.core.ha.HaSuggestions
 import dev.xgimitv.home.core.ha.HaTokens
 import dev.xgimitv.home.core.ha.Incoming
 import dev.xgimitv.home.core.ha.LinkResult
@@ -70,6 +71,8 @@ class HaHub(
     private val journal: Store,
     /** Runs a command on the main thread; null when it did, else why not. */
     private val command: (HaCommand) -> Refusal?,
+    /** A card of `command_suggest` with this id has just been stored; on the main thread. */
+    private val suggested: (String) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val handler by lazy { Handler(HandlerThread("halo-ha").apply { start() }.looper) }
@@ -593,7 +596,13 @@ class HaHub(
             }
             is Incoming.Command -> {
                 store.diagnosis = store.diagnosis.received(incoming.name, now)
-                incoming.action?.let(::run)
+                run(incoming.action)
+            }
+            is Incoming.Suggest -> {
+                store.diagnosis = store.diagnosis.received("command_suggest", now)
+                // On this thread, as unlink is: a card cannot be written back after the link is gone.
+                store.suggestions = HaSuggestions.add(store.suggestions, incoming, now)
+                main.post { suggested(incoming.card.id) }
             }
             Incoming.Ignored -> {
                 Log.i(TAG, "a push was ignored")

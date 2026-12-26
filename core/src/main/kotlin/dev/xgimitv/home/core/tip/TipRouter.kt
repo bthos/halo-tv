@@ -1,5 +1,6 @@
 package dev.xgimitv.home.core.tip
 
+import dev.xgimitv.home.core.ha.HaKind
 import dev.xgimitv.home.core.launch.LaunchAction
 import dev.xgimitv.home.core.rank.LaunchEvent
 import dev.xgimitv.home.core.rtve.RtveLinks
@@ -16,6 +17,7 @@ import java.time.Instant
  */
 object TipRouter {
     const val KICKER_NOW = "Предложение на сейчас"
+    const val KICKER_HA = "Предложение от Home Assistant"
     const val KICKER_LAST = "Последнее"
     const val ACTION_OPEN = "OK, открыть"
     const val ACTION_RUN = "OK, запустить"
@@ -56,16 +58,25 @@ object TipRouter {
             .filter { !dismissed(ctx, "card:${it.id}") && actionIsUsable(it.action, ctx, env) }
             .sortedWith(compareByDescending<IntentCard> { it.priority }.thenByDescending { it.validFromMs }.thenBy { it.id })
             .firstOrNull() ?: return null
-        val acts = card.action is CardAction.HaTile
+        val tileId = (card.action as? CardAction.HaTile)?.tileId
+        // What OK will open is named by the owner's tile, whatever the card calls itself: in the button for a tile
+        // that only runs, else ahead of the title, where a long title cannot cut it off.
+        val name = tileId?.let { env.tileNames[it] }
+        val runs = tileId != null && HaKind.of(tileId)?.runs == true
         return Tip(
             kind = TipKind.CARD,
-            kicker = KICKER_NOW,
-            title = card.title,
+            kicker = if (card.fromHa) KICKER_HA else KICKER_NOW,
+            title = if (name == null || runs) card.title else "$name · ${card.title}",
             receipt = card.reason,
-            actionLabel = if (acts) ACTION_RUN else ACTION_OPEN,
+            actionLabel = when {
+                tileId == null -> ACTION_OPEN
+                name != null && runs -> "$ACTION_RUN «$name»"
+                else -> ACTION_RUN
+            },
             action = card.action,
-            needsConfirm = acts,
+            needsConfirm = tileId != null,
             key = "card:${card.id}",
+            fromHa = card.fromHa,
         )
     }
 

@@ -50,6 +50,9 @@ object IntentCardParser {
         return IntentCards(cards, warnings)
     }
 
+    /** One card object of the file; null when it would be dropped. */
+    internal fun one(element: JsonElement): IntentCard? = (card(element) as? Parsed.Ok)?.card
+
     private sealed interface Parsed {
         data class Ok(val card: IntentCard) : Parsed
         data class Dropped(val why: String) : Parsed

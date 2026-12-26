@@ -1,5 +1,6 @@
 package dev.xgimitv.home.core.message
 
+import dev.xgimitv.home.core.tip.CardAction
 import dev.xgimitv.home.core.tip.IntentCard
 
 object MessageCards {
@@ -22,6 +23,9 @@ object MessageCards {
     }
 }
 
+/** [shown] are drawn as message cards, [logged] go to the log; [seen] are the ids already announced, to be kept. */
+data class CardsIntake(val shown: List<IntentCard>, val logged: List<IntentCard>, val seen: Set<String>)
+
 /** What to do with something that arrived (Q-3, D-A12). */
 enum class Intake { ShowCard, LogOnly, WaitForWake, Ignore }
 
@@ -37,5 +41,28 @@ object MessageIntake {
         !card.now -> Intake.WaitForWake
         homeVisible -> Intake.ShowCard
         else -> Intake.LogOnly
+    }
+
+    /**
+     * The `now` cards of [cards] that are new (D-A12). [cards] is every card there is: an id that left it is forgotten.
+     * A card naming a tile that is not in [tileIds] says nothing and stays unseen.
+     */
+    fun cards(cards: List<IntentCard>, seen: Set<String>, tileIds: Set<String>, homeVisible: Boolean, nowMs: Long): CardsIntake {
+        val shown = mutableListOf<IntentCard>()
+        val logged = mutableListOf<IntentCard>()
+        for (card in cards) {
+            if (!card.now || card.id in seen) continue
+            if (card.action is CardAction.HaTile && card.action.tileId !in tileIds) continue
+            when (forCard(card, homeVisible, nowMs)) {
+                Intake.ShowCard -> shown += card
+                Intake.LogOnly -> logged += card
+                Intake.WaitForWake, Intake.Ignore -> Unit
+            }
+        }
+        val ids = cards.mapTo(HashSet()) { it.id }
+        val kept = seen.filterTo(HashSet()) { it in ids }
+        shown.forEach { kept += it.id }
+        logged.forEach { kept += it.id }
+        return CardsIntake(shown, logged, kept)
     }
 }

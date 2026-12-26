@@ -56,6 +56,11 @@ class HaStore(context: Context) {
     /** The last unlink could not show that the webhook id is dead; said on S4a until the next link. */
     val keyLeftOpen: Boolean get() = prefs.getBoolean(KEY_OPEN, false)
 
+    /** The cards of `command_suggest`, as `HaSuggestions` keeps them: kept on relink, erased by unlink. */
+    var suggestions: String?
+        get() = prefs.getString(SUGGESTIONS, null)
+        set(value) = prefs.edit().putString(SUGGESTIONS, value).apply()
+
     val state: HaLinkState
         get() = if (linked) diagnosis.linkState(relinkNeeded, offlineSinceMs != null) else HaLinkState.NOT_CONFIGURED
 
@@ -64,10 +69,12 @@ class HaStore(context: Context) {
         val tiles = prefs.getString(TILES, null)
         val board = board
         val hinted = hinted
+        val suggestions = suggestions
         prefs.edit().clear()
             .putBoolean(HINTED, hinted)
             .putString(TILES, tiles)
             .putString(BOARD, board)
+            .putString(SUGGESTIONS, suggestions)
             .putString(LINK, sealed)
             .putString(ADDRESS, address)
             .putLong(LINKED_AT, atMs)
@@ -90,5 +97,6 @@ class HaStore(context: Context) {
         const val TILES = "tiles"
         const val BOARD = "board"
         const val HINTED = "tiles_hinted"
+        const val SUGGESTIONS = "suggestions"
     }
 }

@@ -2,6 +2,7 @@ package dev.xgimitv.home.core.ha
 
 import dev.xgimitv.home.core.launch.LaunchAction
 import dev.xgimitv.home.core.message.Message
+import dev.xgimitv.home.core.tip.IntentCard
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -18,8 +19,11 @@ sealed interface HaCommand {
 sealed interface Incoming {
     data class Text(val message: Message) : Incoming
 
-    /** A command of the frozen list; it is never shown as text. [action] is null where nothing runs. */
-    data class Command(val name: String, val action: HaCommand? = null) : Incoming
+    /** A command of the frozen list that does something; it is never shown as text. */
+    data class Command(val name: String, val action: HaCommand) : Incoming
+
+    /** `command_suggest`: one card to keep ([HaSuggestions]); [data] is it as HA sent it. */
+    data class Suggest(val card: IntentCard, val data: JsonObject) : Incoming
 
     data object Ignored : Incoming
 }
@@ -71,7 +75,8 @@ object HaCommands {
                 ?.takeIf { it in LaunchAction.INPUTS }
                 ?.let { HaCommand.OpenInput(LaunchAction.Input(it)) }
             "command_go_home" -> HaCommand.GoHome
-            else -> return Incoming.Command(name)
+            "command_suggest" -> return data?.let(HaSuggestions::read) ?: Incoming.Ignored
+            else -> null
         }
         return if (action == null) Incoming.Ignored else Incoming.Command(name, action)
     }

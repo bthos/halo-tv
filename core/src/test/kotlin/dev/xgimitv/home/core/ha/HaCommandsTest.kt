@@ -42,12 +42,6 @@ class HaCommandsTest {
         )
         assertEquals(Incoming.Command("command_open_input", input), command("command_open_input", """{"input":"hdmi2"}"""))
         assertEquals(Incoming.Command("command_go_home", HaCommand.GoHome), parse("""{"message":"command_go_home"}"""))
-        // Cards are recognised and not shown; nothing runs, whatever they carry.
-        assertEquals(Incoming.Command("command_suggest"), command("command_suggest", "{}"))
-        assertEquals(
-            Incoming.Command("command_suggest"),
-            command("command_suggest", """{"package_name":"com.example.player","input":"hdmi2"}"""),
-        )
     }
 
     @Test

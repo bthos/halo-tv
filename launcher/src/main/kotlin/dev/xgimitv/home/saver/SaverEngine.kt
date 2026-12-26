@@ -54,6 +54,7 @@ import dev.xgimitv.home.core.tip.TipEnv
 import dev.xgimitv.home.data.Media
 import dev.xgimitv.home.data.NowPlaying
 import dev.xgimitv.home.data.Web
+import dev.xgimitv.home.data.cards
 import dev.xgimitv.home.data.tipContext
 import dev.xgimitv.home.ui.SaverPage
 import dev.xgimitv.home.ui.Ui
@@ -237,7 +238,7 @@ class SaverEngine(
 
         init {
             app.shelf.pushed = config.shelf
-            tip = app.tipContext(startMs, cards = app.files.cards(), paused = app.media.paused())
+            tip = app.tipContext(startMs, cards = app.cards(), paused = app.media.paused())
             val design = FrameLayout.LayoutParams(ui.px(1920), ui.px(1080), android.view.Gravity.CENTER)
             view.removeAllViews()
             view.addView(sceneLayer, FrameLayout.LayoutParams(-1, -1))
