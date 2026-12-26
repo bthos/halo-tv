@@ -167,6 +167,12 @@ object HaFlows {
         return delivery()
     }
 
+    /** The sensors the picker can offer; null when the list did not arrive. */
+    fun entities(http: HaHttp, link: HaLink): List<HaEntity>? {
+        val (_, response) = webhook(http, link, HaProtocol.listEntities())
+        return if (HaProtocol.answer(response) == HaAnswer.OK) HaProtocol.entities(response.body) else null
+    }
+
     private fun route(url: String, link: HaLink): HaRoute =
         if (url == link.cloudhook?.value || link.remoteUi != null && url.startsWith(link.remoteUi)) {
             HaRoute.NABU_CASA

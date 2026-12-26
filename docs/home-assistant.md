@@ -1,6 +1,6 @@
 # Home Assistant
 
-Halo TV links to your Home Assistant as a device named «Halo TV», through HA's own `mobile_app` integration. In this version it links, reports sensors and events, shows messages sent from Home Assistant, carries out its commands, checks the link and unlinks. It does not yet show tiles.
+Halo TV links to your Home Assistant as a device named «Halo TV», through HA's own `mobile_app` integration. In this version it links, reports sensors and events, shows messages sent from Home Assistant, carries out its commands, checks the link, unlinks and shows sensors as tiles on the home screen.
 
 ## Before linking
 
@@ -16,7 +16,7 @@ Linking takes three steps, all on the phone; the TV shows which one you are on (
 2. **Камера:** scan the code with the phone. If the page does not open, type the address shown under the code into the phone's browser, and check that the phone is on the same Wi‑Fi (not a guest network) with VPN off.
 3. **Адрес:** type the address of Home Assistant, preferably your `https://` domain. If you do not know it, open **Не знаете адрес?**: a server found on the network is offered there.
 4. **Вход:** sign in on Home Assistant's own page. The password never reaches Halo TV.
-5. When the TV says «Готово: проектор подключён», press OK.
+5. When the TV says «Готово: проектор подключён», pick tiles on the phone first (see [Tiles](#tiles)) or press OK to finish.
 
 An `http://` address works only inside the home network. With it the link's key can be read on your Wi‑Fi: the phone says so before the sign-in (**Вписать другой адрес** goes back), and the TV keeps the warning while the link uses it. Use it only when the domain does not open from home.
 
@@ -28,7 +28,7 @@ After a factory reset of the projector, delete the old «Halo TV» device in Hom
 
 **Настройки → Home Assistant** gives one verdict: «Всё работает», or what is wrong and what to do. «Всё работает» means that data has reached Home Assistant and the command channel, over which it sends messages, is open.
 
-- **Проверить сейчас** checks both at once. Halo TV also checks when the screen turns on and when the network returns.
+- **Проверить сейчас** (under **Подробности** when everything works) checks both at once. Halo TV also checks when the screen turns on and when the network returns.
 - **Нужно привязать заново** (the settings row says «нужна привязка»): the token was revoked or the device was deleted in Home Assistant. Press **Привязать заново**. After a deletion this can take over a minute to appear.
 - **Команды не доходят**: Home Assistant gets the sensors but cannot send anything to the projector. Press **Проверить сейчас**; if that does not help, restart Home Assistant.
 - A warning appears if the link was made with an administrator.
@@ -78,6 +78,14 @@ data:
 To open something while another app or an input is on the screen, Halo TV needs the access **Открывать по кнопке HOME** (**Настройки → Доступы**), unless it is the projector's default home screen. Without it commands work only while a Halo TV screen, or a screensaver started from Halo TV itself, is showing; the screensaver started by the system counts as another app. A command that is carried out ends a running Halo TV screensaver first. A refused one leaves a line in Журнал and nothing else. An app that is not installed gives a card «приложение не установлено».
 
 The time and name of the last command appear under **Подробности**. `command_suggest` is reserved and does nothing yet. A command with missing or bad data, and any other message that starts with `command_`, is ignored.
+
+## Tiles
+
+Up to eight sensors and binary sensors can be shown on the home screen, under the HDMI inputs. The tiles only show values: OK does nothing on them.
+
+On the projector open **Настройки → Home Assistant → Выбрать плитки** (later **Изменить плитки**) and scan the code; right after linking, the same phone page offers **Выбрать плитки**. On the phone tick the sensors, give them names (40 characters at most), put them in order and press **Сохранить на проектор**. The page is served by the projector over your Wi‑Fi without encryption and shows the names and rooms of your sensors to whoever has the code. It closes when you leave the screen on the projector, when the screensaver starts or when the screen turns off; unsaved picks are then lost.
+
+A tile changes as the sensor does. Without a connection it says «нет связи» and how long ago it was lost, «недоступно» when the device is off the network, «не найдено» when the entity is gone from Home Assistant. New or removed tiles appear the next time the home screen opens. Unlinking removes them; linking again keeps them.
 
 ## Sensors
 

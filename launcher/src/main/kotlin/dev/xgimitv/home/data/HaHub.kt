@@ -18,6 +18,7 @@ import dev.xgimitv.home.core.ha.DeviceFacts
 import dev.xgimitv.home.core.ha.Diagnosis
 import dev.xgimitv.home.core.ha.HaAddress
 import dev.xgimitv.home.core.ha.HaCommand
+import dev.xgimitv.home.core.ha.HaEntity
 import dev.xgimitv.home.core.ha.HaFlows
 import dev.xgimitv.home.core.ha.HaHttp
 import dev.xgimitv.home.core.ha.HaLink
@@ -25,6 +26,8 @@ import dev.xgimitv.home.core.ha.HaReason
 import dev.xgimitv.home.core.ha.HaRequest
 import dev.xgimitv.home.core.ha.HaResponse
 import dev.xgimitv.home.core.ha.HaScreen
+import dev.xgimitv.home.core.ha.HaTile
+import dev.xgimitv.home.core.ha.HaTiles
 import dev.xgimitv.home.core.ha.HaTokens
 import dev.xgimitv.home.core.ha.Incoming
 import dev.xgimitv.home.core.ha.LinkResult
@@ -33,9 +36,11 @@ import dev.xgimitv.home.core.ha.PushEffect
 import dev.xgimitv.home.core.ha.PushSession
 import dev.xgimitv.home.core.ha.Refusal
 import dev.xgimitv.home.core.ha.Reporter
+import dev.xgimitv.home.core.ha.TileBoard
 import dev.xgimitv.home.core.ha.SocketRoute
 import dev.xgimitv.home.core.ha.TokenAnswer
 import dev.xgimitv.home.core.ha.UnlinkResult
+import dev.xgimitv.home.core.home.HaTileSpec
 import dev.xgimitv.home.core.message.LogEntry
 import dev.xgimitv.home.core.message.Message
 import dev.xgimitv.home.core.setup.Secret
@@ -113,6 +118,13 @@ class HaHub(
     private var push: PushSession? = null
     private var socket: HaSocket? = null
     private var socketToken = Secret("")
+
+    /** The open channel also carries tile states. */
+    private var watching = false
+
+    /** The tile states; the main thread's, read from the store when first asked. */
+    private var cachedBoard: TileBoard? = null
+    private val board get() = cachedBoard ?: TileBoard.decode(store.board).also { cachedBoard = it }
 
     /** Counts the failed attempts, to take the next address. */
     private var routeAt = 0
@@ -301,6 +313,25 @@ class HaHub(
         }
     }
 
+    /** Home's tiles as they stand now; for the main thread. */
+    fun tileSpecs(nowMs: Long = System.currentTimeMillis()): List<HaTileSpec> =
+        if (store.linked) HaTiles.specs(store.tiles, board, nowMs) else emptyList()
+
+    /** The sensors the picker can offer; [done] gets null when the list did not arrive. */
+    fun entities(done: (List<HaEntity>?) -> Unit) {
+        handler.post {
+            val entities = session()?.link?.let { HaFlows.entities(http, it) }
+            main.post { done(entities) }
+        }
+    }
+
+    /** Stores the chosen tiles and subscribes to their states; false when nothing was stored. */
+    fun saveTiles(tiles: List<HaTile>): Boolean {
+        if (!store.linked || !store.saveTiles(tiles)) return false
+        handler.post { reconnect() }
+        return true
+    }
+
     /** Does nothing while an unlink is running: a second one would find no link and report the key as still working. */
     fun unlink(done: () -> Unit) {
         if (unlinking) return
@@ -324,6 +355,7 @@ class HaHub(
             state = null
             main.post {
                 unlinking = false
+                cachedBoard = null
                 closedNow = result != UnlinkResult.KEY_STILL_WORKS
                 stop()
                 done()
@@ -432,7 +464,9 @@ class HaHub(
         if (!screenOn || socket != null || store.relinkNeeded) return
         val link = session()?.link ?: return
         val push = push ?: PushSession(link.webhookId).also { push = it }
-        push.connecting(SystemClock.elapsedRealtime())
+        val tiles = store.tiles.map { it.entityId }
+        watching = tiles.isNotEmpty()
+        push.connecting(SystemClock.elapsedRealtime(), tiles)
         when (val access = access()) {
             is HaAccess.Refused ->
                 apply(push.closed(access.reason ?: HaReason.CHANNEL_NOT_OPENED, SystemClock.elapsedRealtime()))
@@ -450,6 +484,11 @@ class HaHub(
         handler.post {
             if (from !== socket) return@post
             push?.let { apply(it.received(text, socketToken, SystemClock.elapsedRealtime())) }
+            if (watching) {
+                // Kept for the age of the tiles, should the process die with the channel open.
+                val now = System.currentTimeMillis()
+                main.post { if (board.alive(now)) saveBoard() }
+            }
         }
     }
 
@@ -473,6 +512,14 @@ class HaHub(
                     changed()
                 }
                 is PushEffect.Received -> received(effect.incoming)
+                is PushEffect.Tiles -> {
+                    val now = System.currentTimeMillis()
+                    main.post {
+                        board.apply(effect.update, now)
+                        saveBoard()
+                        onChange?.invoke()
+                    }
+                }
                 PushEffect.TokenRejected -> invalidateToken()
                 is PushEffect.Down -> {
                     dropSocket()
@@ -539,8 +586,20 @@ class HaHub(
     }
 
     private fun dropSocket() {
-        socket?.close()
+        val open = socket ?: return
+        open.close()
         socket = null
+        if (!watching) return
+        val now = System.currentTimeMillis()
+        main.post {
+            board.lost(now)
+            saveBoard()
+            onChange?.invoke()
+        }
+    }
+
+    private fun saveBoard() {
+        if (store.linked) store.board = board.encode()
     }
 
     /** We close it: nothing is recorded. */
@@ -608,7 +667,8 @@ class HaHub(
 
     private companion object {
         const val TAG = "halo-ha"
-        const val CAP = 256 * 1024
+        /** The list of sensors is the longest answer: HA renders up to 256 KiB of template. */
+        const val CAP = 512 * 1024
 
         /** AC-2: no call takes longer. */
         const val DEADLINE_MS = 3_000

@@ -23,6 +23,7 @@ import dev.xgimitv.home.core.home.Endcap
 import dev.xgimitv.home.core.home.EndcapItem
 import dev.xgimitv.home.core.home.Focus
 import dev.xgimitv.home.core.home.HaTileItem
+import dev.xgimitv.home.core.home.HaTileSpec
 import dev.xgimitv.home.core.home.HomeFocus
 import dev.xgimitv.home.core.home.HomeItem
 import dev.xgimitv.home.core.home.HomeModel
@@ -186,6 +187,15 @@ class HomePage(
         if (focusedChip != null) focusTo(model.focusOf(focusedChip) ?: HomeFocus.hub)
     }
 
+    /** New tile states, drawn in place; which tiles there are changes at the next open. */
+    fun updateTiles(specs: List<HaTileSpec>) {
+        val before = model.room
+        for (spec in specs) model = model.withTileStatus("ha:${spec.tileId}", spec.status)
+        model.room.forEachIndexed { index, item ->
+            if (item != before[index]) bind(item, index, before.size, Zone.ROOM, false)
+        }
+    }
+
     /** True while focus is in the shelf zone: nothing is refreshed under it (AC-1). */
     val shelfFocused: Boolean get() = (focus as? Focus.In)?.zone == Zone.CONTENT
 
@@ -263,7 +273,8 @@ class HomePage(
 
     private fun icon(item: HomeItem): Int = when (item) {
         is InputItem -> R.drawable.ic_cable
-        is HaTileItem -> R.drawable.ic_lightbulb
+        is HaTileItem ->
+            if (item.tileId.startsWith("binary_sensor.")) R.drawable.ic_activity else R.drawable.ic_thermometer
         is InfoItem -> R.drawable.ic_house
         is ContentItem -> when {
             item.setup -> R.drawable.ic_key
@@ -508,7 +519,8 @@ class HomePage(
             is AppItem -> activity.openApp(item.packageName, item.label)
             is EndcapItem -> activity.openEndcap(item.kind)
             is InputItem -> activity.openInput(LaunchAction.Input(item.input))
-            is HaTileItem -> if (!ConfirmPolicy.required(item) || confirm(item.id)) activity.haUnavailable()
+            // A sensor only shows its value.
+            is HaTileItem -> Unit
             is ContentItem -> activity.openContent(item)
             // Info tiles never act (D-A7).
             is InfoItem -> Unit

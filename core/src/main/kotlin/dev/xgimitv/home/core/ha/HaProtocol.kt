@@ -78,6 +78,39 @@ object HaProtocol {
         }
     }
 
+    fun listEntities(): String = envelope("render_template") {
+        putJsonObject("data") {
+            putJsonObject("tiles") { put("template", LIST_TEMPLATE) }
+        }
+    }
+
+    /** The rows of [LIST_TEMPLATE], as an array or as a string holding one; kinds nothing can be done with are left out. */
+    fun entities(body: String): List<HaEntity>? {
+        var rows = objectOf(body)?.get("tiles")
+        if (rows is JsonPrimitive && rows.isString) {
+            rows = try {
+                Json.parseToJsonElement(rows.content)
+            } catch (e: SerializationException) {
+                null
+            }
+        }
+        if (rows !is JsonArray) return null
+        return rows.mapNotNull { element ->
+            val row = element as? JsonArray ?: return@mapNotNull null
+            fun cell(i: Int) = (row.getOrNull(i) as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+            val id = cell(0) ?: return@mapNotNull null
+            if (!id.startsWith("sensor.") && !id.startsWith("binary_sensor.")) return@mapNotNull null
+            HaEntity(id, cell(1) ?: id, cell(2), cell(3).orEmpty(), cell(4), cell(5))
+        }
+    }
+
+    /** Every value goes through `to_json`, so no name can break the answer. */
+    private const val LIST_TEMPLATE =
+        "{% set ns = namespace(rows=[]) %}{% for s in states.sensor | list + states.binary_sensor | list %}" +
+            "{% set ns.rows = ns.rows + [[s.entity_id, s.name, area_name(s.entity_id), s.state, " +
+            "s.attributes.get('unit_of_measurement'), s.attributes.get('device_class')]] %}" +
+            "{% endfor %}{{ ns.rows | to_json }}"
+
     /** The sensors an `update_sensor_states` answer says HA does not have. */
     fun notRegistered(body: String): List<String> {
         val json = objectOf(body) ?: return emptyList()

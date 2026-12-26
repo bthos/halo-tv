@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
 import dev.xgimitv.home.MainActivity
 import dev.xgimitv.home.R
 import dev.xgimitv.home.core.confirm.ArmedConfirm
@@ -113,7 +114,12 @@ class HaPage(private val activity: MainActivity, private val ui: Ui, private val
             }
             else -> {
                 verdictBody(state)
-                listOf(if (state == HaLinkState.RELINK_NEEDED) RELINK else CHECK, DETAILS)
+                val main = when (state) {
+                    HaLinkState.RELINK_NEEDED -> RELINK
+                    HaLinkState.LINKED -> if (store.tiles.isEmpty()) PICK_TILES else EDIT_TILES
+                    else -> CHECK
+                }
+                listOf(main, DETAILS)
             }
         }
         if (targets.keys.toList() != wanted) buildButtons(wanted)
@@ -172,7 +178,16 @@ class HaPage(private val activity: MainActivity, private val ui: Ui, private val
             else -> {
                 headline("Всё работает", R.drawable.ic_check)
                 line("Проектор виден в Home Assistant под именем «Halo TV».", top = 24)
-                line("Делать ничего не нужно.", weight = Weight.STRONG, top = 24)
+                val tiles = store.tiles.size
+                line(
+                    if (tiles == 0) {
+                        "Дальше: выберите, чем управлять с главного экрана."
+                    } else {
+                        "На главном экране плиток: $tiles."
+                    },
+                    weight = Weight.STRONG,
+                    top = 24,
+                )
             }
         }
         diagnosis.warning?.let(::warning)
@@ -272,6 +287,8 @@ class HaPage(private val activity: MainActivity, private val ui: Ui, private val
             val button = when (id) {
                 START -> ui.action("Начать", primary = true) { openSetup() }
                 RELINK -> ui.action("Привязать заново", primary = true) { openSetup() }
+                PICK_TILES -> ui.action("Выбрать плитки", primary = true) { openSetup() }
+                EDIT_TILES -> ui.action("Изменить плитки", primary = true) { openSetup() }
                 CHECK -> ui.action("Проверить сейчас", primary = true) {
                     if (!hub.unlinking && !hub.checking) hub.checkAfresh()
                 }
@@ -319,6 +336,8 @@ class HaPage(private val activity: MainActivity, private val ui: Ui, private val
     private companion object {
         const val START = "start"
         const val RELINK = "relink"
+        const val PICK_TILES = "pick_tiles"
+        const val EDIT_TILES = "edit_tiles"
         const val CHECK = "check"
         const val DETAILS = "details"
         const val ACCESS = "access"
@@ -330,12 +349,17 @@ class HaPage(private val activity: MainActivity, private val ui: Ui, private val
 }
 
 /**
- * S4a-QR: the phone does the rest, from the address to HA's sign-in. The server and the search for HA on the network
- * live from here until BACK, HOME, the screensaver or a finished link.
+ * S4a-QR: the phone does the rest, from the address to HA's sign-in and on to the tiles. A linked projector comes here
+ * for the tiles alone. The server lives from here until BACK, HOME or the screensaver; the search for HA on the network
+ * ends with the link.
  */
 class HaSetupPage(private val activity: MainActivity, private val ui: Ui) : Page() {
+    private val store = activity.app.haStore
     private val hub = activity.app.ha
     private val random = SecureRandom()
+
+    /** A link that needs renewing goes through linking. */
+    private val tilesVisit = store.linked && store.state != HaLinkState.RELINK_NEEDED
     private var session: HaSetupSession? = null
     private var server: SetupServer? = null
     private var found: String? = null
@@ -345,7 +369,8 @@ class HaSetupPage(private val activity: MainActivity, private val ui: Ui) : Page
     }
     private var shown: Shown? = null
 
-    override val view: FrameLayout = ui.titled("Home Assistant")
+    override val view: FrameLayout = ui.titled(if (tilesVisit) TILES_TITLE else "Home Assistant")
+    private val title = view.getChildAt(0) as TextView
     private val steps = ui.row()
     private val pairing = ui.row()
     private val qr = ImageView(ui.context)
@@ -404,6 +429,8 @@ class HaSetupPage(private val activity: MainActivity, private val ui: Ui) : Page
                     found,
                     newCode = { SetupCode.generate(random) },
                     newState = { List(4) { SetupCode.generate(random) }.joinToString("") },
+                    chosen = store.tiles,
+                    linked = tilesVisit,
                 ).also { session = it }
             }
             if (bound != null) server = next
@@ -428,7 +455,7 @@ class HaSetupPage(private val activity: MainActivity, private val ui: Ui) : Page
         pairing.visibility = View.VISIBLE
         openedAtMs = System.currentTimeMillis()
         hinted = false
-        discovery.start()
+        if (!tilesVisit) discovery.start()
         view.removeCallbacks(follow)
         follow.run()
     }
@@ -442,14 +469,27 @@ class HaSetupPage(private val activity: MainActivity, private val ui: Ui) : Page
         // The phone is here: the hint about reaching the page is past.
         if (next.contacted) cards.removeAllViews()
         if (codeChanged) qr.showQr("${session.origin}/${next.code}")
+        val tiles = tilesVisit || next.phase >= HaSetupPhase.READING
+        if (tiles) title.text = TILES_TITLE
         val step = when (next.phase) {
             HaSetupPhase.WAITING, HaSetupPhase.CHECKING -> if (next.contacted && !next.failed) 1 else 0
             HaSetupPhase.SIGNING_IN, HaSetupPhase.LINKING -> 2
-            HaSetupPhase.LINKED, HaSetupPhase.CLOSED -> STEPS.size
+            HaSetupPhase.LINKED -> when {
+                !tiles -> LINK_STEPS.size
+                next.contacted -> 1
+                else -> 0
+            }
+            HaSetupPhase.READING, HaSetupPhase.PICKING -> 1
+            HaSetupPhase.SAVING -> 2
+            HaSetupPhase.SAVED, HaSetupPhase.CLOSED -> TILE_STEPS.size
         }
-        drawSteps(step)
-        qr.visibility =
-            if (next.phase == HaSetupPhase.LINKING || next.phase == HaSetupPhase.LINKED) View.GONE else View.VISIBLE
+        drawSteps(if (tiles) TILE_STEPS else LINK_STEPS, step)
+        val hideCode = when (next.phase) {
+            HaSetupPhase.LINKING, HaSetupPhase.SAVING, HaSetupPhase.SAVED -> true
+            HaSetupPhase.LINKED -> !tiles
+            else -> false
+        }
+        qr.visibility = if (hideCode) View.GONE else View.VISIBLE
         (text.layoutParams as LinearLayout.LayoutParams).leftMargin = if (qr.visibility == View.GONE) 0 else ui.px(64)
         text.removeAllViews()
         val again = "Закрыли страницу? Наведите камеру на код ещё раз."
@@ -474,19 +514,42 @@ class HaSetupPage(private val activity: MainActivity, private val ui: Ui) : Page
                 again,
             )
             HaSetupPhase.LINKING -> say("Подождите: проектор подключается", "Ничего нажимать не нужно.")
-            HaSetupPhase.LINKED -> {
-                say("Готово: проектор подключён", "Телефон больше не нужен. Нажмите OK на пульте.")
-                val done = ui.action("Готово", R.drawable.ic_check, primary = true) { activity.leaveSetup() }
-                text.addView(done.view, ui.size(Ui.WRAP, 72, top = 32))
-                done.view.requestFocus()
+            HaSetupPhase.LINKED -> when {
+                !tiles -> {
+                    say("Готово: проектор подключён", "Нажмите OK на пульте — или сначала выберите плитки на телефоне.")
+                    button("Готово", R.drawable.ic_check) { activity.leaveSetup() }
+                }
+                next.contacted -> say("Продолжайте на телефоне", "Там список устройств для плиток.", again)
+                else -> say(
+                    "Наведите камеру телефона на код",
+                    "Потом на телефоне: отметить устройства и нажать «Сохранить».",
+                    "Пульт пока не нужен. BACK — отмена.",
+                )
+            }
+            HaSetupPhase.READING, HaSetupPhase.PICKING ->
+                say("Отметьте устройства на телефоне", "Потом нажмите там «Сохранить на проектор».", again)
+            HaSetupPhase.SAVING -> say("Подождите: проектор сохраняет плитки", "Ничего нажимать не нужно.")
+            HaSetupPhase.SAVED -> {
+                val count = session.chosen.size
+                say(
+                    "Сохранено плиток: $count",
+                    if (count == 0) "Плиток на главном экране больше нет." else "Они на главном экране, в левой колонке.",
+                )
+                button("Показать", R.drawable.ic_check) { activity.showHome() }
             }
             HaSetupPhase.CLOSED -> Unit
         }
     }
 
-    private fun drawSteps(current: Int) {
+    private fun button(label: String, icon: Int, action: () -> Unit) {
+        val button = ui.action(label, icon, primary = true) { action() }
+        text.addView(button.view, ui.size(Ui.WRAP, 72, top = 32))
+        button.view.requestFocus()
+    }
+
+    private fun drawSteps(names: List<String>, current: Int) {
         steps.removeAllViews()
-        STEPS.forEachIndexed { index, name ->
+        names.forEachIndexed { index, name ->
             val here = index == current
             val label = ui.text(
                 if (index < current) "✓ $name" else "${index + 1}. $name",
@@ -533,20 +596,26 @@ class HaSetupPage(private val activity: MainActivity, private val ui: Ui) : Page
                 reply(session.linked(it))
                 if (session.phase == HaSetupPhase.CLOSED) return@link
                 draw(session)
-                if (it == null) {
-                    // Nothing more to ask of the phone; its answer is still finished.
-                    view.removeCallbacks(follow)
-                    server?.stop()
-                    server = null
-                    discovery.stop()
-                }
+                // The server stays: the phone goes on to the tiles.
+                if (it == null) discovery.stop()
+            }
+            HaSetupPhase.READING -> hub.entities {
+                reply(session.listed(it))
+                draw(session)
+            }
+            // A screen closed in between is CLOSED by now and saves nothing.
+            HaSetupPhase.SAVING -> {
+                reply(session.saved(hub.saveTiles(session.chosen)))
+                draw(session)
             }
             else -> reply(PhonePage.expired())
         }
     }
 
     private companion object {
-        val STEPS = listOf("Камера", "Адрес", "Вход")
+        val LINK_STEPS = listOf("Камера", "Адрес", "Вход")
+        val TILE_STEPS = listOf("Камера", "Выбор", "Сохранение")
+        const val TILES_TITLE = "Плитки Home Assistant"
         const val FOLLOW_MS = 1_000L
         const val HINT_AFTER_MS = 60_000L
     }

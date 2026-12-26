@@ -32,6 +32,7 @@ import dev.xgimitv.home.core.home.Endcap
 import dev.xgimitv.home.core.home.GrowingDock
 import dev.xgimitv.home.core.home.HomeBuilder
 import dev.xgimitv.home.core.home.HomeInputs
+import dev.xgimitv.home.core.home.HaTileItem
 import dev.xgimitv.home.core.home.HomeModel
 import dev.xgimitv.home.core.home.NavStack
 import dev.xgimitv.home.core.home.PendingRequest
@@ -541,6 +542,7 @@ class MainActivity : Activity() {
                 installed = settled.labels,
                 grownDock = store.grownDock,
                 roomInputs = roomInputs(),
+                haTiles = app.ha.tileSpecs(settled.atMs),
                 shelf = app.shelf.availability(),
                 ctx = app.tipContext(settled.atMs, settled.cards, settled.paused, settled.justClosed, settled.justClosedKey),
                 status = statusInputs(),
@@ -667,6 +669,10 @@ class MainActivity : Activity() {
 
     private fun homePage(): HomePage {
         app.posters.clear()
+        // Tiles chosen or removed since the model was built are taken now, at this open.
+        val tiles = app.ha.tileSpecs()
+        val drawn = model.room.filterIsInstance<HaTileItem>()
+        if (drawn.map { it.tileId to it.label } != tiles.map { it.tileId to it.label }) modelStale = true
         if (modelStale) {
             modelStale = false
             val rebuilt = buildHome()
@@ -677,6 +683,7 @@ class MainActivity : Activity() {
             model = model.copy(content = buildHome().content)
         }
         contentStale = false
+        for (spec in tiles) model = model.withTileStatus("ha:${spec.tileId}", spec.status)
         model = model.copy(strip = StatusChips.build(statusInputs(), System.currentTimeMillis()).chips)
         val dockRemoval = if (settled.config.dock.isEmpty()) ::removeFromDock else null
         return HomePage(this, ui, model, ::appIcon, ::inputStatus, dockRemoval)
@@ -743,6 +750,12 @@ class MainActivity : Activity() {
     fun openOwnPlaylist() = openSetup(SetupMode.PLAYLIST)
 
     fun openHaSetup() = show(Screen.SETUP_HA)
+
+    /** «Показать» after the tiles were saved: Home, with them on it. */
+    fun showHome() {
+        nav = NavStack.EMPTY
+        render(null)
+    }
 
     /** An unlink is done: «Подробности» has nothing left to say, S4a says what became of the key. */
     fun closeHaDetails() {
@@ -849,7 +862,10 @@ class MainActivity : Activity() {
         if (!started) return
         when (val current = page) {
             is HaPage -> current.bind()
-            is HomePage -> current.refreshStrip(StatusChips.build(statusInputs(), System.currentTimeMillis()).chips)
+            is HomePage -> {
+                current.refreshStrip(StatusChips.build(statusInputs(), System.currentTimeMillis()).chips)
+                current.updateTiles(app.ha.tileSpecs())
+            }
             else -> Unit
         }
     }
@@ -1045,8 +1061,8 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Nothing can reach Home Assistant yet, so a room action says it was not sent and changes nothing (UX-R7). */
-    fun haUnavailable() = failed(PendingRequest.FAILURE_MESSAGE)
+    /** No room action reaches Home Assistant yet, so it says it was not sent and changes nothing (UX-R7). */
+    private fun haUnavailable() = failed(PendingRequest.FAILURE_MESSAGE)
 
     // ---- settings ----
 

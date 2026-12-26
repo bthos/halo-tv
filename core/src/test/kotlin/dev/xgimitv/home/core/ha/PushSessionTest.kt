@@ -239,4 +239,25 @@ class PushSessionTest {
             assertNotNull(down.retryAfterMs)
         }
     }
+
+    @Test
+    fun tileStatesShareTheSocketAndAreNotConfirmed() {
+        session.connecting(0, listOf("sensor.a"))
+        receive("""{"type":"auth_required"}""")
+        val ready = receive("""{"type":"auth_ok"}""")
+        val states = ready.only("subscribe_entities").string("id")
+        val channel = ready.only("mobile_app/push_notification_channel").string("id")
+        val ids = ready.sent().map { it.string("id").toInt() }
+        assertEquals(ids.sorted().distinct(), ids, "HA wants growing ids")
+        assertTrue(receive(result(states)).isEmpty(), "the channel is opened by its own answer only")
+        assertTrue(PushEffect.ChannelUp in receive(result(channel)))
+        val update = receive("""{"id":$states,"type":"event","event":{"a":{}}}""")
+        assertIs<PushEffect.Tiles>(update.single())
+        assertIs<PushEffect.Received>(receive(event(channel)).last(), "messages still arrive")
+    }
+
+    @Test
+    fun noTilesNoStateSubscription() {
+        assertTrue(signIn().sent().none { it.string("type") == "subscribe_entities" })
+    }
 }

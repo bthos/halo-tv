@@ -1,5 +1,6 @@
 package dev.xgimitv.home.core.ha
 
+import dev.xgimitv.home.core.home.HomeBuilder
 import dev.xgimitv.home.core.setup.PageRequest
 import dev.xgimitv.home.core.setup.PageResponse
 import dev.xgimitv.home.core.setup.PageSession
@@ -8,18 +9,23 @@ import dev.xgimitv.home.core.setup.Secret
 import dev.xgimitv.home.core.setup.SetupAction
 import dev.xgimitv.home.core.setup.UrlText
 
-enum class HaSetupPhase { WAITING, CHECKING, SIGNING_IN, LINKING, LINKED, CLOSED }
+enum class HaSetupPhase { WAITING, CHECKING, SIGNING_IN, LINKING, LINKED, READING, PICKING, SAVING, SAVED, CLOSED }
 
 /**
  * One phone visit: the address, HA's sign-in, the result (AC-1). [handle] returns [SetupAction.Check] twice: with the
  * address, answered by [reached], and with the authorization code, answered by [linked]. [origin] is this TV's page,
  * which is also the OAuth client id. The server's threads and the UI share this.
+ *
+ * A linked visit goes on to the tiles (AC-6): [SetupAction.Check] while READING is answered by [listed], while SAVING
+ * by [saved] once [chosen] is stored. [linked] true starts there.
  */
 class HaSetupSession(
     val origin: String,
     found: String?,
     private val newCode: () -> String,
     private val newState: () -> String,
+    chosen: List<HaTile> = emptyList(),
+    linked: Boolean = false,
 ) : PageSession {
     /** A Home Assistant seen on the network, offered on the form; it may be found while the screen is already up. */
     @Volatile
@@ -29,7 +35,7 @@ class HaSetupSession(
         @Synchronized get
         private set
 
-    var phase: HaSetupPhase = HaSetupPhase.WAITING
+    var phase: HaSetupPhase = if (linked) HaSetupPhase.LINKED else HaSetupPhase.WAITING
         @Synchronized get
         private set
 
@@ -53,6 +59,17 @@ class HaSetupSession(
     /** The path HA's answer comes back to; fixed when the phone is sent there. */
     private var callback = ""
 
+    /** The tiles on the projector. */
+    private var stored = chosen
+
+    /** The tiles as the phone has them now, in order. */
+    private var draft = chosen
+    private var entities: List<HaEntity> = emptyList()
+
+    /** What to store while SAVING. */
+    val chosen: List<HaTile>
+        @Synchronized get() = draft
+
     @Synchronized
     override fun handle(request: PageRequest): SetupAction {
         contacted = true
@@ -65,7 +82,7 @@ class HaSetupSession(
         if (phase == HaSetupPhase.SIGNING_IN && request.method == "GET" && request.path.substringBefore('?') == callback) {
             return signedIn(request.path)
         }
-        return SetupAction.Reply(PhonePage.expired())
+        return if (phase in TILE_PHASES) tiles(request) else SetupAction.Reply(PhonePage.expired())
     }
 
     private fun address(request: PageRequest): SetupAction {
@@ -126,7 +143,9 @@ class HaSetupSession(
         if (phase != HaSetupPhase.LINKING) return PhonePage.expired()
         if (failure == null) {
             phase = HaSetupPhase.LINKED
-            return HaPages.linked()
+            // The linking code went to HA inside `redirect_uri` and stays in the phone's history; the server lives on.
+            code = newCode()
+            return HaPages.linked(code)
         }
         return when (failure) {
             HaReason.MOBILE_APP_OFF -> fail(
@@ -150,6 +169,144 @@ class HaSetupSession(
         }
     }
 
+    private fun tiles(request: PageRequest): SetupAction {
+        val get = request.method == "GET"
+        val post = request.method == "POST"
+        return when (request.path) {
+            "/$code" -> if (get) SetupAction.Reply(current()) else SetupAction.Reply(PhonePage.expired())
+            "/$code/list" -> when {
+                !get -> SetupAction.Reply(PhonePage.expired())
+                phase == HaSetupPhase.LINKED || phase == HaSetupPhase.PICKING -> {
+                    phase = HaSetupPhase.READING
+                    SetupAction.Check(Secret(""))
+                }
+                // One read at a time.
+                else -> SetupAction.Reply(current())
+            }
+            "/$code/tiles" -> when {
+                phase != HaSetupPhase.PICKING -> SetupAction.Reply(PhonePage.expired())
+                get -> SetupAction.Reply(picker())
+                post -> ticked(fields(request.body))
+                else -> SetupAction.Reply(PhonePage.expired())
+            }
+            "/$code/save" -> if (post && phase == HaSetupPhase.PICKING) {
+                save(fields(request.body))
+            } else {
+                SetupAction.Reply(PhonePage.expired())
+            }
+            else -> SetupAction.Reply(PhonePage.expired())
+        }
+    }
+
+    /** What a visit that is past linking shows at its own address, also after a reload. */
+    private fun current(): PageResponse = when (phase) {
+        HaSetupPhase.LINKED -> HaPages.loading(code)
+        HaSetupPhase.READING -> HaPages.reading(code)
+        HaSetupPhase.PICKING -> picker()
+        HaSetupPhase.SAVING -> HaPages.saving(code)
+        HaSetupPhase.SAVED -> HaPages.saved()
+        else -> PhonePage.expired()
+    }
+
+    private fun picker(problem: String? = null): PageResponse =
+        HaPages.picker(code, entities, draft.mapTo(HashSet()) { it.entityId }, stored.isNotEmpty(), problem)
+
+    private fun order(problem: String? = null): PageResponse = HaPages.order(code, draft, entities, problem)
+
+    /** Step 1 sent: the ticked keep the order they had, new ones follow in the list's. */
+    private fun ticked(fields: List<Pair<String, String>>): SetupAction {
+        val ids = fields.filter { it.first == "e" }.mapTo(HashSet()) { it.second }
+        val kept = draft.filter { it.entityId in ids }
+        val had = kept.mapTo(HashSet()) { it.entityId }
+        val picked = kept + entities.filter { it.entityId in ids && it.entityId !in had }
+            .map { HaTile(it.entityId, cut(it.name)) }
+        return when {
+            picked.size > HomeBuilder.MAX_HA_TILES -> SetupAction.Reply(picker(HaPages.TOO_MANY))
+            picked.isNotEmpty() -> {
+                draft = picked
+                SetupAction.Reply(order())
+            }
+            stored.isNotEmpty() -> saving(picked)
+            else -> {
+                draft = picked
+                SetupAction.Reply(picker(HaPages.NOTHING_TICKED))
+            }
+        }
+    }
+
+    /** Step 2 sent: `e`,`n` pairs in their order, and `up` or `down` when it only moves one. */
+    private fun save(fields: List<Pair<String, String>>): SetupAction {
+        val listed = entities.associateBy { it.entityId }
+        val picked = LinkedHashMap<String, HaTile>()
+        var entity: HaEntity? = null
+        for ((key, value) in fields) {
+            when (key) {
+                "e" -> entity = listed[value]?.takeIf { value !in picked }
+                "n" -> entity?.let {
+                    picked[it.entityId] = HaTile(it.entityId, cut(value.trim().ifEmpty { it.name }))
+                    entity = null
+                }
+            }
+        }
+        if (picked.size > HomeBuilder.MAX_HA_TILES) return SetupAction.Reply(picker(HaPages.TOO_MANY))
+        val tiles = picked.values.toMutableList()
+        val move = fields.firstOrNull { it.first == "up" || it.first == "down" }
+        if (move == null) {
+            if (tiles.isEmpty() && stored.isEmpty()) return SetupAction.Reply(picker(HaPages.NOTHING_TICKED))
+            return saving(tiles)
+        }
+        val from = tiles.indexOfFirst { it.entityId == move.second }
+        val to = if (move.first == "up") from - 1 else from + 1
+        if (from >= 0 && to in tiles.indices) tiles.add(to, tiles.removeAt(from))
+        draft = tiles
+        return SetupAction.Reply(order())
+    }
+
+    private fun saving(tiles: List<HaTile>): SetupAction {
+        draft = tiles
+        phase = HaSetupPhase.SAVING
+        return SetupAction.Check(Secret(""))
+    }
+
+    /** The list as HA gave it; null when it did not arrive. */
+    @Synchronized
+    fun listed(entities: List<HaEntity>?): PageResponse {
+        if (phase != HaSetupPhase.READING) return PhonePage.expired()
+        if (entities.isNullOrEmpty()) {
+            phase = HaSetupPhase.LINKED
+            return if (entities == null) HaPages.listFailed(code) else HaPages.nothingToShow(code)
+        }
+        phase = HaSetupPhase.PICKING
+        this.entities = entities
+        val known = entities.mapTo(HashSet()) { it.entityId }
+        draft = draft.filter { it.entityId in known }
+        return picker()
+    }
+
+    /** Whether [chosen] is stored. */
+    @Synchronized
+    fun saved(ok: Boolean): PageResponse {
+        if (phase != HaSetupPhase.SAVING) return PhonePage.expired()
+        if (!ok) {
+            phase = HaSetupPhase.PICKING
+            return if (draft.isEmpty()) picker(HaPages.NOT_SAVED) else order(HaPages.NOT_SAVED)
+        }
+        phase = HaSetupPhase.SAVED
+        stored = draft
+        return HaPages.saved()
+    }
+
+    private fun fields(body: String): List<Pair<String, String>> = body.split('&').filter { it.isNotEmpty() }.map {
+        UrlText.decodeForm(it.substringBefore('=')) to UrlText.decodeForm(it.substringAfter('=', ""))
+    }
+
+    /** The same limit as the page's field; never half of a surrogate pair. */
+    private fun cut(name: String): String {
+        if (name.length <= HaPages.MAX_NAME) return name
+        val end = if (name[HaPages.MAX_NAME - 1].isHighSurrogate()) HaPages.MAX_NAME - 1 else HaPages.MAX_NAME
+        return name.substring(0, end)
+    }
+
     /** The screen is gone: the visit dies with it. */
     @Synchronized
     fun close() {
@@ -166,5 +323,15 @@ class HaSetupSession(
     private fun form(value: String = "", problem: String? = null): PageResponse {
         val offered = found?.let { HaAddress.parse(it) as? AddressResult.Accepted }
         return HaPages.form(code, value, offered, problem)
+    }
+
+    private companion object {
+        val TILE_PHASES = setOf(
+            HaSetupPhase.LINKED,
+            HaSetupPhase.READING,
+            HaSetupPhase.PICKING,
+            HaSetupPhase.SAVING,
+            HaSetupPhase.SAVED,
+        )
     }
 }

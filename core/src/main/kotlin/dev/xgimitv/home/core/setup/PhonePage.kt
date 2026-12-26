@@ -204,5 +204,9 @@ object PhonePage {
             ".state{text-align:center;padding:34px 18px}.state svg{margin-bottom:16px}.state p{margin:8px 0 0;color:#bdb5ad}" +
             ".msg{display:flex;gap:10px;margin:0 0 16px;padding:14px;border-radius:14px}.msg svg{flex:none}" +
             ".bad{background:#3d1c17;color:#ffd9d2;border:1px solid #ff8a75}.warn{background:#35290f;color:#ffe9b8;border:1px solid #e6bc55}" +
-            ".foot{margin:16px 8px 0;text-align:center;font-size:13px;color:#8f877f}"
+            ".foot{margin:16px 8px 0;text-align:center;font-size:13px;color:#8f877f}" +
+            "h2{margin:18px 0 4px;font-size:16px}input[type=search]{margin-bottom:4px}input[type=checkbox]{width:24px;height:24px;flex:none;margin:0;padding:0;box-shadow:none;accent-color:#ffa94d}" +
+            ".opt{display:flex;align-items:center;gap:12px;min-height:56px;margin:0;border-bottom:1px solid #3a2c20;font-size:16px;font-weight:400;color:#f5f1ec}.opt small{display:block;color:#8f877f}" +
+            ".stick{position:sticky;bottom:0;padding:10px 0;background:#1f1812}.stick p{margin:0 0 8px;text-align:center}" +
+            ".tile{margin:0 0 16px;padding-bottom:8px;border-bottom:1px solid #3a2c20}.move{display:flex;gap:10px}.move button{min-height:48px;font-size:15px}"
 }
