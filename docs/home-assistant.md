@@ -1,6 +1,6 @@
 # Home Assistant
 
-Halo TV links to your Home Assistant as a device named «Halo TV», through HA's own `mobile_app` integration. In this version it links, reports sensors and events, shows messages sent from Home Assistant, carries out its commands, checks the link, unlinks and puts tiles on the home screen: sensors to read, and lights, sockets and scenes to press.
+Halo TV links to your Home Assistant as a device named «Halo TV», through HA's own `mobile_app` integration. In this version it links, reports sensors and events, shows messages sent from Home Assistant, carries out its commands, checks the link, unlinks and puts tiles on the home screen: sensors to read, lights, sockets and scenes to press, and covers and locks to open and close.
 
 ## Before linking
 
@@ -88,13 +88,17 @@ Up to eight tiles can be put on the home screen, under the HDMI inputs:
 | light | switches on or off |
 | switch, input boolean, fan | switches on or off |
 | scene, script, button | runs it |
+| cover | opens a closed one, closes an open one |
+| lock | unlocks a locked one, locks an unlocked one |
 | sensor, binary sensor | nothing: the tile only shows the value |
 
-Covers, locks, alarms and every other kind are not offered.
+Alarms and every other kind are not offered.
+
+**Locks and covers** take two presses (an OK less than 0.4 s after the first does not count); the tile says which way it will go: «открыть? OK ещё раз» or «закрыть? OK ещё раз». The second press cannot be turned off for locks, or for any cover that is not a curtain, blind, shade, shutter, awning or damper in Home Assistant (garage doors, gates, doors, windows and covers with no type included). For those six it is on by default and you may untick it. While a lock or cover is moving, jammed or unavailable, or the tile says «нет связи» or shows how old its state is, OK does nothing. A tile of another kind can still be pressed while it says «нет связи» or shows how old its state is.
 
 **A scene, script, button or switch can itself open a lock, a garage or a gate**: Home Assistant does not tell what is behind it, so Halo TV cannot keep it out. Do not put such a thing on a tile, or mark it **Нажимать OK дважды**. Anyone with the remote can press a tile.
 
-On the projector open **Настройки → Home Assistant → Выбрать плитки** (later **Изменить плитки**) and scan the code; right after linking, the same phone page offers **Выбрать плитки**. On the phone tick what you want, give names (40 characters at most), put the tiles in order, mark **Нажимать OK дважды (от случайности)** where a stray press would matter (off unless you tick it) and press **Сохранить на проектор**. The page is served by the projector over your Wi‑Fi without encryption and shows the names and rooms of what your Home Assistant user can see (of the kinds above) to whoever has the code. It closes when you leave the screen on the projector, when the screensaver starts or when the screen turns off; unsaved picks are then lost.
+On the projector open **Настройки → Home Assistant → Выбрать плитки** (later **Изменить плитки**) and scan the code; right after linking, the same phone page offers **Выбрать плитки**. On the phone tick what you want, give names (40 characters at most), put the tiles in order, mark **Нажимать OK дважды (от случайности)** where a stray press would matter (off unless you tick it; see above for locks and covers) and press **Сохранить на проектор**. The page is served by the projector over your Wi‑Fi without encryption and shows the names and rooms of what your Home Assistant user can see (of the kinds above) to whoever has the code. It closes when you leave the screen on the projector, when the screensaver starts or when the screen turns off; unsaved picks are then lost.
 
 A tile marked for two presses asks «Нажмите OK ещё раз». After OK a tile says «отправляю…» and changes only when Home Assistant reports the new state; a scene, script or button says «отправлено». When Home Assistant does not answer within 3 seconds, a card says «Запрос не отправлен. Home Assistant не отвечает.» Halo TV does not send it again. A long scene or script may still have run, so look before pressing again. An unavailable or missing entity cannot be pressed. A suggestion card that names a chosen tile (`ha:light.floor_lamp`) presses it after two OK.
 

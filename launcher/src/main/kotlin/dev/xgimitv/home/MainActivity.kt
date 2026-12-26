@@ -325,6 +325,8 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         resumed = false
+        // No armed tile survives leaving Home.
+        (page as? HomePage)?.disarm()
         // Whatever covers the launcher may take the process with it (AC-6).
         save()
         ticker.removeCallbacks(refreshTick)
@@ -1062,14 +1064,14 @@ class MainActivity : Activity() {
         if (app.opener.input(input, settled.caps)) app.ha.selectedInput(input.name) else failed("Не удалось открыть ${input.label}")
     }
 
-    fun runTip(tip: Tip) {
+    fun runTip(tip: Tip, asked: String? = null) {
         when (val action = tip.action) {
             is CardAction.Launch -> when (val target = action.action) {
                 is LaunchAction.App -> openApp(target.packageName, settled.labels[target.packageName] ?: tip.title)
                 is LaunchAction.Input -> openInput(target)
                 is LaunchAction.Uri -> if (!app.opener.uri(target.uri)) failed("Не удалось открыть «${tip.title}»")
             }
-            is CardAction.HaTile -> if (!pressTile(action.tileId)) haUnavailable()
+            is CardAction.HaTile -> if (!pressTile(action.tileId, asked)) haUnavailable()
             is TipAction.Resume -> {
                 if (openApp(action.packageName, settled.labels[action.packageName] ?: tip.title)) {
                     app.media.resume(action.packageName)
@@ -1081,7 +1083,7 @@ class MainActivity : Activity() {
     }
 
     /** OK on a Home Assistant tile or on a card that names one; false when nothing was sent. */
-    fun pressTile(tileId: String): Boolean = app.ha.press(tileId, ::haUnavailable)
+    fun pressTile(tileId: String, asked: String?): Boolean = app.ha.press(tileId, asked, ::haUnavailable)
 
     /** It says it was not sent and changes nothing (UX-R7). */
     private fun haUnavailable() = failed(PendingRequest.FAILURE_MESSAGE)

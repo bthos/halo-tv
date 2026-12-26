@@ -264,6 +264,49 @@ class HaTileSessionTest {
         assertTrue("checked" in okTwice(reopened, "light.lamp")!!)
     }
 
+    private fun closed(id: String, deviceClass: String?) =
+        HaEntity(id, "Имя $id", area = null, state = "closed", unit = null, deviceClass = deviceClass)
+
+    @Test
+    fun coversAndLocksHaveTheirOwnGroupBeforeTheSensors() {
+        val s = session()
+        val list = listOf(entity(1), closed("cover.c", "curtain"), closed("lock.d", null), closed("scene.m", null))
+        val page = visible(s.open(list))
+        val at = listOf("Сцены (одно нажатие", "Имя scene.m", "Шторы и замки", "Датчики (только показывают)").map { page.indexOf(it) }
+        assertTrue(at.all { it >= 0 } && at == at.sorted(), "$at")
+        for (id in listOf("cover.c", "lock.d")) assertTrue(page.indexOf("Имя $id") in at[2]..at[3], id)
+    }
+
+    @Test
+    fun theOkTwiceBoxIsOnForCoversAndLocksAndCannotBeTakenOffWhatOpensTheHouse() {
+        val guarded = listOf(closed("lock.d", null), closed("cover.garage", "garage"), closed("cover.gate", "gate"), closed("cover.plain", null))
+        val curtain = closed("cover.curtain", "curtain")
+        val s = session()
+        s.open(guarded + curtain)
+        val ids = (guarded + curtain).map { it.entityId }
+        val order = s.page("/$code/tiles", *ids.map { "e" to it }.toTypedArray())
+        for (id in ids) assertTrue("checked" in okTwice(order, id)!!, "$id on by default")
+        for (id in ids - curtain.entityId) assertTrue("disabled" in okTwice(order, id)!!, id)
+        assertFalse("disabled" in okTwice(order, curtain.entityId)!!)
+        // No `c` at all: what a disabled box sends, and what a forged or repeated form may send.
+        assertIs<SetupAction.Check>(s.post("/$code/save", *ids.flatMap { listOf("e" to it, "n" to "") }.toTypedArray()))
+        assertEquals(listOf(true, true, true, true, false), s.chosen.map { it.confirm })
+    }
+
+    @Test
+    fun aMarkTakenOffACurtainStaysOffAfterGoingBackToTheChoice() {
+        val curtain = closed("cover.curtain", "curtain")
+        val s = session()
+        s.open(listOf(curtain, entity(1)))
+        val both = arrayOf("e" to curtain.entityId, "e" to "sensor.s1")
+        s.page("/$code/tiles", *both)
+        // A move keeps the form as it stands: no `c`, the box was unticked.
+        s.page("/$code/save", "e" to curtain.entityId, "n" to "", "e" to "sensor.s1", "n" to "", "up" to "sensor.s1")
+        s.get("/$code/tiles")
+        val again = s.page("/$code/tiles", *both)
+        assertFalse("checked" in okTwice(again, curtain.entityId)!!)
+    }
+
     @Test
     fun aSecondTapOnSaveIsAnsweredLikeTheFirst() {
         val s = session()

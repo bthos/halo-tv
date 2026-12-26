@@ -177,10 +177,12 @@ internal object HaPages {
                 val last = if (i == tiles.lastIndex) " disabled" else ""
                 append("""<div class="move"><button type="submit" name="up" value="$id"$first>▲ Выше</button>""")
                 append("""<button type="submit" name="down" value="$id"$last>▼ Ниже</button></div>""")
-                if (HaKind.of(tile.entityId)?.service == null) {
+                val kind = HaKind.of(tile.entityId)
+                if (kind == null || !kind.acts) {
                     append("""<p class="hint">Только показывает значение</p></div>""")
                 } else {
-                    val checked = if (tile.confirm) " checked" else ""
+                    val forced = kind.alwaysTwice(entity?.deviceClass)
+                    val checked = if (forced) " checked disabled" else if (tile.confirm) " checked" else ""
                     append("""<label class="opt"><input type="checkbox" name="c" value="$id"$checked>""")
                     append("<span>Нажимать OK дважды (от случайности)</span></label></div>")
                 }

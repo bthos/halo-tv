@@ -1,5 +1,6 @@
 package dev.xgimitv.home.core.ha
 
+import dev.xgimitv.home.core.confirm.ArmedConfirm
 import dev.xgimitv.home.core.home.HaTileSpec
 import dev.xgimitv.home.core.home.HomeBuilder
 import dev.xgimitv.home.core.home.PendingRequest
@@ -25,14 +26,24 @@ internal enum class HaGroup(val title: String) {
     LIGHTS("Свет"),
     SOCKETS("Розетки"),
     SCENES("Сцены (одно нажатие — всё сразу)"),
+    COVERS("Шторы и замки"),
     SENSORS("Датчики (только показывают)"),
 }
 
+/** Cover classes that cannot let anyone in; every other class, and none, asks twice whatever the owner says. */
+private val HARMLESS_COVERS = setOf("curtain", "blind", "shade", "shutter", "awning", "damper")
+
 /**
  * The only kinds a tile can be (AC-6): what is not listed here is neither offered, stored as asking twice, nor called.
- * [service] is what OK does, null for a kind that only shows.
+ * [service] is what OK does whatever the state; [byState] what it does in each state that names a direction, for the
+ * kinds that have two. A kind with neither only shows.
  */
-internal enum class HaKind(val domain: String, val service: String?, val group: HaGroup) {
+internal enum class HaKind(
+    val domain: String,
+    val service: String?,
+    val group: HaGroup,
+    val byState: Map<String, String> = emptyMap(),
+) {
     LIGHT("light", "toggle", HaGroup.LIGHTS),
     SWITCH("switch", "toggle", HaGroup.SOCKETS),
     INPUT_BOOLEAN("input_boolean", "toggle", HaGroup.SOCKETS),
@@ -40,14 +51,24 @@ internal enum class HaKind(val domain: String, val service: String?, val group: 
     SCENE("scene", "turn_on", HaGroup.SCENES),
     SCRIPT("script", "turn_on", HaGroup.SCENES),
     BUTTON("button", "press", HaGroup.SCENES),
+    COVER("cover", null, HaGroup.COVERS, mapOf("closed" to "open_cover", "open" to "close_cover")),
+    LOCK("lock", null, HaGroup.COVERS, mapOf("locked" to "unlock", "unlocked" to "lock", "open" to "lock")),
     SENSOR("sensor", null, HaGroup.SENSORS),
     BINARY_SENSOR("binary_sensor", null, HaGroup.SENSORS),
     ;
+
+    val acts get() = service != null || byState.isNotEmpty()
 
     val toggles get() = service == "toggle"
 
     /** Scenes, scripts and buttons: OK starts something that has no on and off. */
     val runs get() = service != null && !toggles
+
+    /** Whether OK can call [action] on this kind at all. */
+    fun calls(action: String) = action == service || byState.containsValue(action)
+
+    /** The second OK cannot be taken off: a lock, or a cover that is not known to be harmless. */
+    fun alwaysTwice(deviceClass: String?) = this == LOCK || this == COVER && deviceClass !in HARMLESS_COVERS
 
     companion object {
         fun of(entityId: String): HaKind? {
@@ -56,6 +77,9 @@ internal enum class HaKind(val domain: String, val service: String?, val group: 
         }
     }
 }
+
+/** What a lock's picture claims; [UNKNOWN] claims neither locked nor unlocked. */
+enum class LockPicture { LOCKED, UNLOCKED, UNKNOWN }
 
 /** A tile the owner chose; its id on Home is the entity id (D-5). [confirm]: OK twice. */
 data class HaTile(val entityId: String, val name: String, val confirm: Boolean = false)
@@ -150,8 +174,15 @@ object HaTiles {
 
     /** [nowMs] is wall-clock time, like the board's. */
     fun specs(tiles: List<HaTile>, board: TileBoard, nowMs: Long): List<HaTileSpec> = tiles.map {
-        val acts = HaKind.of(it.entityId)?.service != null
-        HaTileSpec(it.entityId, it.name, it.confirm && acts, board.status(it.entityId, nowMs), acts)
+        val acts = HaKind.of(it.entityId)?.acts == true
+        HaTileSpec(it.entityId, it.name, board.confirmRequired(it.entityId, tiles), board.status(it.entityId, nowMs), acts)
+    }
+
+    /** What an armed tile says: for the kinds with two directions, which one the second OK takes. */
+    fun armedText(action: String?): String = when (action) {
+        "unlock", "open_cover" -> "открыть? OK ещё раз"
+        "lock", "close_cover" -> "закрыть? OK ещё раз"
+        else -> ArmedConfirm.LABEL
     }
 
     /** Said once after the first save (R.29); null when no tile switches anything on and off. */
@@ -225,10 +256,39 @@ class TileBoard private constructor(
         urgent = true
     }
 
+    /**
+     * What OK on this tile would call now; null for a kind that only shows. A cover or a lock has an action only while
+     * the channel is live and its state names a direction.
+     */
+    fun action(entityId: String): String? {
+        val kind = HaKind.of(entityId) ?: return null
+        if (kind.byState.isEmpty()) return kind.service
+        return if (lostMs == null) kind.byState[entries[entityId]?.state] else null
+    }
+
+    /**
+     * A lock's picture, from the last value HA reported and not from [status]: a press that waits for its answer keeps
+     * the picture that was there. Locked only for a current `locked`.
+     */
+    fun lockPicture(entityId: String): LockPicture = when (if (lostMs == null) entries[entityId]?.state else null) {
+        "locked" -> LockPicture.LOCKED
+        "unlocked", "open", "locking", "unlocking", "opening" -> LockPicture.UNLOCKED
+        else -> LockPicture.UNKNOWN
+    }
+
+    /** Whether the tile takes two OKs: the owner's mark, or a thing the mark cannot be taken off. */
+    fun confirmRequired(entityId: String, tiles: List<HaTile>): Boolean {
+        val kind = HaKind.of(entityId)
+        if (kind == null || !kind.acts) return false
+        return kind.alwaysTwice(entries[entityId]?.deviceClass) || tiles.any { it.entityId == entityId && it.confirm }
+    }
+
     /** Whether OK on this tile sends something now: only a chosen tile with an action, one request at a time. */
     fun canPress(entityId: String, tiles: List<HaTile>): Boolean {
         val kind = HaKind.of(entityId)
-        if (kind?.service == null || entityId in waiting || tiles.none { it.entityId == entityId }) return false
+        if (kind == null || !kind.acts || entityId in waiting || tiles.none { it.entityId == entityId }) return false
+        // Stale, moving or jammed: no direction is known, so nothing is sent.
+        if (kind.byState.isNotEmpty()) return action(entityId) != null
         // Stale or never received says nothing about now: the webhook may still work.
         if (lostMs != null || entityId !in entries) return true
         val state = entries[entityId]?.state ?: return false
@@ -236,9 +296,13 @@ class TileBoard private constructor(
         return state != "unavailable" && (state != "unknown" || !kind.toggles)
     }
 
-    /** True: send it, and tell [answered] how it went. */
-    fun press(entityId: String, tiles: List<HaTile>, nowMs: Long): Boolean {
+    /**
+     * True: send it, and tell [answered] how it went. [asked] is the action the person confirmed: a cover or a lock is
+     * sent only while it is still what OK does.
+     */
+    fun press(entityId: String, tiles: List<HaTile>, nowMs: Long, asked: String? = null): Boolean {
         if (!canPress(entityId, tiles)) return false
+        if (HaKind.of(entityId)?.byState?.isNotEmpty() == true && asked != action(entityId)) return false
         val before = status(entityId, nowMs)
         sent.remove(entityId)
         waiting[entityId] = PendingRequest(before, nowMs)
@@ -262,6 +326,8 @@ class TileBoard private constructor(
             lost != null -> stale(RuText.staleSince(nowMs - lost))
             entity == null -> stale("не найдено")
             entity.state == "unavailable" -> stale("недоступно")
+            kind == HaKind.LOCK -> lock(entity.state)
+            kind == HaKind.COVER -> cover(entity.state)
             kind?.runs == true -> TileStatus(TileState.OFF, "запустить")
             entity.state == "unknown" -> stale("недоступно")
             kind == HaKind.BINARY_SENSOR -> binary(entity)
@@ -307,6 +373,23 @@ class TileBoard private constructor(
     }.toString()
 
     private fun stale(text: String) = TileStatus(TileState.STALE, text)
+
+    private fun lock(state: String) = when (state) {
+        "locked" -> TileStatus(TileState.OFF, "заперто")
+        "unlocked", "open" -> TileStatus(TileState.ON, "открыто")
+        "locking" -> TileStatus(TileState.ON, "запирается…")
+        "unlocking", "opening" -> TileStatus(TileState.ON, "открывается…")
+        "jammed" -> stale("заклинило")
+        else -> stale("недоступно")
+    }
+
+    private fun cover(state: String) = when (state) {
+        "closed" -> TileStatus(TileState.OFF, "закрыто")
+        "open" -> TileStatus(TileState.ON, "открыто")
+        "opening" -> TileStatus(TileState.ON, "открывается…")
+        "closing" -> TileStatus(TileState.ON, "закрывается…")
+        else -> stale("недоступно")
+    }
 
     private fun binary(entity: EntityState): TileStatus {
         val on = entity.state == "on"

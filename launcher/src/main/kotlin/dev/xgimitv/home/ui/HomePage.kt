@@ -22,6 +22,8 @@ import dev.xgimitv.home.core.home.ContentKind
 import dev.xgimitv.home.core.home.Endcap
 import dev.xgimitv.home.core.home.EndcapItem
 import dev.xgimitv.home.core.home.Focus
+import dev.xgimitv.home.core.ha.HaTiles
+import dev.xgimitv.home.core.ha.LockPicture
 import dev.xgimitv.home.core.home.HaTileItem
 import dev.xgimitv.home.core.home.HaTileSpec
 import dev.xgimitv.home.core.home.HomeFocus
@@ -67,6 +69,8 @@ class HomePage(
 
     private var armed = ArmedConfirm()
     private var armedId: String? = null
+    /** What an armed HA tile or Tip was asked to confirm. */
+    private var armedAction: String? = null
     private val disarmLater = Runnable { disarm() }
 
     private val hold = HoldOk(ui)
@@ -192,8 +196,19 @@ class HomePage(
         val before = model.room
         for (spec in specs) model = model.withTileStatus("ha:${spec.tileId}", spec.status)
         model.room.forEachIndexed { index, item ->
+            // A lock's picture follows what HA reported, which can change while the line still says «отправляю…».
+            if (item is HaTileItem) tiles.getValue(item.id).icon(icon(item))
             if (item != before[index]) bind(item, index, before.size, Zone.ROOM, false)
         }
+        // The question on screen is no longer what a second OK would do.
+        val armedTile = armedHaTile()
+        if (armedTile != null && activity.app.ha.action(armedTile) != armedAction) disarm()
+    }
+
+    private fun armedHaTile(): String? {
+        val id = armedId ?: return null
+        if (id == HomeModel.TIP_ID) return (model.tip?.action as? CardAction.HaTile)?.tileId
+        return (model.room.firstOrNull { it.id == id } as? HaTileItem)?.tileId
     }
 
     /** True while focus is in the shelf zone: nothing is refreshed under it (AC-1). */
@@ -278,6 +293,12 @@ class HomePage(
             "switch", "input_boolean" -> R.drawable.ic_plug
             "fan" -> R.drawable.ic_fan
             "scene", "script", "button" -> R.drawable.ic_clapperboard
+            "cover" -> R.drawable.ic_blinds
+            "lock" -> when (activity.app.ha.lockPicture(item.tileId)) {
+                LockPicture.LOCKED -> R.drawable.ic_lock
+                LockPicture.UNLOCKED -> R.drawable.ic_lock_open
+                LockPicture.UNKNOWN -> R.drawable.ic_lock_unknown
+            }
             "binary_sensor" -> R.drawable.ic_activity
             else -> R.drawable.ic_thermometer
         }
@@ -306,8 +327,9 @@ class HomePage(
             }
             is HaTileItem ->
                 if (item.id == armedId) {
-                    tile.status(ArmedConfirm.LABEL, TileState.ARMED, R.drawable.ic_alert)
-                    spoken = ArmedConfirm.LABEL
+                    val question = HaTiles.armedText(armedAction)
+                    tile.status(question, TileState.ARMED, R.drawable.ic_alert)
+                    spoken = question
                 } else {
                     tile.status(item.status.text, item.status.state)
                     spoken = item.status.text
@@ -517,7 +539,11 @@ class HomePage(
     private fun activateTip() {
         val tip = model.tip ?: return
         if (model.tipHidden) return
-        if (!ConfirmPolicy.required(tip) || confirm(HomeModel.TIP_ID)) activity.runTip(tip)
+        val tileId = (tip.action as? CardAction.HaTile)?.tileId
+        // As on the tile: what cannot be sent now does nothing and is not armed.
+        if (tileId != null && !activity.app.ha.canPress(tileId)) return
+        val asked = tileId?.let { activity.app.ha.action(it) }
+        if (!ConfirmPolicy.required(tip) || confirm(HomeModel.TIP_ID, asked)) activity.runTip(tip, asked)
     }
 
     private fun activate(item: HomeItem) {
@@ -526,10 +552,14 @@ class HomePage(
             is EndcapItem -> activity.openEndcap(item.kind)
             is InputItem -> activity.openInput(LaunchAction.Input(item.input))
             // A sensor, or a tile that cannot be sent now, does nothing and is not armed.
-            is HaTileItem ->
-                if (activity.app.ha.canPress(item.tileId) && (!ConfirmPolicy.required(item) || confirm(item.id))) {
-                    activity.pressTile(item.tileId)
-                }
+            is HaTileItem -> {
+                val ha = activity.app.ha
+                if (!ha.canPress(item.tileId)) return
+                val asked = ha.action(item.tileId)
+                // The board is asked too: the item's mark is from when this page was built.
+                val twice = ConfirmPolicy.required(item) || ha.confirmRequired(item.tileId)
+                if (!twice || confirm(item.id, asked)) activity.pressTile(item.tileId, asked)
+            }
             is ContentItem -> activity.openContent(item)
             // Info tiles never act (D-A7).
             is InfoItem -> Unit
@@ -537,21 +567,23 @@ class HomePage(
     }
 
     /** One OK on an item that needs two: true when this is the second one inside the window. */
-    private fun confirm(id: String): Boolean {
+    private fun confirm(id: String, asked: String? = null): Boolean {
         if (armedId != id) disarm()
-        val step = armed.press(System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        val step = armed.press(now, asked)
         armed = step.state
+        armedAction = asked
         view.removeCallbacks(disarmLater)
         if (step.fire) {
             show(null)
         } else {
             show(id)
-            view.postDelayed(disarmLater, ArmedConfirm.WINDOW_MS)
+            view.postDelayed(disarmLater, armed.remainingMs(now))
         }
         return step.fire
     }
 
-    private fun disarm() {
+    fun disarm() {
         view.removeCallbacks(disarmLater)
         armed = armed.onFocusLost()
         show(null)
@@ -565,7 +597,7 @@ class HomePage(
             if (changed == HomeModel.TIP_ID) {
                 val tip = model.tip ?: continue
                 val isArmed = id == changed
-                val action = if (isArmed) ArmedConfirm.LABEL else tip.actionLabel
+                val action = if (isArmed) HaTiles.armedText(armedAction) else tip.actionLabel
                 tipButton?.set(action, if (isArmed) R.drawable.ic_alert else R.drawable.ic_play, armed = isArmed)
                 describeTip(tip, action)
             } else {

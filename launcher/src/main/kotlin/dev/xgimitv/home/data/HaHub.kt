@@ -13,6 +13,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import dev.xgimitv.home.core.ha.LockPicture
 import dev.xgimitv.home.core.ha.CheckOutcome
 import dev.xgimitv.home.core.ha.DeviceFacts
 import dev.xgimitv.home.core.ha.Diagnosis
@@ -328,18 +329,26 @@ class HaHub(
     /** Whether OK on the tile would send anything now; for the main thread, like [press]. */
     fun canPress(tileId: String): Boolean = store.linked && board.canPress(tileId, store.tiles)
 
+    /** What OK on the tile would call now, and whether it takes two OKs; for the main thread, like [press]. */
+    fun action(tileId: String): String? = board.action(tileId)
+
+    fun lockPicture(tileId: String): LockPicture = board.lockPicture(tileId)
+
+    fun confirmRequired(tileId: String): Boolean = board.confirmRequired(tileId, store.tiles)
+
     /**
-     * Sends what OK on a chosen tile does; false when nothing is sent. [failed] runs on the main thread when HA did not
+     * Sends what OK on a chosen tile does; false when nothing is sent. [asked] is the action the person saw at that OK:
+     * a cover or a lock is sent only with it, and the call takes it as it is. [failed] runs on the main thread when HA did not
      * answer, and a check follows (D-17).
      */
-    fun press(tileId: String, failed: () -> Unit): Boolean {
-        if (!store.linked || !board.press(tileId, store.tiles, System.currentTimeMillis())) return false
+    fun press(tileId: String, asked: String?, failed: () -> Unit): Boolean {
+        if (!store.linked || !board.press(tileId, store.tiles, System.currentTimeMillis(), asked)) return false
         onTiles?.invoke()
         val pressedMs = SystemClock.elapsedRealtime()
         presses.post {
             // A press that waited this long behind another is dropped: nobody expects it to act any more.
             val ok = SystemClock.elapsedRealtime() - pressedMs < PendingRequest.TIMEOUT_MS && !store.relinkNeeded &&
-                session()?.link?.let { HaFlows.call(http, it, tileId) } == true
+                session()?.link?.let { HaFlows.call(http, it, tileId, asked) } == true
             main.post {
                 board.answered(tileId, ok, System.currentTimeMillis())
                 onTiles?.invoke()

@@ -1,0 +1,6 @@
+<!-- A padlock body with «?» for the shackle: neither locked nor unlocked. Body from Lucide "lock" (ISC). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:pathData="M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z M9.5 3.5a2.5 2.5 0 0 1 5 .2c0 1.5-2.5 1.8-2.5 3.3 M12 8.5h.01" />
+</vector>

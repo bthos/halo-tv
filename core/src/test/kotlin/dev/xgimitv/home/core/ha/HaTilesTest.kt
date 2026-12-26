@@ -166,6 +166,8 @@ class HaTilesTest {
         HaEntity(temp, "Температура", area = "Спальня", state = "21.4", unit = "°C", deviceClass = "temperature"),
         HaEntity(motion, "Движение", area = null, state = "off", unit = null, deviceClass = "motion"),
         HaEntity("light.floor_lamp", "Торшер", area = "Гостиная", state = "on", unit = null, deviceClass = null),
+        HaEntity("cover.blinds", "Шторы", area = null, state = "closed", unit = null, deviceClass = null),
+        HaEntity("lock.front_door", "Дверь", area = null, state = "locked", unit = null, deviceClass = null),
     )
 
     @Test
@@ -179,13 +181,13 @@ class HaTilesTest {
         val body = Json.parseToJsonElement(request.body).jsonObject
         assertEquals("render_template", body.getValue("type").jsonPrimitive.content)
         val template = body.getValue("data").jsonObject.getValue("tiles").jsonObject.getValue("template").toString()
-        for (domain in listOf("sensor", "binary_sensor", "light", "switch", "input_boolean", "fan", "scene", "script", "button")) {
+        for (domain in listOf("sensor", "binary_sensor", "light", "switch", "input_boolean", "fan", "scene", "script", "button", "cover", "lock")) {
             assertTrue(Regex("states\\.$domain\\b") in template, domain)
         }
         // Never the whole `states`, nor a kind nobody listed.
         val read = Regex("\\bstates\\b(\\.\\w+)?").findAll(template).map { it.groupValues[1] }.toSet()
         assertEquals(
-            setOf("sensor", "binary_sensor", "light", "switch", "input_boolean", "fan", "scene", "script", "button")
+            setOf("sensor", "binary_sensor", "light", "switch", "input_boolean", "fan", "scene", "script", "button", "cover", "lock")
                 .mapTo(HashSet()) { ".$it" },
             read - ".state",
         )

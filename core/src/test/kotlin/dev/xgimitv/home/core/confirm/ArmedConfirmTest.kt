@@ -20,6 +20,45 @@ class ArmedConfirmTest {
     private val t0 = 50_000L
 
     @Test
+    fun aSecondOkForAnotherActionOnlyArmsAgain() {
+        val armed = ArmedConfirm().press(t0, "lock").state
+        val step = armed.press(t0 + 1_000, "unlock")
+        assertFalse(step.fire)
+        assertTrue(step.state.press(t0 + 2_000, "unlock").fire)
+        assertTrue(armed.press(t0 + 1_000, "lock").fire)
+    }
+
+    @Test
+    fun anOkWithoutAnActionDoesNotConfirmOneWithAnActionNorTheReverse() {
+        val asked = ArmedConfirm().press(t0, "unlock").state
+        assertFalse(asked.press(t0 + 1_000).fire)
+        val plain = ArmedConfirm().press(t0).state
+        assertFalse(plain.press(t0 + 1_000, "unlock").fire)
+    }
+
+    @Test
+    fun anOkForAnotherActionStartsTheWindowAgain() {
+        val again = ArmedConfirm().press(t0, "lock").state.press(t0 + 4_000, "unlock").state
+        assertTrue(again.press(t0 + 8_000, "unlock").fire)
+    }
+
+    @Test
+    fun aBouncingOkNeitherFiresNorRestartsTheWindow() {
+        val armed = ArmedConfirm().press(t0, "unlock").state
+        val bounce = armed.press(t0 + 399, "unlock")
+        assertFalse(bounce.fire)
+        assertEquals(armed, bounce.state)
+        assertTrue(bounce.state.press(t0 + 400, "unlock").fire)
+    }
+
+    @Test
+    fun aClockSetBackDoesNotKeepItArmed() {
+        val armed = ArmedConfirm().press(t0).state
+        assertFalse(armed.isArmed(t0 - 60_000))
+        assertFalse(armed.press(t0 - 60_000).fire)
+    }
+
+    @Test
     fun theFirstOkArmsAndFiresNothing() {
         val step = ArmedConfirm().press(t0)
         assertFalse(step.fire)

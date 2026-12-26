@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 /**
  * `cards.json` is written by something that runs a model (host CLI, phone, HA) and read by a router with no model (C4).
  * It is an external contract: it must never throw, never show a card that cannot say why, and never let a card
- * invent an HA service call (a card points at a tile that `config.json` already defines).
+ * invent an HA service call (a card points at a tile the owner already chose).
  */
 class IntentCardParserTest {
     private fun card(extra: String = "", id: String = "movie", action: String = "ha:movie", reason: String = "Вы включили проектор в 21:38") =

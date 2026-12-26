@@ -132,7 +132,7 @@ data class TipContext(
 
 /**
  * [installed] maps package to label; [excluded] are hidden apps and the launcher itself; [knownTileIds] are the HA tiles
- * `config.json` defines; [dockHasRoom] is true when an app opened now would take a place in the dock.
+ * the owner chose on the phone; [dockHasRoom] is true when an app opened now would take a place in the dock.
  */
 data class TipEnv(
     val installed: Map<String, String>,

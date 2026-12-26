@@ -223,7 +223,8 @@ class HaSetupSession(
         val kept = draft.filter { it.entityId in ids }
         val had = kept.mapTo(HashSet()) { it.entityId }
         val picked = kept + entities.filter { it.entityId in ids && it.entityId !in had }
-            .map { HaTile(it.entityId, cut(it.name)) }
+            // A cover or a lock starts out asking twice; the owner may take that off a harmless cover.
+            .map { HaTile(it.entityId, cut(it.name), HaKind.of(it.entityId)?.byState?.isNotEmpty() == true) }
         return when {
             picked.size > HomeBuilder.MAX_HA_TILES -> SetupAction.Reply(picker(HaPages.TOO_MANY))
             picked.isNotEmpty() -> {
@@ -248,7 +249,10 @@ class HaSetupSession(
             when (key) {
                 "e" -> entity = listed[value]?.takeIf { value !in picked }
                 "n" -> entity?.let {
-                    val confirm = it.entityId in marked && HaKind.of(it.entityId)?.service != null
+                    val kind = HaKind.of(it.entityId)
+                    // Forced here: a disabled box sends nothing, and a form can be forged.
+                    val confirm = kind != null && kind.acts &&
+                        (it.entityId in marked || kind.alwaysTwice(it.deviceClass))
                     picked[it.entityId] = HaTile(it.entityId, cut(value.trim().ifEmpty { it.name }), confirm)
                     entity = null
                 }

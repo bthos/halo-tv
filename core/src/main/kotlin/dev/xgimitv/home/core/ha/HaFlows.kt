@@ -168,13 +168,14 @@ object HaFlows {
     }
 
     /**
-     * Does what OK on the tile of [entityId] does (AC-6); true when HA answered the call. A kind without an action sends
-     * nothing. The next route is tried only when this one cannot have got the request: after no answer it may have, and
+     * Does what OK on the tile of [entityId] does (AC-6); true when HA answered the call. [action] is what the person
+     * confirmed; null is the kind's one service. A kind without that action sends nothing, and a cover or a lock sends
+     * nothing without one. The next route is tried only when this one cannot have got the request: after no answer it may have, and
      * a second toggle would undo the first. Which entity may be pressed is `TileBoard.press`'s to say.
      */
-    fun call(http: HaHttp, link: HaLink, entityId: String): Boolean {
+    fun call(http: HaHttp, link: HaLink, entityId: String, action: String? = null): Boolean {
         val kind = HaKind.of(entityId) ?: return false
-        val service = kind.service ?: return false
+        val service = (if (action == null) kind.service else action.takeIf(kind::calls)) ?: return false
         val body = HaProtocol.callService(kind.domain, service, entityId)
         for (url in HaAddress.webhookRoutes(link.base, link.webhookId.value, link.cloudhook?.value, link.remoteUi)) {
             val response = http.call(HaRequest("POST", url, body))

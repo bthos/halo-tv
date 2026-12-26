@@ -21,7 +21,7 @@ class HaActionsTest {
     private val temp = "sensor.temp"
     private val gone = "switch.removed"
     private val dead = "fan.dead"
-    private val tiles = listOf(lamp, movie, bell, temp, gone, dead, "cover.blinds").map { HaTile(it, it) }
+    private val tiles = listOf(lamp, movie, bell, temp, gone, dead).map { HaTile(it, it) }
     private val board = TileBoard.decode(null)
 
     private fun state(value: String) = EntityState(value, null, null)
@@ -35,7 +35,6 @@ class HaActionsTest {
                 bell to state("unknown"),
                 temp to state("21"),
                 dead to state("unavailable"),
-                "cover.blinds" to state("closed"),
             ),
             changed = emptyMap(),
             removed = emptyList(),
@@ -159,7 +158,7 @@ class HaActionsTest {
     fun onlyAConfiguredTileThatCanActIsSent() {
         snapshot()
         assertFalse(board.press("light.not_a_tile", tiles, 0))
-        for (id in listOf(temp, "cover.blinds", gone, dead)) {
+        for (id in listOf(temp, gone, dead)) {
             val before = status(id)
             assertFalse(board.press(id, tiles, 0), id)
             assertEquals(before, status(id), id)
