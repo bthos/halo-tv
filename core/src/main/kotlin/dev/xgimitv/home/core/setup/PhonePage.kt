@@ -145,11 +145,11 @@ object PhonePage {
         SetupMode.WINDOW_SEARCH -> "Поиск на YouTube"
     }
 
-    private fun state(icon: String, title: String, line: String) = """<div class="card state">$icon<h1>$title</h1><p>$line</p></div>"""
+    internal fun state(icon: String, title: String, line: String) = """<div class="card state">$icon<h1>$title</h1><p>$line</p></div>"""
 
-    private fun message(kind: String, html: String) = """<div class="msg $kind" role="alert">$ALERT_ICON<span>$html</span></div>"""
+    internal fun message(kind: String, html: String) = """<div class="msg $kind" role="alert">$ALERT_ICON<span>$html</span></div>"""
 
-    private fun escape(text: String): String = buildString(text.length) {
+    internal fun escape(text: String): String = buildString(text.length) {
         for (c in text) {
             when (c) {
                 '&' -> append("&amp;")
@@ -162,7 +162,7 @@ object PhonePage {
         }
     }
 
-    private fun page(title: String, body: String): String =
+    internal fun page(title: String, body: String): String =
         """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">""" +
             """<meta name="color-scheme" content="dark"><title>$title · Halo TV</title><style>$CSS</style></head><body><main>$BRAND$body</main></body></html>"""
 
@@ -172,7 +172,7 @@ object PhonePage {
     private const val ALERT_ICON =
         """<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg>"""
 
-    private const val CHECK_ICON =
+    internal const val CHECK_ICON =
         """<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#7fd694" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>"""
 
     private const val LINK_ICON =

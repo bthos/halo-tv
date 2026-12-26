@@ -4,9 +4,12 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.concurrent.ScheduledThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /**
  * [status] is null when nothing came back; [body] is there only for a 2xx answer within the cap. [retryAfterSec] is
@@ -16,6 +19,9 @@ class Fetched(val status: Int?, val body: ByteArray?, val retryAfterSec: Int? = 
     fun text(): String? = body?.toString(Charsets.UTF_8)
 }
 
+/** The answer of [Web.send]: any status with its body, or [error] when nothing whole came back. */
+class Answer(val status: Int, val body: String, val error: IOException? = null)
+
 /**
  * The only network client: `HttpURLConnection`, capped, with a deadline. Nothing here logs: a URL can carry a key or
  * the login of a user's playlist, and exception messages quote it.
@@ -24,6 +30,8 @@ object Web {
     private const val TIMEOUT_MS = 10_000
     private const val DEADLINE_MS = 30_000L
     private const val MAX_REDIRECTS = 5
+
+    private val watchdog by lazy { ScheduledThreadPoolExecutor(1).apply { removeOnCancelPolicy = true } }
 
     /**
      * Blocking; call off the main thread. A body over [cap] bytes is a failure, or with [truncate] is cut there.
@@ -154,5 +162,59 @@ object Web {
             return null
         }
         return null // too many redirects
+    }
+
+    /**
+     * Blocking. One request with a body, no redirects, [deadlineMs] for all of it: a slow answer is cut off by closing
+     * the connection. Unlike [get] it gives back what a refusing server said.
+     */
+    fun send(
+        method: String,
+        url: String,
+        body: String,
+        headers: Map<String, String>,
+        cap: Int,
+        deadlineMs: Int,
+    ): Answer {
+        var connection: HttpURLConnection? = null
+        val cut = Runnable { connection?.disconnect() }
+        val pending = watchdog.schedule(cut, deadlineMs.toLong(), TimeUnit.MILLISECONDS)
+        return try {
+            val open = URL(url).openConnection() as HttpURLConnection
+            connection = open
+            open.connectTimeout = deadlineMs
+            open.readTimeout = deadlineMs
+            open.instanceFollowRedirects = false
+            open.requestMethod = method
+            for ((name, value) in headers) open.setRequestProperty(name, value)
+            if (method == "POST") {
+                val content = body.toByteArray(Charsets.UTF_8)
+                open.doOutput = true
+                open.setFixedLengthStreamingMode(content.size)
+                open.outputStream.use { it.write(content) }
+            }
+            val status = open.responseCode
+            val stream = if (status < 400) open.inputStream else open.errorStream
+            Answer(status, stream?.use { read(it, cap) }.orEmpty())
+        } catch (e: IOException) {
+            Answer(0, "", e)
+        } catch (e: RuntimeException) {
+            // A bad address, a refused permission, or what a disconnect in mid read throws.
+            Answer(0, "", IOException())
+        } finally {
+            pending.cancel(false)
+            connection?.disconnect()
+        }
+    }
+
+    private fun read(input: InputStream, cap: Int): String {
+        val out = ByteArrayOutputStream(1024)
+        val buffer = ByteArray(8 * 1024)
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) return out.toString("UTF-8")
+            if (out.size() + n > cap) throw IOException("too large")
+            out.write(buffer, 0, n)
+        }
     }
 }

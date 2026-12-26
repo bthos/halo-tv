@@ -8,16 +8,24 @@ data class PageRequest(val method: String, val path: String, val body: String = 
     override fun toString(): String = "PageRequest($method, ***)"
 }
 
-data class PageResponse(val status: Int, val body: String, val contentType: String = "text/html; charset=utf-8") {
+data class PageResponse(
+    val status: Int,
+    val body: String,
+    val contentType: String = "text/html; charset=utf-8",
+    /** Where a 302 sends the phone. */
+    val location: String? = null,
+) {
     /** The whole HTTP/1.1 answer; the connection is closed after it. */
     fun bytes(): ByteArray {
         val content = body.toByteArray(Charsets.UTF_8)
         val reason = when (status) {
             200 -> "OK"
+            302 -> "Found"
             410 -> "Gone"
             else -> "Error"
         }
         val head = "HTTP/1.1 $status $reason\r\n" +
+            location?.let { "Location: $it\r\n" }.orEmpty() +
             "Content-Type: $contentType\r\n" +
             "Content-Length: ${content.size}\r\n" +
             "Cache-Control: no-store\r\n" +

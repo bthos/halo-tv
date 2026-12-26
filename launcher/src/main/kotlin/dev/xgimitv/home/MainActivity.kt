@@ -103,6 +103,8 @@ import dev.xgimitv.home.ui.AboutDataPage
 import dev.xgimitv.home.ui.AppsPage
 import dev.xgimitv.home.ui.CalibrationPage
 import dev.xgimitv.home.ui.CardPage
+import dev.xgimitv.home.ui.HaPage
+import dev.xgimitv.home.ui.HaSetupPage
 import dev.xgimitv.home.ui.ChannelsPage
 import dev.xgimitv.home.ui.HomePage
 import dev.xgimitv.home.ui.HowToPage
@@ -267,6 +269,7 @@ class MainActivity : Activity() {
         )
         cardsWatch = watchCards()
         app.shelf.onChange = ::shelfChanged
+        app.ha.onChange = ::haChanged
         // Read and removed at once: whatever goes wrong with it, the next start is on Home (AC-8).
         restored = PositionCodec.decode(app.store.takePosition(), boot, build)
         launched = restored?.closed
@@ -371,6 +374,7 @@ class MainActivity : Activity() {
         cardsWatch?.stopWatching()
         page?.dispose()
         app.shelf.onChange = null
+        app.ha.onChange = null
     }
 
     /** HOME while the launcher is in front: back to Home with focus on the Tip. HOME from elsewhere is a return. */
@@ -554,6 +558,8 @@ class MainActivity : Activity() {
     private fun statusInputs() = StatusInputs(
         wallCalibrated = app.store.wall.calibrated,
         logCount = app.store.log.count,
+        haLink = app.haStore.state,
+        haOfflineSinceMs = app.haStore.offlineSinceMs,
     )
 
     private fun inputStatus(name: String): TileStatus? {
@@ -646,8 +652,8 @@ class MainActivity : Activity() {
             Screen.SAVER, Screen.SAVER_SCENE, Screen.SAVER_LIGHT, Screen.SAVER_TIME,
             Screen.SAVER_MUSIC, Screen.SAVER_OVERLAY, Screen.SAVER_NET,
             -> SaverPage(this, ui, screen)
-            // Home Assistant is a separate feature; nothing pushes this screen yet.
-            Screen.SETTINGS_HA -> error("$screen is not built")
+            Screen.SETTINGS_HA -> HaPage(this, ui)
+            Screen.SETUP_HA -> HaSetupPage(this, ui)
         }
     }
 
@@ -728,6 +734,8 @@ class MainActivity : Activity() {
 
     fun openOwnPlaylist() = openSetup(SetupMode.PLAYLIST)
 
+    fun openHaSetup() = show(Screen.SETUP_HA)
+
     fun openSearch() = openSetup(SetupMode.SEARCH)
 
     fun openWeatherPlace() = openSetup(SetupMode.PLACE)
@@ -746,7 +754,7 @@ class MainActivity : Activity() {
 
     /** The setup screen closes, and its server with it: «Готово», screen off, the screensaver, leaving the launcher. */
     fun leaveSetup() {
-        if (nav.top == Screen.SETUP) back()
+        if (nav.top == Screen.SETUP || nav.top == Screen.SETUP_HA) back()
     }
 
     fun searchEntered(query: String) {
@@ -822,6 +830,15 @@ class MainActivity : Activity() {
         if (!started) return
         val current = page
         if (current is HomePage) current.updateContent(buildHome().content) else current?.onShelfChanged(kind)
+    }
+
+    private fun haChanged() {
+        if (!started) return
+        when (val current = page) {
+            is HaPage -> current.bind()
+            is HomePage -> current.refreshStrip(StatusChips.build(statusInputs(), System.currentTimeMillis()).chips)
+            else -> Unit
+        }
     }
 
     /** What the refresh rules need to know about this moment (AC-21). */
@@ -937,8 +954,8 @@ class MainActivity : Activity() {
         when (chip.target) {
             ChipTarget.LOG -> show(Screen.LOG)
             ChipTarget.CALIBRATION -> show(Screen.CALIBRATION)
-            // The HA status page arrives with the Home Assistant feature; its chips cannot appear before it.
-            ChipTarget.HA_STATUS, ChipTarget.NONE -> Unit
+            ChipTarget.HA_STATUS -> show(Screen.SETTINGS_HA)
+            ChipTarget.NONE -> Unit
         }
     }
 

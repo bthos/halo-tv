@@ -49,8 +49,7 @@ class SettingsPage(private val activity: MainActivity, private val ui: Ui, about
             store.confirmRemoval = !store.confirmRemoval
             activity.settingsChanged()
         }
-        // Home Assistant is not built yet, so the row only states that nothing is linked.
-        row("ha", "Home Assistant", "не подключено", chevron = false, onClick = null)
+        row("ha", "Home Assistant", haSummary(activity.app.haStore.state)) { activity.show(Screen.SETTINGS_HA) }
         val accesses = activity.app.access.rows()
         row("access", "Доступы", "включено ${accesses.count { it.on }} из ${accesses.size}") {
             activity.show(Screen.ACCESS)

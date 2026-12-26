@@ -6,6 +6,11 @@ enum class SetupMode { KEY, PLAYLIST, SEARCH, PLACE, WINDOW_VIEW, WINDOW_SEARCH 
 
 enum class SetupPhase { WAITING, CHECKING, ACCEPTED, REJECTED, UNCHECKED, CLOSED }
 
+/** A visit to a page the TV serves. */
+interface PageSession {
+    fun handle(request: PageRequest): SetupAction
+}
+
 /** What the server does with a request: send [Reply], or check the value and answer with [SetupSession.finish]. */
 sealed interface SetupAction {
     data class Reply(val response: PageResponse) : SetupAction
@@ -23,7 +28,7 @@ class SetupSession(
     private val openedAtMs: Long,
     private val prefill: String = "",
     private val newCode: () -> String,
-) {
+) : PageSession {
     var code: String = newCode()
         @Synchronized get
         private set
@@ -45,7 +50,7 @@ class SetupSession(
         get() = phase == SetupPhase.WAITING || phase == SetupPhase.REJECTED || phase == SetupPhase.UNCHECKED
 
     @Synchronized
-    fun handle(request: PageRequest): SetupAction {
+    override fun handle(request: PageRequest): SetupAction {
         contacted = true
         if (!accepting || request.path != "/$code") return SetupAction.Reply(PhonePage.expired())
         if (request.method == "POST") {

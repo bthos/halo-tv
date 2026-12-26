@@ -2,7 +2,7 @@ package dev.xgimitv.home.core.home
 
 import kotlinx.serialization.Serializable
 
-enum class Screen { LOG, APPS, SETTINGS, SETTINGS_HA, SETTINGS_ABOUT_DATA, CALIBRATION, HOW_TO, ACCESS, SHELF, MOVIE, CHANNELS, RTVE, SETUP, ADD_CHANNELS,
+enum class Screen { LOG, APPS, SETTINGS, SETTINGS_HA, SETTINGS_ABOUT_DATA, CALIBRATION, HOW_TO, ACCESS, SHELF, MOVIE, CHANNELS, RTVE, SETUP, SETUP_HA, ADD_CHANNELS,
     SAVER, SAVER_SCENE, SAVER_LIGHT, SAVER_TIME, SAVER_MUSIC, SAVER_OVERLAY, SAVER_NET, WINDOW }
 
 /** A screen on the stack and where the level under it stood, so BACK can put it back as it was (D-A8). */

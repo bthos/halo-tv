@@ -103,7 +103,7 @@ class PositionCodecTest {
         val text = PositionCodec.encode(position())
         assertNull(PositionCodec.decode(text.replace("APPS", "NO_SUCH_SCREEN"), boot, build))
         // Screens that are never restored are as unusable as unknown ones.
-        for (screen in listOf(Screen.SETUP, Screen.SETTINGS_HA)) {
+        for (screen in listOf(Screen.SETUP, Screen.SETUP_HA)) {
             assertNull(decode(position(nav = NavStack.EMPTY.push(screen, home))), "$screen")
         }
     }

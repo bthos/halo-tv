@@ -8,6 +8,8 @@ import dev.xgimitv.home.data.Posters
 import dev.xgimitv.home.data.Shelf
 import dev.xgimitv.home.data.ShelfStore
 import dev.xgimitv.home.data.Device
+import dev.xgimitv.home.data.HaHub
+import dev.xgimitv.home.data.HaStore
 import dev.xgimitv.home.data.Opener
 import dev.xgimitv.home.data.PushedFiles
 import dev.xgimitv.home.data.Store
@@ -33,4 +35,12 @@ class HaloApp : Application() {
     val access by lazy { SystemAccess(this) }
     val saver by lazy { Saver(this) }
     val windowList by lazy { WindowList(this, store) }
+    val haStore by lazy { HaStore(this) }
+    val ha by lazy { HaHub(this, haStore) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Without a link no Home Assistant code runs.
+        if (haStore.linked) ha.start()
+    }
 }

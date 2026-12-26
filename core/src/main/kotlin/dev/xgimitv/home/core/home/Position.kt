@@ -48,7 +48,7 @@ data class Position(
             closedKey: String? = null,
             accessOpened: AccessId? = null,
         ): Position {
-            val setup = if (nav.top == Screen.SETUP) nav.pop() else null
+            val setup = if (nav.top == Screen.SETUP || nav.top == Screen.SETUP_HA) nav.pop() else null
             return Position(
                 FORMAT, boot, build, setup?.stack ?: nav, setup?.below ?: top,
                 shelf, card, search, closed, closedKey, accessOpened,
@@ -76,7 +76,7 @@ object PositionCodec {
         if (read.format != Position.FORMAT || read.build != build || read.boot < 0 || read.boot != boot) return null
         val usable = read.nav.frames.all {
             when (it.screen) {
-                Screen.SETUP, Screen.SETTINGS_HA -> false
+                Screen.SETUP, Screen.SETUP_HA -> false
                 Screen.SHELF -> read.shelf != null
                 Screen.MOVIE -> read.card != null
                 else -> true

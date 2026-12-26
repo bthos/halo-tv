@@ -4,10 +4,10 @@ import android.os.Handler
 import android.os.Looper
 import dev.xgimitv.home.core.setup.HttpRequests
 import dev.xgimitv.home.core.setup.PageResponse
+import dev.xgimitv.home.core.setup.PageSession
 import dev.xgimitv.home.core.setup.PhonePage
 import dev.xgimitv.home.core.setup.Secret
 import dev.xgimitv.home.core.setup.SetupAction
-import dev.xgimitv.home.core.setup.SetupSession
 import java.io.BufferedInputStream
 import java.io.IOException
 import java.net.InetAddress
@@ -31,10 +31,8 @@ import java.util.concurrent.TimeoutException
  * [check] runs on the main thread and must call its reply once. [stop] may follow the reply at once: an answer that is
  * being written is still finished.
  */
-class SetupServer(
-    private val session: SetupSession,
-    private val check: (Secret, (PageResponse) -> Unit) -> Unit,
-) {
+class SetupServer(private val check: (Secret, (PageResponse) -> Unit) -> Unit) {
+    private lateinit var session: PageSession
     private val main = Handler(Looper.getMainLooper())
     private var server: ServerSocket? = null
     private var workers: ThreadPoolExecutor? = null
@@ -44,9 +42,13 @@ class SetupServer(
     private val reading: MutableSet<Socket> = ConcurrentHashMap.newKeySet()
     private val pending: MutableSet<CompletableFuture<PageResponse>> = ConcurrentHashMap.newKeySet()
 
-    /** Binds to [address] on the usual port or any free one and returns it; null when neither works. */
-    fun start(address: InetAddress): Int? {
+    /**
+     * Binds to [address] on the usual port or any free one and returns it; null when neither works. [visit] makes what
+     * answers the requests, once the port is known.
+     */
+    fun start(address: InetAddress, visit: (port: Int) -> PageSession): Int? {
         val socket = bind(address, PORT) ?: bind(address, 0) ?: return null
+        session = visit(socket.localPort)
         server = socket
         val pool = ThreadPoolExecutor(THREADS, THREADS, 0, TimeUnit.MILLISECONDS, ArrayBlockingQueue(2 * THREADS))
         val timer = ScheduledThreadPoolExecutor(1).apply { removeOnCancelPolicy = true }

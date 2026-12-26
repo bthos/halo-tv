@@ -1,9 +1,7 @@
 package dev.xgimitv.home.ui
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.drawable.BitmapDrawable
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
@@ -13,10 +11,6 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.EncodeHintType
-import com.google.zxing.qrcode.QRCodeWriter
-import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import dev.xgimitv.home.MainActivity
 import dev.xgimitv.home.core.home.Spot
 import dev.xgimitv.home.core.screensaver.Place
@@ -220,8 +214,8 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
         cards.removeAllViews()
         val lan = activity.app.network.lanAddress()
         if (lan != null) {
-            val next = SetupServer(session, ::fromPhone)
-            val bound = next.start(lan)
+            val next = SetupServer(::fromPhone)
+            val bound = next.start(lan) { session }
             if (bound != null) {
                 server = next
                 host = lan.hostAddress
@@ -254,19 +248,7 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
         if (shownCode == session.code && address.text == shown) return
         shownCode = session.code
         address.text = shown
-        val matrix = QRCodeWriter().encode(
-            "http://$shown",
-            BarcodeFormat.QR_CODE,
-            0,
-            0,
-            mapOf(EncodeHintType.MARGIN to 4, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M),
-        )
-        val width = matrix.width
-        val pixels = IntArray(width * matrix.height) { if (matrix.get(it % width, it / width)) Color.BLACK else Color.WHITE }
-        val bitmap = Bitmap.createBitmap(pixels, width, matrix.height, Bitmap.Config.RGB_565)
-        // One pixel per module, scaled up without smoothing.
-        qr.setImageDrawable(BitmapDrawable(ui.context.resources, bitmap).apply { isFilterBitmap = false })
-        qr.scaleType = ImageView.ScaleType.FIT_XY
+        qr.showQr("http://$shown")
     }
 
     private fun hint() {
