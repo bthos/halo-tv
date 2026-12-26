@@ -273,8 +273,14 @@ class HomePage(
 
     private fun icon(item: HomeItem): Int = when (item) {
         is InputItem -> R.drawable.ic_cable
-        is HaTileItem ->
-            if (item.tileId.startsWith("binary_sensor.")) R.drawable.ic_activity else R.drawable.ic_thermometer
+        is HaTileItem -> when (item.tileId.substringBefore('.')) {
+            "light" -> R.drawable.ic_lightbulb
+            "switch", "input_boolean" -> R.drawable.ic_plug
+            "fan" -> R.drawable.ic_fan
+            "scene", "script", "button" -> R.drawable.ic_clapperboard
+            "binary_sensor" -> R.drawable.ic_activity
+            else -> R.drawable.ic_thermometer
+        }
         is InfoItem -> R.drawable.ic_house
         is ContentItem -> when {
             item.setup -> R.drawable.ic_key
@@ -519,8 +525,11 @@ class HomePage(
             is AppItem -> activity.openApp(item.packageName, item.label)
             is EndcapItem -> activity.openEndcap(item.kind)
             is InputItem -> activity.openInput(LaunchAction.Input(item.input))
-            // A sensor only shows its value.
-            is HaTileItem -> Unit
+            // A sensor, or a tile that cannot be sent now, does nothing and is not armed.
+            is HaTileItem ->
+                if (activity.app.ha.canPress(item.tileId) && (!ConfirmPolicy.required(item) || confirm(item.id))) {
+                    activity.pressTile(item.tileId)
+                }
             is ContentItem -> activity.openContent(item)
             // Info tiles never act (D-A7).
             is InfoItem -> Unit

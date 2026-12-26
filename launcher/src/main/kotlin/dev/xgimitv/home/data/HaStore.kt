@@ -48,6 +48,11 @@ class HaStore(context: Context) {
         get() = prefs.getString(BOARD, null)
         set(value) = prefs.edit().putString(BOARD, value).apply()
 
+    /** The hint about the tiles has been said (R.29): once, until an unlink. */
+    var hinted: Boolean
+        get() = prefs.getBoolean(HINTED, false)
+        set(value) = prefs.edit().putBoolean(HINTED, value).apply()
+
     /** The last unlink could not show that the webhook id is dead; said on S4a until the next link. */
     val keyLeftOpen: Boolean get() = prefs.getBoolean(KEY_OPEN, false)
 
@@ -58,7 +63,9 @@ class HaStore(context: Context) {
     fun linked(sealed: String, address: String, atMs: Long, diagnosis: Diagnosis) {
         val tiles = prefs.getString(TILES, null)
         val board = board
+        val hinted = hinted
         prefs.edit().clear()
+            .putBoolean(HINTED, hinted)
             .putString(TILES, tiles)
             .putString(BOARD, board)
             .putString(LINK, sealed)
@@ -82,5 +89,6 @@ class HaStore(context: Context) {
         const val KEY_OPEN = "key_open"
         const val TILES = "tiles"
         const val BOARD = "board"
+        const val HINTED = "tiles_hinted"
     }
 }

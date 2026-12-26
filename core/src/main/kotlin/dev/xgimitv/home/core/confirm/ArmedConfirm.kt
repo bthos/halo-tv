@@ -31,7 +31,7 @@ data class ArmedConfirm(private val armedAtMs: Long? = null) {
 
 /** Which things need the second OK: anything that changes the room; opening an app or an input never does. */
 object ConfirmPolicy {
-    /** An HA tile confirms only when `config.json` marks it risky (D-A11). */
+    /** An HA tile confirms only when its owner marked it (D-A11). */
     fun required(item: HomeItem): Boolean = item is HaTileItem && item.confirm
 
     /** A Tip that acts on the room always confirms. */

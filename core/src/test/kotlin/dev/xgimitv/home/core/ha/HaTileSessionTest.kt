@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** home-assistant slice 5 (AC-6): HA-P3, the tile picker on the phone (frames R.15, R.20-R.27). */
@@ -48,6 +49,10 @@ class HaTileSessionTest {
 
     private fun checkbox(page: PageResponse, id: String): String =
         Regex("<input[^>]*value=\"${Regex.escape(id)}\"[^>]*>").find(page.body)!!.value
+
+    /** The «OK twice» box of [id] on step 2. */
+    private fun okTwice(page: PageResponse, id: String): String? = Regex("<input[^>]*>").findAll(page.body)
+        .map { it.value }.singleOrNull { "name=\"c\"" in it && "value=\"$id\"" in it }
 
     private fun visible(page: PageResponse) = page.body.replace(Regex("<script[\\s\\S]*?</script>|<[^>]*>"), " ")
 
@@ -214,6 +219,75 @@ class HaTileSessionTest {
         assertTrue("href=\"/second22\"" in s.linked(null).body)
         assertEquals(410, s.get(callback).status)
         assertEquals(410, s.get("/first111").status)
+    }
+
+    private val lamp = HaEntity("light.lamp", "Торшер", area = null, state = "on", unit = null, deviceClass = null)
+
+    @Test
+    fun thePickerGroupsByKindAndLeavesEmptyGroupsOut() {
+        fun named(id: String) = HaEntity(id, "Имя $id", area = null, state = "off", unit = null, deviceClass = null)
+        val s = session()
+        // The list comes by domain, sensors first; the page has its own order.
+        val ids = listOf("sensor.t", "scene.movie", "button.bell", "fan.f", "input_boolean.i", "switch.s", "light.l", "script.night")
+        val page = visible(s.open(ids.map(::named)))
+        val headings = listOf("Свет", "Розетки", "Сцены (одно нажатие — всё сразу)", "Датчики (только показывают)")
+        val at = headings.map { page.indexOf(it) }
+        assertTrue(at.all { it >= 0 } && at == at.sorted(), "$at")
+        val groups = listOf(listOf("light.l"), listOf("fan.f", "input_boolean.i", "switch.s"), listOf("scene.movie", "button.bell", "script.night"), listOf("sensor.t"))
+        groups.forEachIndexed { i, group ->
+            for (id in group) {
+                val name = page.indexOf("Имя $id")
+                assertTrue(name > at[i] && (i == at.lastIndex || name < at[i + 1]), "$id under ${headings[i]}")
+            }
+        }
+        val lights = session().open(listOf(named("light.l")))
+        assertFalse("Розетки" in lights.body || "Датчики" in lights.body)
+    }
+
+    @Test
+    fun anActionTileCanAskForOkTwice() {
+        val s = session()
+        s.open(listOf(lamp, entity(1)))
+        val order = s.page("/$code/tiles", "e" to "light.lamp", "e" to "sensor.s1")
+        assertTrue("Нажимать OK дважды (от случайности)" in order.body)
+        assertFalse("checked" in okTwice(order, "light.lamp")!!, "off by default")
+        assertNull(okTwice(order, "sensor.s1"), "a sensor only shows")
+        val pairs = arrayOf("e" to "light.lamp", "n" to "", "c" to "light.lamp", "e" to "sensor.s1", "n" to "", "c" to "sensor.s1")
+        val moved = s.page("/$code/save", *pairs, "down" to "light.lamp")
+        assertTrue("checked" in okTwice(moved, "light.lamp")!!, "the mark survives a move")
+        assertIs<SetupAction.Check>(s.post("/$code/save", *pairs))
+        assertEquals(listOf(HaTile("light.lamp", "Торшер", confirm = true), HaTile("sensor.s1", "Датчик 1")), s.chosen)
+
+        val again = session(s.chosen)
+        again.open(listOf(lamp, entity(1)))
+        val reopened = again.page("/$code/tiles", "e" to "light.lamp", "e" to "sensor.s1")
+        assertTrue("checked" in okTwice(reopened, "light.lamp")!!)
+    }
+
+    @Test
+    fun aSecondTapOnSaveIsAnsweredLikeTheFirst() {
+        val s = session()
+        s.open()
+        val tap = arrayOf("e" to "sensor.s1", "n" to "Кухня")
+        assertIs<SetupAction.Check>(s.post("/$code/save", *tap))
+        val waiting = s.page("/$code/save", *tap)
+        assertEquals(200, waiting.status)
+        assertTrue("Сохраняю на проектор" in waiting.body)
+        s.saved(true)
+        val done = s.page("/$code/save", "e" to "sensor.s2", "n" to "x")
+        assertEquals(200, done.status)
+        assertTrue("Плитки на проекторе" in done.body)
+        assertEquals(listOf(HaTile("sensor.s1", "Кухня")), s.chosen)
+    }
+
+    @Test
+    fun aSecondTapOnRemovingAllTilesIsAnsweredToo() {
+        val s = session(listOf(HaTile("sensor.s1", "Кухня")))
+        s.open()
+        assertIs<SetupAction.Check>(s.post("/$code/tiles"))
+        assertTrue("Сохраняю на проектор" in s.page("/$code/tiles").body)
+        s.saved(true)
+        assertTrue("Плитки на проекторе" in s.page("/$code/tiles").body)
     }
 
     @Test

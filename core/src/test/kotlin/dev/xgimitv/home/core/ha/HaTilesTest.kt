@@ -54,6 +54,14 @@ class HaTilesTest {
     }
 
     @Test
+    fun theOkTwiceMarkIsKeptAndTilesStoredBeforeItAreUnmarked() {
+        val tiles = listOf(HaTile("light.a", "Свет", confirm = true), HaTile("switch.b", "Розетка"))
+        assertEquals(tiles, HaTiles.decode(HaTiles.encode(tiles)))
+        assertEquals(listOf(HaTile(temp, "Спальня")), HaTiles.decode("""[["$temp","Спальня"]]"""))
+        assertEquals(listOf(true, false), HaTiles.specs(tiles, board, 0).map { it.confirm })
+    }
+
+    @Test
     fun theSnapshotShowsValuesAndSaysWhatIsMissing() {
         val id = subscribe(temp, motion, gone)
         push(
@@ -144,15 +152,24 @@ class HaTilesTest {
     private val rows = """[["$temp","Температура","Спальня","21.4","°C","temperature"],""" +
         """["$motion","Движение",null,"off",null,"motion"],""" +
         """["light.floor_lamp","Торшер","Гостиная","on",null,null],""" +
-        """["alarm_control_panel.home","Охрана",null,"disarmed",null,null]]"""
+        """["cover.blinds","Шторы",null,"closed",null,null],""" +
+        """["lock.front_door","Дверь",null,"locked",null,null],""" +
+        """["alarm_control_panel.home","Охрана",null,"disarmed",null,null],""" +
+        """["valve.water","Вода",null,"closed",null,null],""" +
+        """["siren.hall","Сирена",null,"off",null,null],""" +
+        """["climate.room","Климат",null,"off",null,null],""" +
+        """["vacuum.robot","Пылесос",null,"docked",null,null],""" +
+        """["group.all","Всё",null,"on",null,null],""" +
+        """["lock_x.door","Дверь",null,"locked",null,null]]"""
 
     private val listed = listOf(
         HaEntity(temp, "Температура", area = "Спальня", state = "21.4", unit = "°C", deviceClass = "temperature"),
         HaEntity(motion, "Движение", area = null, state = "off", unit = null, deviceClass = "motion"),
+        HaEntity("light.floor_lamp", "Торшер", area = "Гостиная", state = "on", unit = null, deviceClass = null),
     )
 
     @Test
-    fun theListIsOneTemplateCallAndOffersOnlySensors() {
+    fun theListIsOneTemplateCallAndOffersOnlyWhatATileCanDo() {
         val requests = mutableListOf<HaRequest>()
         val entities = HaFlows.entities({ requests += it; ok("""{"tiles":$rows}""") }, storedLink())
         assertEquals(listed, entities, "kinds this version cannot act on are not offered")
@@ -162,7 +179,16 @@ class HaTilesTest {
         val body = Json.parseToJsonElement(request.body).jsonObject
         assertEquals("render_template", body.getValue("type").jsonPrimitive.content)
         val template = body.getValue("data").jsonObject.getValue("tiles").jsonObject.getValue("template").toString()
-        assertTrue("states.sensor" in template && "states.binary_sensor" in template)
+        for (domain in listOf("sensor", "binary_sensor", "light", "switch", "input_boolean", "fan", "scene", "script", "button")) {
+            assertTrue(Regex("states\\.$domain\\b") in template, domain)
+        }
+        // Never the whole `states`, nor a kind nobody listed.
+        val read = Regex("\\bstates\\b(\\.\\w+)?").findAll(template).map { it.groupValues[1] }.toSet()
+        assertEquals(
+            setOf("sensor", "binary_sensor", "light", "switch", "input_boolean", "fan", "scene", "script", "button")
+                .mapTo(HashSet()) { ".$it" },
+            read - ".state",
+        )
     }
 
     @Test

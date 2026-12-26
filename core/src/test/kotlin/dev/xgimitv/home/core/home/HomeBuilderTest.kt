@@ -168,6 +168,8 @@ class HomeBuilderTest {
         val ctx = TipContext(now, UTC, cards = listOf(card))
         assertEquals(TipKind.FIRST_STEP, HomeBuilder.build(inputs(ctx = ctx)).tip?.kind)
         assertEquals(TipKind.CARD, assertNotNull(HomeBuilder.build(inputs(ctx = ctx, haTiles = listOf(ha("movie", confirm = true)))).tip).kind)
+        val shows = ha("movie").copy(acts = false)
+        assertEquals(TipKind.FIRST_STEP, HomeBuilder.build(inputs(ctx = ctx, haTiles = listOf(shows))).tip?.kind)
     }
 
     @Test

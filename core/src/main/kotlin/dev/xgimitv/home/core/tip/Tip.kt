@@ -26,7 +26,7 @@ sealed interface TipAction {
 sealed interface CardAction : TipAction {
     data class Launch(val action: LaunchAction) : CardAction
 
-    /** [tileId] must name a tile `config.json` defines: a card can point at a room action, never invent one (D-A3). */
+    /** [tileId] must name a tile the owner chose: a card can point at a room action, never invent one (D-A3). */
     data class HaTile(val tileId: String) : CardAction
 
     companion object {

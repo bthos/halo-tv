@@ -78,6 +78,14 @@ object HaProtocol {
         }
     }
 
+    fun callService(domain: String, service: String, entityId: String): String = envelope("call_service") {
+        putJsonObject("data") {
+            put("domain", domain)
+            put("service", service)
+            putJsonObject("service_data") { put("entity_id", entityId) }
+        }
+    }
+
     fun listEntities(): String = envelope("render_template") {
         putJsonObject("data") {
             putJsonObject("tiles") { put("template", LIST_TEMPLATE) }
@@ -99,14 +107,15 @@ object HaProtocol {
             val row = element as? JsonArray ?: return@mapNotNull null
             fun cell(i: Int) = (row.getOrNull(i) as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
             val id = cell(0) ?: return@mapNotNull null
-            if (!id.startsWith("sensor.") && !id.startsWith("binary_sensor.")) return@mapNotNull null
+            if (HaKind.of(id) == null) return@mapNotNull null
             HaEntity(id, cell(1) ?: id, cell(2), cell(3).orEmpty(), cell(4), cell(5))
         }
     }
 
     /** Every value goes through `to_json`, so no name can break the answer. */
-    private const val LIST_TEMPLATE =
-        "{% set ns = namespace(rows=[]) %}{% for s in states.sensor | list + states.binary_sensor | list %}" +
+    private val LIST_TEMPLATE =
+        "{% set ns = namespace(rows=[]) %}{% for s in " +
+            HaKind.entries.joinToString(" + ") { "states.${it.domain} | list" } + " %}" +
             "{% set ns.rows = ns.rows + [[s.entity_id, s.name, area_name(s.entity_id), s.state, " +
             "s.attributes.get('unit_of_measurement'), s.attributes.get('device_class')]] %}" +
             "{% endfor %}{{ ns.rows | to_json }}"

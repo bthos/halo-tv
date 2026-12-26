@@ -167,7 +167,24 @@ object HaFlows {
         return delivery()
     }
 
-    /** The sensors the picker can offer; null when the list did not arrive. */
+    /**
+     * Does what OK on the tile of [entityId] does (AC-6); true when HA answered the call. A kind without an action sends
+     * nothing. The next route is tried only when this one cannot have got the request: after no answer it may have, and
+     * a second toggle would undo the first. Which entity may be pressed is `TileBoard.press`'s to say.
+     */
+    fun call(http: HaHttp, link: HaLink, entityId: String): Boolean {
+        val kind = HaKind.of(entityId) ?: return false
+        val service = kind.service ?: return false
+        val body = HaProtocol.callService(kind.domain, service, entityId)
+        for (url in HaAddress.webhookRoutes(link.base, link.webhookId.value, link.cloudhook?.value, link.remoteUi)) {
+            val response = http.call(HaRequest("POST", url, body))
+            if (response.failure == HaReason.NAME_NOT_FOUND || response.failure == HaReason.CERTIFICATE) continue
+            return HaProtocol.answer(response) == HaAnswer.OK
+        }
+        return false
+    }
+
+    /** What the picker can offer; null when the list did not arrive. */
     fun entities(http: HaHttp, link: HaLink): List<HaEntity>? {
         val (_, response) = webhook(http, link, HaProtocol.listEntities())
         return if (HaProtocol.answer(response) == HaAnswer.OK) HaProtocol.entities(response.body) else null

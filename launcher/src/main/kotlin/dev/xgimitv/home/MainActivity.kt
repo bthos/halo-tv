@@ -32,6 +32,7 @@ import dev.xgimitv.home.core.home.Endcap
 import dev.xgimitv.home.core.home.GrowingDock
 import dev.xgimitv.home.core.home.HomeBuilder
 import dev.xgimitv.home.core.home.HomeInputs
+import dev.xgimitv.home.core.ha.HaTiles
 import dev.xgimitv.home.core.home.HaTileItem
 import dev.xgimitv.home.core.home.HomeModel
 import dev.xgimitv.home.core.home.NavStack
@@ -270,6 +271,7 @@ class MainActivity : Activity() {
         cardsWatch = watchCards()
         app.shelf.onChange = ::shelfChanged
         app.ha.onChange = ::haChanged
+        app.ha.onTiles = ::tilesChanged
         app.ha.onMessage = ::haMessage
         // Read and removed at once: whatever goes wrong with it, the next start is on Home (AC-8).
         restored = PositionCodec.decode(app.store.takePosition(), app.boot, app.build)
@@ -381,6 +383,7 @@ class MainActivity : Activity() {
         page?.dispose()
         app.shelf.onChange = null
         app.ha.onChange = null
+        app.ha.onTiles = null
         app.ha.onMessage = null
         if (app.home === this) app.home = null
     }
@@ -672,7 +675,9 @@ class MainActivity : Activity() {
         // Tiles chosen or removed since the model was built are taken now, at this open.
         val tiles = app.ha.tileSpecs()
         val drawn = model.room.filterIsInstance<HaTileItem>()
-        if (drawn.map { it.tileId to it.label } != tiles.map { it.tileId to it.label }) modelStale = true
+        if (drawn.map { Triple(it.tileId, it.label, it.confirm) } != tiles.map { Triple(it.tileId, it.label, it.confirm) }) {
+            modelStale = true
+        }
         if (modelStale) {
             modelStale = false
             val rebuilt = buildHome()
@@ -755,6 +760,16 @@ class MainActivity : Activity() {
     fun showHome() {
         nav = NavStack.EMPTY
         render(null)
+    }
+
+    /** «Показать» after tiles were saved: Home, and once ever how the tiles are used (R.29). */
+    fun showTiles() {
+        showHome()
+        val store = app.haStore
+        if (store.hinted) return
+        val hint = HaTiles.hint(store.tiles) ?: return
+        store.hinted = true
+        post(hint, showNow = true)
     }
 
     /** An unlink is done: «Подробности» has nothing left to say, S4a says what became of the key. */
@@ -868,6 +883,10 @@ class MainActivity : Activity() {
             }
             else -> Unit
         }
+    }
+
+    private fun tilesChanged() {
+        if (started) (page as? HomePage)?.updateTiles(app.ha.tileSpecs())
     }
 
     /** What the refresh rules need to know about this moment (AC-21). */
@@ -1050,7 +1069,7 @@ class MainActivity : Activity() {
                 is LaunchAction.Input -> openInput(target)
                 is LaunchAction.Uri -> if (!app.opener.uri(target.uri)) failed("Не удалось открыть «${tip.title}»")
             }
-            is CardAction.HaTile -> haUnavailable()
+            is CardAction.HaTile -> if (!pressTile(action.tileId)) haUnavailable()
             is TipAction.Resume -> {
                 if (openApp(action.packageName, settled.labels[action.packageName] ?: tip.title)) {
                     app.media.resume(action.packageName)
@@ -1061,7 +1080,10 @@ class MainActivity : Activity() {
         }
     }
 
-    /** No room action reaches Home Assistant yet, so it says it was not sent and changes nothing (UX-R7). */
+    /** OK on a Home Assistant tile or on a card that names one; false when nothing was sent. */
+    fun pressTile(tileId: String): Boolean = app.ha.press(tileId, ::haUnavailable)
+
+    /** It says it was not sent and changes nothing (UX-R7). */
     private fun haUnavailable() = failed(PendingRequest.FAILURE_MESSAGE)
 
     // ---- settings ----
@@ -1233,7 +1255,7 @@ class MainActivity : Activity() {
 
     /**
      * `now` cards that are new: drawn while Home is in view, otherwise logged (D-A12). Cards without `now` wait for
-     * the next settle and reach the screen only as a Tip. No tiles are configured yet, so `ha:` cards are unknown.
+     * the next settle and reach the screen only as a Tip. So do `ha:` cards, `now` or not: they act, after two OK.
      */
     private fun intakeCards(cards: List<IntentCard>, homeVisible: Boolean) {
         val store = app.store

@@ -1,6 +1,6 @@
 # Home Assistant
 
-Halo TV links to your Home Assistant as a device named «Halo TV», through HA's own `mobile_app` integration. In this version it links, reports sensors and events, shows messages sent from Home Assistant, carries out its commands, checks the link, unlinks and shows sensors as tiles on the home screen.
+Halo TV links to your Home Assistant as a device named «Halo TV», through HA's own `mobile_app` integration. In this version it links, reports sensors and events, shows messages sent from Home Assistant, carries out its commands, checks the link, unlinks and puts tiles on the home screen: sensors to read, and lights, sockets and scenes to press.
 
 ## Before linking
 
@@ -81,11 +81,24 @@ The time and name of the last command appear under **Подробности**. `
 
 ## Tiles
 
-Up to eight sensors and binary sensors can be shown on the home screen, under the HDMI inputs. The tiles only show values: OK does nothing on them.
+Up to eight tiles can be put on the home screen, under the HDMI inputs:
 
-On the projector open **Настройки → Home Assistant → Выбрать плитки** (later **Изменить плитки**) and scan the code; right after linking, the same phone page offers **Выбрать плитки**. On the phone tick the sensors, give them names (40 characters at most), put them in order and press **Сохранить на проектор**. The page is served by the projector over your Wi‑Fi without encryption and shows the names and rooms of your sensors to whoever has the code. It closes when you leave the screen on the projector, when the screensaver starts or when the screen turns off; unsaved picks are then lost.
+| Kind | OK on the tile |
+|---|---|
+| light | switches on or off |
+| switch, input boolean, fan | switches on or off |
+| scene, script, button | runs it |
+| sensor, binary sensor | nothing: the tile only shows the value |
 
-A tile changes as the sensor does. Without a connection it says «нет связи» and how long ago it was lost, «недоступно» when the device is off the network, «не найдено» when the entity is gone from Home Assistant. New or removed tiles appear the next time the home screen opens. Unlinking removes them; linking again keeps them.
+Covers, locks, alarms and every other kind are not offered.
+
+**A scene, script, button or switch can itself open a lock, a garage or a gate**: Home Assistant does not tell what is behind it, so Halo TV cannot keep it out. Do not put such a thing on a tile, or mark it **Нажимать OK дважды**. Anyone with the remote can press a tile.
+
+On the projector open **Настройки → Home Assistant → Выбрать плитки** (later **Изменить плитки**) and scan the code; right after linking, the same phone page offers **Выбрать плитки**. On the phone tick what you want, give names (40 characters at most), put the tiles in order, mark **Нажимать OK дважды (от случайности)** where a stray press would matter (off unless you tick it) and press **Сохранить на проектор**. The page is served by the projector over your Wi‑Fi without encryption and shows the names and rooms of what your Home Assistant user can see (of the kinds above) to whoever has the code. It closes when you leave the screen on the projector, when the screensaver starts or when the screen turns off; unsaved picks are then lost.
+
+A tile marked for two presses asks «Нажмите OK ещё раз». After OK a tile says «отправляю…» and changes only when Home Assistant reports the new state; a scene, script or button says «отправлено». When Home Assistant does not answer within 3 seconds, a card says «Запрос не отправлен. Home Assistant не отвечает.» Halo TV does not send it again. A long scene or script may still have run, so look before pressing again. An unavailable or missing entity cannot be pressed. A suggestion card that names a chosen tile (`ha:light.floor_lamp`) presses it after two OK.
+
+A tile changes as its entity does. Without a connection it says «нет связи» and how long ago it was lost, «недоступно» when the device is off the network, «не найдено» when the entity is gone from Home Assistant. New or removed tiles appear the next time the home screen opens. Unlinking removes them; linking again keeps them.
 
 ## Sensors
 

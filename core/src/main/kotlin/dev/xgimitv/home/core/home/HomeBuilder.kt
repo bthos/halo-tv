@@ -11,7 +11,14 @@ import dev.xgimitv.home.core.tip.TipEnv
 import dev.xgimitv.home.core.tip.TipRouter
 
 /** An HA tile as the owner configured it; [confirm] marks a risky action that needs a second OK (HA AC-6). */
-data class HaTileSpec(val tileId: String, val label: String, val confirm: Boolean, val status: TileStatus)
+data class HaTileSpec(
+    val tileId: String,
+    val label: String,
+    val confirm: Boolean,
+    val status: TileStatus,
+    /** OK does something; a card may point only at such a tile. */
+    val acts: Boolean = true,
+)
 
 /** A network feed as its cache stands: when it last succeeded, and why it may be behind. */
 data class FeedState(val refreshedAtMs: Long? = null, val online: Boolean = true, val failing: Boolean = false)
@@ -70,7 +77,7 @@ object HomeBuilder {
         val env = TipEnv(
             installed = inputs.installed,
             excluded = inputs.config.hidden + LauncherIds.PACKAGE,
-            knownTileIds = tiles.map { it.tileId }.toSet(),
+            knownTileIds = tiles.filter { it.acts }.map { it.tileId }.toSet(),
             dockHasRoom = docked.freeDockPlaces.isNotEmpty(),
         )
         return docked.copy(tip = TipRouter.route(inputs.ctx, env))

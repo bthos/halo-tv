@@ -41,6 +41,7 @@ import dev.xgimitv.home.core.ha.SocketRoute
 import dev.xgimitv.home.core.ha.TokenAnswer
 import dev.xgimitv.home.core.ha.UnlinkResult
 import dev.xgimitv.home.core.home.HaTileSpec
+import dev.xgimitv.home.core.home.PendingRequest
 import dev.xgimitv.home.core.message.LogEntry
 import dev.xgimitv.home.core.message.Message
 import dev.xgimitv.home.core.setup.Secret
@@ -73,8 +74,14 @@ class HaHub(
     private val handler by lazy { Handler(HandlerThread("halo-ha").apply { start() }.looper) }
     private val network by lazy { Network(context) }
 
+    /** Presses only, so that one never waits behind a check or a report. */
+    private val presses by lazy { Handler(HandlerThread("halo-ha-press").apply { start() }.looper) }
+
     /** Something S4a, the chips or the settings row show has changed. */
     var onChange: (() -> Unit)? = null
+
+    /** What a tile says has changed; apart from [onChange], so a busy sensor redraws nothing but its tile. */
+    var onTiles: (() -> Unit)? = null
 
     /** Home's: shows a message and logs it, if Halo TV is in view; false when it did neither. */
     var onMessage: ((Message) -> Boolean)? = null
@@ -125,6 +132,7 @@ class HaHub(
     /** The tile states; the main thread's, read from the store when first asked. */
     private var cachedBoard: TileBoard? = null
     private val board get() = cachedBoard ?: TileBoard.decode(store.board).also { cachedBoard = it }
+    private val saveTask = Runnable { saveBoard() }
 
     /** Counts the failed attempts, to take the next address. */
     private var routeAt = 0
@@ -317,7 +325,36 @@ class HaHub(
     fun tileSpecs(nowMs: Long = System.currentTimeMillis()): List<HaTileSpec> =
         if (store.linked) HaTiles.specs(store.tiles, board, nowMs) else emptyList()
 
-    /** The sensors the picker can offer; [done] gets null when the list did not arrive. */
+    /** Whether OK on the tile would send anything now; for the main thread, like [press]. */
+    fun canPress(tileId: String): Boolean = store.linked && board.canPress(tileId, store.tiles)
+
+    /**
+     * Sends what OK on a chosen tile does; false when nothing is sent. [failed] runs on the main thread when HA did not
+     * answer, and a check follows (D-17).
+     */
+    fun press(tileId: String, failed: () -> Unit): Boolean {
+        if (!store.linked || !board.press(tileId, store.tiles, System.currentTimeMillis())) return false
+        onTiles?.invoke()
+        val pressedMs = SystemClock.elapsedRealtime()
+        presses.post {
+            // A press that waited this long behind another is dropped: nobody expects it to act any more.
+            val ok = SystemClock.elapsedRealtime() - pressedMs < PendingRequest.TIMEOUT_MS && !store.relinkNeeded &&
+                session()?.link?.let { HaFlows.call(http, it, tileId) } == true
+            main.post {
+                board.answered(tileId, ok, System.currentTimeMillis())
+                onTiles?.invoke()
+                if (ok) {
+                    main.postDelayed({ onTiles?.invoke() }, TileBoard.SENT_MS)
+                } else {
+                    failed()
+                    handler.post { check() }
+                }
+            }
+        }
+        return true
+    }
+
+    /** What the picker can offer; [done] gets null when the list did not arrive. */
     fun entities(done: (List<HaEntity>?) -> Unit) {
         handler.post {
             val entities = session()?.link?.let { HaFlows.entities(http, it) }
@@ -517,7 +554,7 @@ class HaHub(
                     main.post {
                         board.apply(effect.update, now)
                         saveBoard()
-                        onChange?.invoke()
+                        onTiles?.invoke()
                     }
                 }
                 PushEffect.TokenRejected -> invalidateToken()
@@ -594,12 +631,17 @@ class HaHub(
         main.post {
             board.lost(now)
             saveBoard()
-            onChange?.invoke()
+            onTiles?.invoke()
         }
     }
 
+    /** At most one write in 30 s while values change; the main thread's. */
     private fun saveBoard() {
-        if (store.linked) store.board = board.encode()
+        main.removeCallbacks(saveTask)
+        if (!store.linked) return
+        val now = System.currentTimeMillis()
+        val wait = board.saveInMs(now) ?: return
+        if (wait == 0L) store.board = board.save(now) else main.postDelayed(saveTask, wait)
     }
 
     /** We close it: nothing is recorded. */
@@ -667,7 +709,7 @@ class HaHub(
 
     private companion object {
         const val TAG = "halo-ha"
-        /** The list of sensors is the longest answer: HA renders up to 256 KiB of template. */
+        /** The list of entities is the longest answer: HA renders up to 256 KiB of template. */
         const val CAP = 512 * 1024
 
         /** AC-2: no call takes longer. */

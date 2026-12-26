@@ -184,19 +184,23 @@ class HaSetupSession(
                 else -> SetupAction.Reply(current())
             }
             "/$code/tiles" -> when {
+                post && sending() -> SetupAction.Reply(current())
                 phase != HaSetupPhase.PICKING -> SetupAction.Reply(PhonePage.expired())
                 get -> SetupAction.Reply(picker())
                 post -> ticked(fields(request.body))
                 else -> SetupAction.Reply(PhonePage.expired())
             }
-            "/$code/save" -> if (post && phase == HaSetupPhase.PICKING) {
-                save(fields(request.body))
-            } else {
-                SetupAction.Reply(PhonePage.expired())
+            "/$code/save" -> when {
+                post && phase == HaSetupPhase.PICKING -> save(fields(request.body))
+                post && sending() -> SetupAction.Reply(current())
+                else -> SetupAction.Reply(PhonePage.expired())
             }
             else -> SetupAction.Reply(PhonePage.expired())
         }
     }
+
+    /** The picks are on their way or stored: a second tap changes nothing and is answered like the first. */
+    private fun sending() = phase == HaSetupPhase.SAVING || phase == HaSetupPhase.SAVED
 
     /** What a visit that is past linking shows at its own address, also after a reload. */
     private fun current(): PageResponse = when (phase) {
@@ -239,11 +243,13 @@ class HaSetupSession(
         val listed = entities.associateBy { it.entityId }
         val picked = LinkedHashMap<String, HaTile>()
         var entity: HaEntity? = null
+        val marked = fields.filter { it.first == "c" }.mapTo(HashSet()) { it.second }
         for ((key, value) in fields) {
             when (key) {
                 "e" -> entity = listed[value]?.takeIf { value !in picked }
                 "n" -> entity?.let {
-                    picked[it.entityId] = HaTile(it.entityId, cut(value.trim().ifEmpty { it.name }))
+                    val confirm = it.entityId in marked && HaKind.of(it.entityId)?.service != null
+                    picked[it.entityId] = HaTile(it.entityId, cut(value.trim().ifEmpty { it.name }), confirm)
                     entity = null
                 }
             }
@@ -272,13 +278,17 @@ class HaSetupSession(
     @Synchronized
     fun listed(entities: List<HaEntity>?): PageResponse {
         if (phase != HaSetupPhase.READING) return PhonePage.expired()
-        if (entities.isNullOrEmpty()) {
+        // In the picker's order: by group, inside one as HA gave them.
+        val offered = entities?.mapNotNull { entity -> HaKind.of(entity.entityId)?.let { it.group to entity } }
+            ?.sortedBy { it.first }
+            ?.map { it.second }
+        if (offered.isNullOrEmpty()) {
             phase = HaSetupPhase.LINKED
-            return if (entities == null) HaPages.listFailed(code) else HaPages.nothingToShow(code)
+            return if (offered == null) HaPages.listFailed(code) else HaPages.nothingToShow(code)
         }
         phase = HaSetupPhase.PICKING
-        this.entities = entities
-        val known = entities.mapTo(HashSet()) { it.entityId }
+        this.entities = offered
+        val known = offered.mapTo(HashSet()) { it.entityId }
         draft = draft.filter { it.entityId in known }
         return picker()
     }

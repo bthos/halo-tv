@@ -535,7 +535,7 @@ class HaSetupPage(private val activity: MainActivity, private val ui: Ui) : Page
                     "Сохранено плиток: $count",
                     if (count == 0) "Плиток на главном экране больше нет." else "Они на главном экране, в левой колонке.",
                 )
-                button("Показать", R.drawable.ic_check) { activity.showHome() }
+                button("Показать", R.drawable.ic_check) { activity.showTiles() }
             }
             HaSetupPhase.CLOSED -> Unit
         }

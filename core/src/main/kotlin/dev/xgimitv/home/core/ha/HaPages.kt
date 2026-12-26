@@ -128,8 +128,14 @@ internal object HaPages {
             append("""<p class="lead">Отмеченное станет кнопками на главном экране. Не больше 8.</p>""")
             problem?.let { append(PhonePage.message("bad", "<b>$it</b>")) }
             append("""<label for="q">Поиск</label><input id="q" type="search" autocomplete="off">""")
-            append("""<form method="post" action="/$code/tiles"><h2>Датчики (только показывают)</h2>""")
+            append("""<form method="post" action="/$code/tiles">""")
+            var group: HaGroup? = null
             for (entity in entities) {
+                val next = HaKind.of(entity.entityId)?.group
+                if (next != null && next != group) {
+                    group = next
+                    append("<h2>").append(next.title).append("</h2>")
+                }
                 val checked = entity.entityId in ticked
                 append("""<label class="opt"><input type="checkbox" name="e" value="""")
                 append(PhonePage.escape(entity.entityId)).append('"')
@@ -171,7 +177,13 @@ internal object HaPages {
                 val last = if (i == tiles.lastIndex) " disabled" else ""
                 append("""<div class="move"><button type="submit" name="up" value="$id"$first>▲ Выше</button>""")
                 append("""<button type="submit" name="down" value="$id"$last>▼ Ниже</button></div>""")
-                append("""<p class="hint">Только показывает значение</p></div>""")
+                if (HaKind.of(tile.entityId)?.service == null) {
+                    append("""<p class="hint">Только показывает значение</p></div>""")
+                } else {
+                    val checked = if (tile.confirm) " checked" else ""
+                    append("""<label class="opt"><input type="checkbox" name="c" value="$id"$checked>""")
+                    append("<span>Нажимать OK дважды (от случайности)</span></label></div>")
+                }
             }
             append("""<button type="submit">Сохранить на проектор</button></form>""")
             append("""<a class="link" href="/$code/tiles">Назад к выбору</a></div>""")
