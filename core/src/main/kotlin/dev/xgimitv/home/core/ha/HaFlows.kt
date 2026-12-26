@@ -55,11 +55,20 @@ object HaFlows {
     /**
      * Makes the old webhook id dead by registering again, looks that it is, revokes the token and calls [erase], which
      * happens whatever HA answers. The new id is never stored or used.
+     *
+     * [deviceDeleted]: the link is already marked as deleted in HA, so the old id has been seen dead. Registering again
+     * would bring the device back (HA answers a deleted id with an empty 200, not 410): the token is only revoked.
      */
-    fun unlink(http: HaHttp, link: HaLink, device: DeviceFacts, erase: () -> Unit): UnlinkResult {
+    fun unlink(
+        http: HaHttp,
+        link: HaLink,
+        device: DeviceFacts,
+        deviceDeleted: Boolean = false,
+        erase: () -> Unit,
+    ): UnlinkResult {
         val bases = HaAddress.socketBases(link.base, link.remoteUi)
         try {
-            val closed = retireWebhook(http, link, bases, device)
+            val closed = deviceDeleted || retireWebhook(http, link, bases, device)
             val revoked = revoke(http, bases, link.refreshToken)
             return when {
                 !closed -> UnlinkResult.KEY_STILL_WORKS
@@ -75,11 +84,11 @@ object HaFlows {
     private fun retireWebhook(http: HaHttp, link: HaLink, bases: List<String>, device: DeviceFacts): Boolean {
         val (base, answer) = refresh(http, bases, link)
         val access = (answer as? TokenAnswer.Tokens)?.access ?: return false
-        val before = HaProtocol.answer(webhook(http, link).second)
+        val before = HaProtocol.answer(webhook(http, link, HaProtocol.GET_CONFIG).second)
         // Already dead: registering would only bring back the device the owner deleted.
         if (before == HaAnswer.GONE) return true
         if (register(http, base, access, device, pushChannel = false) !is Registration.Registered) return false
-        return when (HaProtocol.answer(webhook(http, link).second)) {
+        return when (HaProtocol.answer(webhook(http, link, HaProtocol.GET_CONFIG).second)) {
             HaAnswer.GONE -> true
             // An id that was already empty before the rotation proves nothing.
             HaAnswer.EMPTY -> before == HaAnswer.OK
@@ -91,7 +100,7 @@ object HaFlows {
     fun check(http: HaHttp, link: HaLink, state: LinkState, nowMs: Long): CheckOutcome {
         val (base, token) = refresh(http, HaAddress.socketBases(link.base, link.remoteUi), link)
         val tokenFailure = (token as? TokenAnswer.Failed)?.reason
-        val (url, response) = webhook(http, link)
+        val (url, response) = webhook(http, link, HaProtocol.GET_CONFIG)
         val answer = HaProtocol.answer(response)
         val next = when {
             tokenFailure == HaReason.SIGN_IN_REJECTED -> state.onFailure(tokenFailure)
@@ -103,13 +112,7 @@ object HaFlows {
                 state.onWebhook(answer, nowMs, running)
             }
         }
-        val sent = if (answer != HaAnswer.OK) {
-            null
-        } else if (url == link.cloudhook?.value || link.remoteUi != null && url.startsWith(link.remoteUi)) {
-            HaRoute.NABU_CASA
-        } else {
-            HaRoute.OWN_ADDRESS
-        }
+        val sent = if (answer == HaAnswer.OK) route(url, link) else null
         val error = when {
             next.relinkNeeded -> next.reason
             answer != HaAnswer.OK -> next.reason ?: HaReason.NO_ANSWER
@@ -117,6 +120,55 @@ object HaFlows {
         }
         return CheckOutcome(next, sent, url.startsWith("http://"), error)
     }
+
+    /**
+     * The sensors, then one event at a time; the first answer that is not good ends it, so HA being away costs one
+     * call (AC-2). Sensors HA does not know are registered and sent once more.
+     */
+    fun report(http: HaHttp, link: HaLink, report: Report): Delivery {
+        var route: HaRoute? = null
+        var cleartext = false
+
+        /** The body of a good answer, or null. */
+        fun send(body: String): String? {
+            val (url, response) = webhook(http, link, body)
+            if (HaProtocol.answer(response) != HaAnswer.OK) return null
+            route = route(url, link)
+            cleartext = url.startsWith("http://")
+            return response.body
+        }
+
+        var sensors = false
+        var events = 0
+        fun delivery() = if (sensors || events > 0) {
+            Delivery(sensors, events, route, cleartext)
+        } else {
+            Delivery(false, 0, null, false)
+        }
+
+        report.sensors?.let { snapshot ->
+            val update = HaProtocol.updateSensors(snapshot)
+            var answer = send(update) ?: return delivery()
+            val missing = HaProtocol.notRegistered(answer)
+            if (missing.isNotEmpty()) {
+                for (id in missing) send(HaProtocol.registerSensor(id, snapshot)) ?: return delivery()
+                answer = send(update) ?: return delivery()
+            }
+            sensors = HaProtocol.allTaken(answer)
+        }
+        for (event in report.events) {
+            send(HaProtocol.fireEvent(event)) ?: break
+            events++
+        }
+        return delivery()
+    }
+
+    private fun route(url: String, link: HaLink): HaRoute =
+        if (url == link.cloudhook?.value || link.remoteUi != null && url.startsWith(link.remoteUi)) {
+            HaRoute.NABU_CASA
+        } else {
+            HaRoute.OWN_ADDRESS
+        }
 
     private fun token(http: HaHttp, base: String, body: String): TokenAnswer =
         HaAuth.tokenAnswer(http.call(HaRequest("POST", base + TOKEN, body, FORM)))
@@ -128,9 +180,9 @@ object HaFlows {
         return url.removeSuffix(TOKEN) to HaAuth.tokenAnswer(response)
     }
 
-    private fun webhook(http: HaHttp, link: HaLink): Pair<String, HaResponse> {
+    private fun webhook(http: HaHttp, link: HaLink, body: String): Pair<String, HaResponse> {
         val routes = HaAddress.webhookRoutes(link.base, link.webhookId.value, link.cloudhook?.value, link.remoteUi)
-        return firstAnswering(routes) { http.call(HaRequest("POST", it, HaProtocol.GET_CONFIG)) }
+        return firstAnswering(routes) { http.call(HaRequest("POST", it, body)) }
     }
 
     private fun register(http: HaHttp, base: String, access: Secret, device: DeviceFacts, pushChannel: Boolean): Registration {

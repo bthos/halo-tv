@@ -93,6 +93,8 @@ class SaverEngine(
         guard {
             val next = Run()
             run = next
+            // «Показать сейчас» is a look at it, not the screensaver.
+            if (!options.preview) app.ha.saver(running = true)
             next.begin()
         }
     }
@@ -131,6 +133,7 @@ class SaverEngine(
     }
 
     fun stop() {
+        if (run != null && !options.preview) app.ha.saver(running = false)
         run?.end()
         run = null
         view.removeAllViews()

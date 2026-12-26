@@ -41,6 +41,16 @@ class UnlinkFlowTest {
     }
 
     @Test
+    fun aDeviceDeletedInHaIsNotRegisteredAgain() {
+        // HA answers a deleted id with an empty 200 (not 410), as it did before the rotation.
+        val ha = FakeHa(hook = { ok("") })
+        assertEquals(UnlinkResult.KEY_CLOSED, HaFlows.unlink(ha, storedLink(), device, deviceDeleted = true) { erased++ })
+        assertEquals(listOf("/auth/revoke"), ha.paths)
+        ha.assertRevoked()
+        assertEquals(1, erased)
+    }
+
+    @Test
     fun anOldIdStillAnsweringSaysTheKeyWorks() {
         // `{}` is a success, not an empty answer.
         assertEquals(UnlinkResult.KEY_STILL_WORKS, unlink(after(ok("{}"))))

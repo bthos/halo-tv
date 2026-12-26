@@ -1,5 +1,6 @@
 package dev.xgimitv.home.data
 
+import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -11,15 +12,19 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
+import dev.xgimitv.home.core.ha.CheckOutcome
 import dev.xgimitv.home.core.ha.DeviceFacts
 import dev.xgimitv.home.core.ha.Diagnosis
 import dev.xgimitv.home.core.ha.HaFlows
 import dev.xgimitv.home.core.ha.HaHttp
+import dev.xgimitv.home.core.ha.HaLink
 import dev.xgimitv.home.core.ha.HaReason
 import dev.xgimitv.home.core.ha.HaRequest
 import dev.xgimitv.home.core.ha.HaResponse
+import dev.xgimitv.home.core.ha.HaScreen
 import dev.xgimitv.home.core.ha.LinkResult
 import dev.xgimitv.home.core.ha.LinkState
+import dev.xgimitv.home.core.ha.Reporter
 import dev.xgimitv.home.core.ha.UnlinkResult
 import dev.xgimitv.home.core.setup.Secret
 import java.io.IOException
@@ -31,9 +36,9 @@ import java.security.cert.CertificateException
 import javax.net.ssl.SSLException
 
 /**
- * The link to Home Assistant for the life of the process. Every call to HA runs on its one thread, so link, unlink and
- * checks never overlap. Public functions are for the main thread, and so are the callbacks and [onChange]. It starts
- * only when there is a link, and does nothing while the screen is off.
+ * The link to Home Assistant for the life of the process. Every call to HA runs on its one thread, so link, unlink,
+ * checks and reports never overlap. Public functions are for the main thread, and so are the callbacks and [onChange].
+ * It starts only when there is a link, and does nothing while the screen is off beyond one last report that says so.
  */
 class HaHub(private val context: Context, private val store: HaStore) {
     private val main = Handler(Looper.getMainLooper())
@@ -57,15 +62,52 @@ class HaHub(private val context: Context, private val store: HaStore) {
     @Volatile
     private var screenOn = true
 
-    /** The HA thread's. */
+    // What is on the screen, followed also while there is no link, so that a new one starts right; the main thread's.
+    private var dreaming = false
+    private var savers = 0
+    private var inFront = false
+
+    /** The HA thread's, like the two below. */
     private var state: LinkState? = null
+
+    private var reporter: Reporter? = null
+
+    /** The sealed link last opened and what was in it, so that a report a minute does not go to the Keystore. */
+    private var opened: Pair<String, HaLink>? = null
 
     private val checkTask = Runnable { check() }
 
+    private val pumpTask = Runnable { pump() }
+
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            screenOn = intent.action == Intent.ACTION_SCREEN_ON
-            if (screenOn) checkAfresh() else handler.removeCallbacks(checkTask)
+            when (intent.action) {
+                Intent.ACTION_SCREEN_ON -> {
+                    screenOn = true
+                    val now = SystemClock.elapsedRealtime()
+                    val showing = showing()
+                    handler.post {
+                        reporter?.screen(showing, now)
+                        // The check pumps once HA is reached; the network is often not up yet.
+                        state = state?.resetBackoff()
+                        check()
+                    }
+                }
+                Intent.ACTION_SCREEN_OFF -> {
+                    screenOn = false
+                    handler.removeCallbacks(checkTask)
+                    handler.removeCallbacks(pumpTask)
+                    tell { screen(HaScreen.OFF, it) }
+                }
+                Intent.ACTION_DREAMING_STARTED -> {
+                    dreaming = true
+                    screenChanged()
+                }
+                Intent.ACTION_DREAMING_STOPPED -> {
+                    dreaming = false
+                    screenChanged()
+                }
+            }
         }
     }
 
@@ -75,10 +117,74 @@ class HaHub(private val context: Context, private val store: HaStore) {
         screenOn = context.getSystemService(PowerManager::class.java).isInteractive
         context.registerReceiver(
             screen,
-            IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) },
+            IntentFilter(Intent.ACTION_SCREEN_ON).apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_DREAMING_STARTED)
+                addAction(Intent.ACTION_DREAMING_STOPPED)
+            },
         )
         network.watch(::checkAfresh)
+        report()
+    }
+
+    /** A new [Reporter] for a new link, and a check, which sends its first report. */
+    private fun report() {
+        val showing = showing()
+        val front = inFront
+        val now = SystemClock.elapsedRealtime()
+        handler.post {
+            val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+            reporter = Reporter(version, showing).apply { if (front) front(now) }
+        }
         if (screenOn) checkAfresh()
+    }
+
+    /** Halo TV opened [packageName]. */
+    fun openedApp(packageName: String) = tell { openedApp(packageName, it) }
+
+    /** Halo TV switched to the input [name]. */
+    fun selectedInput(name: String) = tell { selectedInput(name, it) }
+
+    /** The process was started again while [packageName], opened by Halo TV, was still in front. */
+    fun wasOpened(packageName: String) = tell { wasOpened(packageName) }
+
+    /** Halo TV is in front. */
+    fun front() {
+        inFront = true
+        tell { front(it) }
+    }
+
+    /** Halo TV left the front with the screen on. */
+    fun covered() {
+        inFront = false
+        tell { covered() }
+    }
+
+    /** Our screensaver started or stopped. */
+    fun saver(running: Boolean) {
+        savers += if (running) 1 else -1
+        screenChanged()
+    }
+
+    private fun showing(): HaScreen = when {
+        !screenOn -> HaScreen.OFF
+        dreaming || savers > 0 -> HaScreen.SCREENSAVER
+        else -> HaScreen.ON
+    }
+
+    private fun screenChanged() {
+        val showing = showing()
+        tell { screen(showing, it) }
+    }
+
+    /** Hands an event, with the time it happened, to the reporter and sends what is due. Nothing when not linked. */
+    private fun tell(event: Reporter.(nowMs: Long) -> Unit) {
+        if (!started) return
+        val now = SystemClock.elapsedRealtime()
+        handler.post {
+            reporter?.event(now)
+            pump()
+        }
     }
 
     private fun stop() {
@@ -87,6 +193,7 @@ class HaHub(private val context: Context, private val store: HaStore) {
         context.unregisterReceiver(screen)
         network.unwatch()
         handler.removeCallbacks(checkTask)
+        handler.removeCallbacks(pumpTask)
     }
 
     /** Now, with the backoff started over: the screen is on, the network is back or «Проверить сейчас». */
@@ -131,7 +238,7 @@ class HaHub(private val context: Context, private val store: HaStore) {
             main.post {
                 done(failure)
                 if (failure == null) {
-                    if (started) checkAfresh() else start()
+                    if (started) report() else start()
                     onChange?.invoke()
                 }
             }
@@ -146,12 +253,16 @@ class HaHub(private val context: Context, private val store: HaStore) {
         unlinking = true
         handler.post {
             handler.removeCallbacks(checkTask)
+            handler.removeCallbacks(pumpTask)
+            reporter = null
+            opened = null
             val link = store.link?.let(HaVault::open)
+            val deleted = store.relinkNeeded && store.diagnosis.error == HaReason.DEVICE_DELETED
             val result = if (link == null) {
                 // Nothing can be asked of HA without the key, so nothing is proved.
                 UnlinkResult.KEY_STILL_WORKS
             } else {
-                HaFlows.unlink(http, link, device()) {}
+                HaFlows.unlink(http, link, device(), deleted) {}
             }
             store.unlinked(keyLeftOpen = result == UnlinkResult.KEY_STILL_WORKS)
             HaVault.forget()
@@ -166,12 +277,13 @@ class HaHub(private val context: Context, private val store: HaStore) {
     }
 
     private fun check() {
+        handler.removeCallbacks(checkTask)
         // The network can return in standby; turning the screen on checks again (AC-10).
         if (!screenOn) return
         val sealed = store.link ?: return
         val before = state ?: LinkState(relinkNeeded = store.relinkNeeded)
         if (before.relinkNeeded) return
-        val link = HaVault.open(sealed)
+        val link = open(sealed)
         if (link == null) {
             store.relinkNeeded = true
             changed()
@@ -187,8 +299,49 @@ class HaHub(private val context: Context, private val store: HaStore) {
         store.offlineSinceMs = if (outcome.sent != null) null else store.offlineSinceMs ?: now
         checking = false
         changed()
+        if (outcome.sent != null) {
+            reporter?.online()
+            pump()
+            return
+        }
         val retry = outcome.state.retryDelayMs
-        if (retry != null && outcome.sent == null && screenOn) handler.postDelayed(checkTask, retry)
+        if (retry != null && screenOn) handler.postDelayed(checkTask, retry)
+    }
+
+    /** Sends what is due and comes back when the next thing is. A report that does not arrive starts a check (D-17). */
+    private fun pump() {
+        handler.removeCallbacks(pumpTask)
+        val reporter = reporter ?: return
+        if (store.relinkNeeded) return
+        val report = reporter.next(SystemClock.elapsedRealtime(), ::freeRamMb)
+        if (report != null) {
+            val link = store.link?.let(::open) ?: return
+            val result = HaFlows.report(http, link, report)
+            reporter.delivered(report, result, SystemClock.elapsedRealtime())
+            if (result.sensors || result.events > 0) {
+                val sent = CheckOutcome(LinkState(), result.route, result.cleartext, null)
+                store.diagnosis = store.diagnosis.after(sent, System.currentTimeMillis())
+                store.offlineSinceMs = null
+                changed()
+            }
+            val incomplete = report.sensors != null && !result.sensors || result.events < report.events.size
+            // A failed last report is not an error: the network goes down with the screen (D-12).
+            if (incomplete && !report.lastGasp) {
+                check()
+                return
+            }
+        }
+        val at = reporter.wakeAtMs() ?: return
+        handler.postDelayed(pumpTask, maxOf(0, at - SystemClock.elapsedRealtime()))
+    }
+
+    private fun open(sealed: String): HaLink? =
+        opened?.takeIf { it.first == sealed }?.second ?: HaVault.open(sealed)?.also { opened = sealed to it }
+
+    private fun freeRamMb(): Long {
+        val memory = ActivityManager.MemoryInfo()
+        context.getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
+        return memory.availMem shr 20
     }
 
     private fun changed() {

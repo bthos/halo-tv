@@ -6,9 +6,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /** What a webhook said. An unknown or retired id answers [GONE] or, until HA restarts, [EMPTY]. */
@@ -49,6 +52,66 @@ object HaProtocol {
         // Both carry the key, so only https ones are taken.
         fun https(name: String) = string(json, name)?.takeIf { it.startsWith("https://") }?.trimEnd('/')
         return Registration.Registered(Secret(hook), https("cloudhook_url")?.let(::Secret), https("remote_ui_url"))
+    }
+
+    fun updateSensors(snapshot: Snapshot): String = envelope("update_sensor_states") {
+        putJsonArray("data") {
+            for (id in HaIdentity.SENSORS) addJsonObject { sensor(id, snapshot) }
+        }
+    }
+
+    fun registerSensor(id: String, snapshot: Snapshot): String = envelope("register_sensor") {
+        putJsonObject("data") {
+            sensor(id, snapshot)
+            // Entity ids come from these names: frozen like the ids.
+            put("name", SENSOR_NAMES.getValue(id))
+            if (id == FREE_RAM) put("unit_of_measurement", "MB")
+        }
+    }
+
+    fun fireEvent(event: HaEvent): String = envelope("fire_event") {
+        putJsonObject("data") {
+            put("event_type", event.type)
+            putJsonObject("event_data") { put(event.key, event.value) }
+        }
+    }
+
+    /** The sensors an `update_sensor_states` answer says HA does not have. */
+    fun notRegistered(body: String): List<String> {
+        val json = objectOf(body) ?: return emptyList()
+        return HaIdentity.SENSORS.filter { id ->
+            string((json[id] as? JsonObject)?.get("error") as? JsonObject, "code") == "not_registered"
+        }
+    }
+
+    /** True when an `update_sensor_states` answer took all four. */
+    fun allTaken(body: String): Boolean {
+        val json = objectOf(body) ?: return false
+        return HaIdentity.SENSORS.all { string(json[it] as? JsonObject, "success") == "true" }
+    }
+
+    private const val FREE_RAM = "free_ram"
+    private val SENSOR_NAMES = mapOf(
+        "screen" to "Screen",
+        "foreground_app" to "Foreground app",
+        FREE_RAM to "Free RAM",
+        "launcher_version" to "Launcher version",
+    )
+
+    private fun envelope(type: String, content: JsonObjectBuilder.() -> Unit): String = buildJsonObject {
+        put("type", type)
+        content()
+    }.toString()
+
+    private fun JsonObjectBuilder.sensor(id: String, snapshot: Snapshot) {
+        put("type", "sensor")
+        put("unique_id", id)
+        when (id) {
+            "screen" -> put("state", snapshot.screen.wire)
+            "foreground_app" -> put("state", snapshot.foreground)
+            FREE_RAM -> put("state", snapshot.freeRamMb)
+            else -> put("state", snapshot.version)
+        }
     }
 
     fun answer(response: HaResponse): HaAnswer = when {

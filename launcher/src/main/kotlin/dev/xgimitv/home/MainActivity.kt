@@ -274,6 +274,7 @@ class MainActivity : Activity() {
         restored = PositionCodec.decode(app.store.takePosition(), boot, build)
         launched = restored?.closed
         launchedKey = restored?.closedKey
+        restored?.closed?.let(app.ha::wasOpened)
     }
 
     override fun onStart() {
@@ -294,6 +295,7 @@ class MainActivity : Activity() {
         super.onResume()
         resumed = true
         dreaming = false
+        app.ha.front()
         // The user is back: a resume still waiting for its app must not act later (AC-6).
         app.media.cancelResume()
         // A wake that did not stop the activity has no settle to see the card (AC-23).
@@ -341,6 +343,8 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
+        // Screen off is its own report; only something else on the screen covers Home.
+        if (getSystemService(PowerManager::class.java).isInteractive) app.ha.covered()
         started = false
         needsSettle = true
         unregisterReceiver(timeTick)
@@ -976,6 +980,7 @@ class MainActivity : Activity() {
     /** Opening an app from anywhere, the shelf included, feeds the dock and the habit evidence. */
     private fun recordLaunch(pkg: String) {
         launched = pkg
+        app.ha.openedApp(pkg)
         val store = app.store
         if (settled.config.dock.isEmpty()) {
             store.grownDock = GrowingDock.add(store.grownDock, pkg, settled.apps.keys - settled.config.hidden)
@@ -995,7 +1000,7 @@ class MainActivity : Activity() {
     }
 
     fun openInput(input: LaunchAction.Input) {
-        if (!app.opener.input(input, settled.caps)) failed("Не удалось открыть ${input.label}")
+        if (app.opener.input(input, settled.caps)) app.ha.selectedInput(input.name) else failed("Не удалось открыть ${input.label}")
     }
 
     fun runTip(tip: Tip) {
