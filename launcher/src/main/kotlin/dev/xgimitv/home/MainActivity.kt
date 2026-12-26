@@ -196,10 +196,8 @@ class MainActivity : Activity() {
     /** When the window last took focus: HOME goes Home only if it has had it for a while. */
     private var focusedAtMs = 0L
 
-    private val boot by lazy { Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1) }
-
-    /** When this APK was installed: a position written by another one is not read. */
-    private val build by lazy { packageManager.getPackageInfo(packageName, 0).lastUpdateTime }
+    /** Home or a screen above it is what the user sees. */
+    val inView: Boolean get() = started && !dreaming
 
     /** The Home-only screensaver (AC-4): starts after the remote has been idle on Home. */
     private val startScreensaver = Runnable { startActivity(ScreensaverActivity.intent(this, preview = false)) }
@@ -251,6 +249,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        app.home = this
         pageLayer = FrameLayout(this).apply { clipChildren = false }
         cardLayer = FrameLayout(this).apply { clipChildren = false }
         root = FrameLayout(this).apply {
@@ -272,7 +271,7 @@ class MainActivity : Activity() {
         app.ha.onChange = ::haChanged
         app.ha.onMessage = ::haMessage
         // Read and removed at once: whatever goes wrong with it, the next start is on Home (AC-8).
-        restored = PositionCodec.decode(app.store.takePosition(), boot, build)
+        restored = PositionCodec.decode(app.store.takePosition(), app.boot, app.build)
         launched = restored?.closed
         launchedKey = restored?.closedKey
         restored?.closed?.let(app.ha::wasOpened)
@@ -307,6 +306,7 @@ class MainActivity : Activity() {
         // Some system screens only cover the launcher, so this is where the state is read again (AC-3).
         (page as? AccessPage)?.refresh(accessOpened)
         (page as? SaverPage)?.bind()
+        (page as? HaPage)?.bind()
         (page as? WindowPage)?.opened = false
         accessOpened = null
         // Only now: opening it in onActivityResult would have this resume take its flags back.
@@ -359,8 +359,8 @@ class MainActivity : Activity() {
     private fun save() {
         val current = page ?: return
         val position = Position.capture(
-            boot = boot,
-            build = build,
+            boot = app.boot,
+            build = app.build,
             nav = nav,
             top = current.spot(),
             shelf = shelfKind.takeIf { nav.frames.any { it.screen == Screen.SHELF } },
@@ -381,6 +381,7 @@ class MainActivity : Activity() {
         app.shelf.onChange = null
         app.ha.onChange = null
         app.ha.onMessage = null
+        if (app.home === this) app.home = null
     }
 
     /** HOME while the launcher is in front: back to Home with focus on the Tip. HOME from elsewhere is a return. */
@@ -976,19 +977,34 @@ class MainActivity : Activity() {
     }
 
     fun openApp(pkg: String, label: String): Boolean {
-        val installed = settled.apps[pkg]
-        if (installed == null || !app.opener.app(installed)) {
-            failed("Не удалось открыть $label")
-            return false
-        }
+        if (!start(settled.apps[pkg], label)) return false
         recordLaunch(pkg)
         return true
     }
 
-    /** Opening an app from anywhere, the shelf included, feeds the dock and the habit evidence. */
-    private fun recordLaunch(pkg: String) {
+    /** A command of HA: [found] may be newer than the last settle. No habit evidence (D-8). */
+    fun openFromHa(found: InstalledApp) {
+        if (!start(found, settled.config.renames[found.packageName] ?: found.label)) return
+        left(found.packageName)
+        // Already covered, so no onStop is coming to write the Leave.
+        if (!started) save()
+    }
+
+    private fun start(installed: InstalledApp?, label: String): Boolean {
+        if (installed != null && app.opener.app(installed)) return true
+        failed("Не удалось открыть $label")
+        return false
+    }
+
+    /** What was opened is not proposed right after it is left, and HA hears of it. */
+    private fun left(pkg: String) {
         launched = pkg
         app.ha.openedApp(pkg)
+    }
+
+    /** Opening an app from anywhere, the shelf included, feeds the dock and the habit evidence. */
+    private fun recordLaunch(pkg: String) {
+        left(pkg)
         val store = app.store
         if (settled.config.dock.isEmpty()) {
             store.grownDock = GrowingDock.add(store.grownDock, pkg, settled.apps.keys - settled.config.hidden)
@@ -1167,7 +1183,7 @@ class MainActivity : Activity() {
 
     /** A message from Home Assistant: a card over Halo TV (AC-11); false leaves it to the journal alone. */
     private fun haMessage(message: Message): Boolean {
-        if (MessageIntake.forMessage(homeVisible = started && !dreaming) != Intake.ShowCard) return false
+        if (MessageIntake.forMessage(homeVisible = inView) != Intake.ShowCard) return false
         post(message, showNow = true)
         return true
     }

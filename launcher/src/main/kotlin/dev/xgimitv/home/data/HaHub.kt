@@ -17,6 +17,7 @@ import dev.xgimitv.home.core.ha.CheckOutcome
 import dev.xgimitv.home.core.ha.DeviceFacts
 import dev.xgimitv.home.core.ha.Diagnosis
 import dev.xgimitv.home.core.ha.HaAddress
+import dev.xgimitv.home.core.ha.HaCommand
 import dev.xgimitv.home.core.ha.HaFlows
 import dev.xgimitv.home.core.ha.HaHttp
 import dev.xgimitv.home.core.ha.HaLink
@@ -30,6 +31,7 @@ import dev.xgimitv.home.core.ha.LinkResult
 import dev.xgimitv.home.core.ha.LinkState
 import dev.xgimitv.home.core.ha.PushEffect
 import dev.xgimitv.home.core.ha.PushSession
+import dev.xgimitv.home.core.ha.Refusal
 import dev.xgimitv.home.core.ha.Reporter
 import dev.xgimitv.home.core.ha.SocketRoute
 import dev.xgimitv.home.core.ha.TokenAnswer
@@ -55,7 +57,13 @@ sealed interface HaAccess {
  * the message sinks; [access] and [invalidateToken] are for any thread but the main one. It starts only when there is a
  * link, and does nothing while the screen is off beyond one last report that says so: the command channel is closed.
  */
-class HaHub(private val context: Context, private val store: HaStore, private val journal: Store) {
+class HaHub(
+    private val context: Context,
+    private val store: HaStore,
+    private val journal: Store,
+    /** Runs a command on the main thread; null when it did, else why not. */
+    private val command: (HaCommand) -> Refusal?,
+) {
     private val main = Handler(Looper.getMainLooper())
     private val handler by lazy { Handler(HandlerThread("halo-ha").apply { start() }.looper) }
     private val network by lazy { Network(context) }
@@ -490,7 +498,10 @@ class HaHub(private val context: Context, private val store: HaStore, private va
                 store.diagnosis = store.diagnosis.received(null, now)
                 deliver(incoming.message)
             }
-            is Incoming.Command -> store.diagnosis = store.diagnosis.received(incoming.name, now)
+            is Incoming.Command -> {
+                store.diagnosis = store.diagnosis.received(incoming.name, now)
+                incoming.action?.let(::run)
+            }
             Incoming.Ignored -> {
                 Log.i(TAG, "a push was ignored")
                 return
@@ -501,12 +512,23 @@ class HaHub(private val context: Context, private val store: HaStore, private va
 
     /** Every message ends up in Журнал, with or without an activity; the one writer of it is the main thread. */
     private fun deliver(message: Message) {
+        main.post { show(message) }
+    }
+
+    private fun show(message: Message) {
+        val wall = onWall
+        if (wall != null || onMessage?.invoke(message) != true) log(message)
+        wall?.invoke(message)
+    }
+
+    private fun log(message: Message) {
+        journal.log = journal.log.add(LogEntry(System.currentTimeMillis(), message.source, message.text))
+    }
+
+    private fun run(action: HaCommand) {
         main.post {
-            val wall = onWall
-            if (wall != null || onMessage?.invoke(message) != true) {
-                journal.log = journal.log.add(LogEntry(System.currentTimeMillis(), message.source, message.text))
-            }
-            wall?.invoke(message)
+            val refusal = command(action) ?: return@post
+            if (refusal.asCard) show(refusal.message) else log(refusal.message)
         }
     }
 

@@ -36,12 +36,14 @@ class ScreensaverActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        (application as HaloApp).saverInFront = true
         engine.start()
     }
 
     /** Covered by another screen: the run is over. */
     override fun onStop() {
         super.onStop()
+        (application as HaloApp).saverInFront = false
         engine.stop()
         finish()
     }

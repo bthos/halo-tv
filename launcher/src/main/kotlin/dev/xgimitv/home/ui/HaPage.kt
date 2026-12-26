@@ -11,6 +11,7 @@ import dev.xgimitv.home.MainActivity
 import dev.xgimitv.home.R
 import dev.xgimitv.home.core.confirm.ArmedConfirm
 import dev.xgimitv.home.core.ha.Diagnosis
+import dev.xgimitv.home.core.ha.HaCommands
 import dev.xgimitv.home.core.ha.HaProblem
 import dev.xgimitv.home.core.ha.HaReason
 import dev.xgimitv.home.core.ha.HaSetupPhase
@@ -53,6 +54,10 @@ class HaPage(private val activity: MainActivity, private val ui: Ui, private val
     override val view: FrameLayout = ui.titled("Home Assistant")
     private val header = ui.headerRight(view)
     private val body = ui.column()
+
+    /** «Команды»: apart from [body], so that a rebind does not take the focus off its button. */
+    private val commands = ui.column()
+    private var access: Button? = null
     private val buttons = ui.row()
 
     /** The buttons by id, rebuilt only when the screen turns into another one, so focus stays. */
@@ -64,17 +69,20 @@ class HaPage(private val activity: MainActivity, private val ui: Ui, private val
     init {
         val content = ui.column().apply {
             addView(body, ui.size(Ui.MATCH, Ui.WRAP))
+            addView(commands, ui.size(Ui.MATCH, Ui.WRAP))
             addView(buttons, ui.size(Ui.MATCH, Ui.WRAP, top = 40))
         }
         view.addView(content, ui.at(96, 154, 1600, Ui.WRAP))
         bind()
     }
 
-    override fun read(): Spot = targets.mapValues { it.value.view as View }.focusedSpot()
+    override fun read(): Spot = all().mapValues { it.value.view as View }.focusedSpot()
 
     override fun focus(spot: Spot?) {
-        (spot?.id?.let(targets::get) ?: targets.values.first()).view.requestFocus()
+        (spot?.id?.let(all()::get) ?: targets.values.first()).view.requestFocus()
     }
+
+    private fun all(): Map<String, Button> = access?.let { targets + (ACCESS to it) } ?: targets
 
     override fun dispose() {
         view.removeCallbacks(disarmLater)
@@ -109,6 +117,27 @@ class HaPage(private val activity: MainActivity, private val ui: Ui, private val
             }
         }
         if (targets.keys.toList() != wanted) buildButtons(wanted)
+        bindCommands(
+            if (details || state == HaLinkState.NOT_CONFIGURED) {
+                null
+            } else {
+                HaCommands.limit(activity.app.access.homeKeyServiceOn(), activity.app.access.homeIsOurs())
+            },
+        )
+    }
+
+    private fun bindCommands(limit: String?) {
+        if (limit == null) {
+            val focused = commands.hasFocus()
+            commands.removeAllViews()
+            access = null
+            if (focused) targets.values.first().view.requestFocus()
+        } else if (access == null) {
+            commands.addView(value("Команды", limit), ui.size(Ui.MATCH, Ui.WRAP, top = 16))
+            val button = ui.action("Открыть «Доступы»") { activity.show(Screen.ACCESS) }
+            commands.addView(button.view, ui.size(Ui.WRAP, 72, left = LABEL_WIDTH, top = 12))
+            access = button
+        }
     }
 
     private fun unlinkedBody() {
@@ -165,15 +194,15 @@ class HaPage(private val activity: MainActivity, private val ui: Ui, private val
     private fun detailsBody() {
         val diagnosis = store.diagnosis
         headline("Подробности")
-        value("Адрес", store.address)
-        value("Вход как", diagnosis.signedInAs ?: NONE)
-        value(
+        row("Адрес", store.address)
+        row("Вход как", diagnosis.signedInAs ?: NONE)
+        row(
             "Отправка",
             diagnosis.sentAtMs?.let { at -> listOfNotNull(clock(at), diagnosis.route?.text).joinToString(" · ") } ?: NONE,
         )
         val since = diagnosis.channelSinceMs
         val down = diagnosis.channelDownSinceMs
-        value(
+        row(
             "Канал команд",
             when {
                 since != null -> "подключён с ${clock(since)}"
@@ -181,9 +210,9 @@ class HaPage(private val activity: MainActivity, private val ui: Ui, private val
                 else -> NONE
             },
         )
-        value("Команда", diagnosis.commandAtMs?.let { listOfNotNull(clock(it), diagnosis.command).joinToString(" · ") } ?: NONE)
+        row("Команда", diagnosis.commandAtMs?.let { listOfNotNull(clock(it), diagnosis.command).joinToString(" · ") } ?: NONE)
         val error = diagnosis.error
-        value("Ошибка", if (error == null) NONE else "${clock(diagnosis.errorAtMs!!)} · ${error.text}")
+        row("Ошибка", if (error == null) NONE else "${clock(diagnosis.errorAtMs!!)} · ${error.text}")
         line("Нужно тому, кто настраивает Home Assistant. BACK — назад.", ui.colors.fg2, top = 24)
     }
 
@@ -225,12 +254,13 @@ class HaPage(private val activity: MainActivity, private val ui: Ui, private val
         body.addView(row, ui.size(Ui.MATCH, Ui.WRAP, top = 24))
     }
 
-    private fun value(label: String, text: String) {
-        val row = ui.row().apply {
-            addView(ui.text(label, 28, ui.colors.fg2), ui.size(280, Ui.WRAP))
-            addView(ui.text(text, 28, lines = 3), ui.size(0, Ui.WRAP, weight = 1f))
-        }
-        body.addView(row, ui.size(Ui.MATCH, Ui.WRAP, top = 16))
+    private fun row(label: String, text: String) {
+        body.addView(value(label, text), ui.size(Ui.MATCH, Ui.WRAP, top = 16))
+    }
+
+    private fun value(label: String, text: String): View = ui.row().apply {
+        addView(ui.text(label, 28, ui.colors.fg2), ui.size(LABEL_WIDTH, Ui.WRAP))
+        addView(ui.text(text, 28, lines = 3), ui.size(0, Ui.WRAP, weight = 1f))
     }
 
     private fun buildButtons(wanted: List<String>) {
@@ -291,6 +321,8 @@ class HaPage(private val activity: MainActivity, private val ui: Ui, private val
         const val RELINK = "relink"
         const val CHECK = "check"
         const val DETAILS = "details"
+        const val ACCESS = "access"
+        const val LABEL_WIDTH = 280
         const val UNLINK = "unlink"
         const val UNLINK_LABEL = "Отвязать"
         const val NONE = "не было"

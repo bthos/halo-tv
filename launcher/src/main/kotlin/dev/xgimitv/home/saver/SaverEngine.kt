@@ -89,6 +89,7 @@ class SaverEngine(
     private val keys = WakeKeys()
     private var run: Run? = null
     private var onWall: ((Message) -> Unit)? = null
+    private var endForCommand: (() -> Unit)? = null
 
     fun start() {
         if (run != null) return
@@ -99,6 +100,8 @@ class SaverEngine(
             if (!options.preview) app.ha.saver(running = true)
             onWall = next::message
             app.ha.onWall = onWall
+            endForCommand = host::end
+            app.endSaver = endForCommand
             next.begin()
         }
     }
@@ -140,6 +143,8 @@ class SaverEngine(
         if (run != null && !options.preview) app.ha.saver(running = false)
         if (onWall != null && app.ha.onWall === onWall) app.ha.onWall = null
         onWall = null
+        if (endForCommand != null && app.endSaver === endForCommand) app.endSaver = null
+        endForCommand = null
         run?.end()
         run = null
         view.removeAllViews()

@@ -1,6 +1,7 @@
 package dev.xgimitv.home
 
 import android.app.Application
+import android.provider.Settings
 import dev.xgimitv.home.data.AppCatalog
 import dev.xgimitv.home.data.Media
 import dev.xgimitv.home.data.Network
@@ -36,7 +37,21 @@ class HaloApp : Application() {
     val saver by lazy { Saver(this) }
     val windowList by lazy { WindowList(this, store) }
     val haStore by lazy { HaStore(this) }
-    val ha by lazy { HaHub(this, haStore, store) }
+    val ha by lazy { HaHub(this, haStore, store, HaActions(this)::run) }
+
+    /** The activity, while there is one. */
+    var home: MainActivity? = null
+
+    /** Ends the screensaver that is running, the system's or our own; null when none does. */
+    var endSaver: (() -> Unit)? = null
+
+    /** Our screensaver activity is on the screen: that is Halo TV in front, a dream is not. */
+    var saverInFront = false
+
+    val boot by lazy { Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1) }
+
+    /** When this APK was installed: a position written by another one is not read. */
+    val build by lazy { packageManager.getPackageInfo(packageName, 0).lastUpdateTime }
 
     override fun onCreate() {
         super.onCreate()

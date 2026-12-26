@@ -1,6 +1,6 @@
 # Home Assistant
 
-Halo TV links to your Home Assistant as a device named «Halo TV», through HA's own `mobile_app` integration. In this version it links, reports sensors and events, shows messages sent from Home Assistant, checks the link and unlinks. It does not yet carry out commands or show tiles.
+Halo TV links to your Home Assistant as a device named «Halo TV», through HA's own `mobile_app` integration. In this version it links, reports sensors and events, shows messages sent from Home Assistant, carries out its commands, checks the link and unlinks. It does not yet show tiles.
 
 ## Before linking
 
@@ -57,7 +57,27 @@ data:
 
 The title and the text are shown as «title · message». The command channel is open only while the screen is on and Halo TV is linked. After a network drop Halo TV reconnects by itself.
 
-The command names `command_launch_app`, `command_open_input`, `command_go_home` and `command_suggest` are reserved. This version does not act on them: the name and time appear under **Подробности**, and nothing else happens. Any other message that starts with `command_` is ignored.
+## Commands
+
+The same `notify` action with a command name as the message:
+
+```yaml
+action: notify.mobile_app_halo_tv
+data:
+  message: command_launch_app
+  data:
+    package_name: com.example.player
+```
+
+| `message` | `data` | Does |
+|---|---|---|
+| `command_launch_app` | `package_name`: an installed app | opens the app |
+| `command_open_input` | `input`: `hdmi1`, `hdmi2`, `hdmi3` or `av` | switches to the input |
+| `command_go_home` | none | the same as the HOME key |
+
+To open something while another app or an input is on the screen, Halo TV needs the access **Открывать по кнопке HOME** (**Настройки → Доступы**), unless it is the projector's default home screen. Without it commands work only while a Halo TV screen, or a screensaver started from Halo TV itself, is showing; the screensaver started by the system counts as another app. A command that is carried out ends a running Halo TV screensaver first. A refused one leaves a line in Журнал and nothing else. An app that is not installed gives a card «приложение не установлено».
+
+The time and name of the last command appear under **Подробности**. `command_suggest` is reserved and does nothing yet. A command with missing or bad data, and any other message that starts with `command_`, is ignored.
 
 ## Sensors
 

@@ -75,7 +75,7 @@ class SystemAccess(private val context: Context) {
         )
     }
 
-    private fun homeKeyServiceOn(): Boolean {
+    fun homeKeyServiceOn(): Boolean {
         val resolver = context.contentResolver
         return Settings.Secure.getInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1 &&
             AccessibilitySettings.isEnabled(
