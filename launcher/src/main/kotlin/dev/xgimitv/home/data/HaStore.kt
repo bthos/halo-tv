@@ -39,12 +39,7 @@ class HaStore(context: Context) {
     val keyLeftOpen: Boolean get() = prefs.getBoolean(KEY_OPEN, false)
 
     val state: HaLinkState
-        get() = when {
-            !linked -> HaLinkState.NOT_CONFIGURED
-            relinkNeeded -> HaLinkState.RELINK_NEEDED
-            offlineSinceMs != null -> HaLinkState.UNREACHABLE
-            else -> HaLinkState.LINKED
-        }
+        get() = if (linked) diagnosis.linkState(relinkNeeded, offlineSinceMs != null) else HaLinkState.NOT_CONFIGURED
 
     /** A new link replaces everything about the old one. */
     fun linked(sealed: String, address: String, atMs: Long, diagnosis: Diagnosis) {

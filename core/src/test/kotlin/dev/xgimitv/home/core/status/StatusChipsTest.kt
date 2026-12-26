@@ -37,6 +37,8 @@ class StatusChipsTest {
 
         assertEquals(emptyList(), build(StatusInputs(haLink = HaLinkState.LINKED)).chips)
         assertEquals(emptyList(), build(StatusInputs(haLink = HaLinkState.NOT_CONFIGURED)).chips)
+        // Home Assistant sees the projector: said on its screen and in Settings, not on Home.
+        assertEquals(emptyList(), build(StatusInputs(haLink = HaLinkState.NO_COMMANDS)).chips)
     }
 
     @Test

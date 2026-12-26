@@ -50,8 +50,10 @@ object HaProtocol {
         val hook = string(json, "webhook_id")
         if (response.status != 201 || hook.isNullOrBlank()) return Registration.Failed(HaReason.NO_ANSWER)
         // Both carry the key, so only https ones are taken.
-        fun https(name: String) = string(json, name)?.takeIf { it.startsWith("https://") }?.trimEnd('/')
-        return Registration.Registered(Secret(hook), https("cloudhook_url")?.let(::Secret), https("remote_ui_url"))
+        fun https(name: String) = string(json, name)?.takeIf { it.startsWith("https://") }
+        // The websocket connects to the remote UI, so it is kept as a typed address would be: without a path.
+        val remoteUi = https("remote_ui_url")?.let { HaAddress.parse(it) as? AddressResult.Accepted }?.base
+        return Registration.Registered(Secret(hook), https("cloudhook_url")?.trimEnd('/')?.let(::Secret), remoteUi)
     }
 
     fun updateSensors(snapshot: Snapshot): String = envelope("update_sensor_states") {

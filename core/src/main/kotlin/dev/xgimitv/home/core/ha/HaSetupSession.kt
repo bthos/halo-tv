@@ -43,6 +43,11 @@ class HaSetupSession(
         @Synchronized get
         private set
 
+    /** The last visit ended without a link; the TV says so until the phone opens the page again. */
+    var failed: Boolean = false
+        @Synchronized get
+        private set
+
     private var state = ""
 
     /** The path HA's answer comes back to; fixed when the phone is sent there. */
@@ -52,6 +57,11 @@ class HaSetupSession(
     override fun handle(request: PageRequest): SetupAction {
         contacted = true
         if (phase == HaSetupPhase.WAITING && request.path == "/$code") return address(request)
+        // «Вписать другой адрес», or the phone's «back» from HA's page: the sign-in that was on is given up.
+        if (phase == HaSetupPhase.SIGNING_IN && request.method == "GET" && request.path == "/$code") {
+            phase = HaSetupPhase.WAITING
+            return SetupAction.Reply(form())
+        }
         if (phase == HaSetupPhase.SIGNING_IN && request.method == "GET" && request.path.substringBefore('?') == callback) {
             return signedIn(request.path)
         }
@@ -59,6 +69,7 @@ class HaSetupSession(
     }
 
     private fun address(request: PageRequest): SetupAction {
+        failed = false
         val typed = if (request.method != "POST") {
             ""
         } else {
@@ -84,7 +95,9 @@ class HaSetupSession(
             phase = HaSetupPhase.LINKING
             SetupAction.Check(answer.code)
         }
-        AuthCallback.Cancelled -> SetupAction.Reply(failed("Вход отменён"))
+        AuthCallback.Cancelled -> SetupAction.Reply(
+            fail("Вход не выполнен", "Вы вышли из страницы входа. Проектор не подключён.", "войдите ещё раз."),
+        )
         // The real answer can still arrive.
         AuthCallback.Refused -> SetupAction.Reply(PhonePage.expired())
     }
@@ -104,7 +117,7 @@ class HaSetupSession(
         callback = "/$code/cb"
         val url = HaAuth.authorizeUrl(address, origin, origin + callback, state)
         // Over http the warning is read first, then the owner goes on.
-        return if (address.startsWith("http://")) HaPages.cleartext(url) else PageResponse(302, "", location = url)
+        return if (address.startsWith("http://")) HaPages.cleartext(code, url) else PageResponse(302, "", location = url)
     }
 
     /** The result of the exchange and registration; null is success. */
@@ -115,14 +128,26 @@ class HaSetupSession(
             phase = HaSetupPhase.LINKED
             return HaPages.linked()
         }
-        return failed(
-            when (failure) {
-                HaReason.MOBILE_APP_OFF -> "В Home Assistant выключен mobile_app"
-                HaReason.SIGN_IN_REJECTED -> "Вход отклонён"
-                HaReason.REMOTE_SIGN_IN_REFUSED -> failure.text
-                else -> "Проектор не смог связаться с Home Assistant"
-            },
-        )
+        return when (failure) {
+            HaReason.MOBILE_APP_OFF -> fail(
+                "В Home Assistant выключены приложения",
+                "Он пока не принимает телефоны и телевизоры.",
+                "попросите того, кто его настраивает, включить «mobile_app» и перезапустить Home Assistant.",
+            )
+            HaReason.REMOTE_SIGN_IN_REFUSED -> fail(
+                "Этому логину можно входить только из дома",
+                "А вы вписали внешний адрес.",
+                "возьмите домашний адрес под «Не знаете адрес?» или снимите в Home Assistant «Только локальная сеть» " +
+                    "у этого пользователя.",
+            )
+            HaReason.SIGN_IN_REJECTED ->
+                fail("Вход не выполнен", "Home Assistant не принял вход. Проектор не подключён.", "войдите ещё раз.")
+            else -> fail(
+                "Не получилось подключиться",
+                "Проектор не смог связаться с Home Assistant.",
+                "проверьте, что Home Assistant включён, и попробуйте снова.",
+            )
+        }
     }
 
     /** The screen is gone: the visit dies with it. */
@@ -131,10 +156,11 @@ class HaSetupSession(
         phase = HaSetupPhase.CLOSED
     }
 
-    private fun failed(text: String): PageResponse {
+    private fun fail(title: String, why: String, todo: String): PageResponse {
         phase = HaSetupPhase.WAITING
+        failed = true
         code = newCode()
-        return HaPages.failed(code, text)
+        return HaPages.failed(code, title, why, todo)
     }
 
     private fun form(value: String = "", problem: String? = null): PageResponse {

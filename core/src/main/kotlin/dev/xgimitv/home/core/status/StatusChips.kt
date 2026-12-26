@@ -12,7 +12,8 @@ enum class ChipTarget { NONE, HA_STATUS, CALIBRATION, LOG }
 
 data class StatusChip(val id: ChipId, val text: String, val tone: ChipTone, val target: ChipTarget)
 
-enum class HaLinkState { NOT_CONFIGURED, LINKED, RELINK_NEEDED, UNREACHABLE }
+/** [NO_COMMANDS]: sending works, the command channel does not; said on S4a and in Settings, not on Home. */
+enum class HaLinkState { NOT_CONFIGURED, LINKED, RELINK_NEEDED, UNREACHABLE, NO_COMMANDS }
 
 /** Plain facts from the adapter; the strip is a function of them. */
 data class StatusInputs(

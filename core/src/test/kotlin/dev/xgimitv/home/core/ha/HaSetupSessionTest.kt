@@ -71,7 +71,7 @@ class HaSetupSessionTest {
         assertEquals(Secret(AUTH_CODE), exchange.value)
         assertEquals(410, s.reply(PageRequest("GET", path)).status)
         val page = s.linked(null)
-        assertTrue("Привязано" in page.body)
+        assertTrue("Проектор подключён" in page.body)
         assertFalse(AUTH_CODE in page.body)
     }
 
@@ -89,12 +89,12 @@ class HaSetupSessionTest {
     fun aCancelledSignInAndAFailedLinkAreSaid() {
         val cancelled = session()
         val location = assertNotNull(cancelled.signIn().location)
-        assertAlert(cancelled.reply(PageRequest("GET", callbackPath(location, "error=access_denied"))), "Вход отменён")
+        assertAlert(cancelled.reply(PageRequest("GET", callbackPath(location, "error=access_denied"))), "Вход не выполнен")
 
         val refused = session()
         val back = assertNotNull(refused.signIn().location)
         refused.handle(PageRequest("GET", callbackPath(back)))
-        assertAlert(refused.linked(HaReason.REMOTE_SIGN_IN_REFUSED), HaReason.REMOTE_SIGN_IN_REFUSED.text)
+        assertAlert(refused.linked(HaReason.REMOTE_SIGN_IN_REFUSED), "Этому логину можно входить только из дома")
     }
 
     @Test
@@ -108,7 +108,7 @@ class HaSetupSessionTest {
 
     @Test
     fun anHttpAddressShowsTheWarning() {
-        val warning = "Без https ключ связи виден в домашней сети."
+        val warning = "Адрес без защиты (http): в вашей сети Wi‑Fi можно подсмотреть доступ к дому."
         // Not redirected straight away: the warning is read first, then the owner goes on to HA.
         val page = session().signIn(found)
         assertEquals(200, page.status)
@@ -124,16 +124,26 @@ class HaSetupSessionTest {
     }
 
     @Test
+    fun anotherAddressCanBeTypedAfterTheHttpStop() {
+        val s = session()
+        val stop = s.signIn(found)
+        assertTrue("href=\"/$code\"" in stop.body)
+        val form = s.reply(PageRequest("GET", "/$code"))
+        assertEquals(200, form.status)
+        assertEquals(302, s.signIn().status, "the https address typed instead is taken")
+    }
+
+    @Test
     fun phonePagesLabelFieldsAndAnnounceErrors() {
         val s = session()
         val form = s.reply(PageRequest("GET", "/$code"))
-        for (text in listOf("Привязать Home Assistant", "<label", "Адрес Home Assistant", "name=\"v\"", "Войти в Home Assistant")) {
+        for (text in listOf("Где ваш Home Assistant?", "<label", "Шаг 2 из 3", "name=\"v\"", "Дальше")) {
             assertTrue(text in form.body, "missing: $text")
         }
         val public = s.reply(PageRequest("POST", "/$code", "v=" + URLEncoder.encode("http://ha.example.com", "UTF-8")))
         assertAlert(public, "Для адреса вне дома нужен https://")
         assertIs<SetupAction.Check>(s.send("ha.example.com"), "a refused address does not use up the code")
-        assertAlert(s.reached(false), "Проектор не смог открыть этот адрес.")
+        assertAlert(s.reached(false), "Проектор не открыл этот адрес.")
         assertIs<SetupAction.Check>(s.send("ha.example.com"))
     }
 }

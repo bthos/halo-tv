@@ -12,9 +12,11 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
 import dev.xgimitv.home.core.ha.CheckOutcome
 import dev.xgimitv.home.core.ha.DeviceFacts
 import dev.xgimitv.home.core.ha.Diagnosis
+import dev.xgimitv.home.core.ha.HaAddress
 import dev.xgimitv.home.core.ha.HaFlows
 import dev.xgimitv.home.core.ha.HaHttp
 import dev.xgimitv.home.core.ha.HaLink
@@ -22,25 +24,38 @@ import dev.xgimitv.home.core.ha.HaReason
 import dev.xgimitv.home.core.ha.HaRequest
 import dev.xgimitv.home.core.ha.HaResponse
 import dev.xgimitv.home.core.ha.HaScreen
+import dev.xgimitv.home.core.ha.HaTokens
+import dev.xgimitv.home.core.ha.Incoming
 import dev.xgimitv.home.core.ha.LinkResult
 import dev.xgimitv.home.core.ha.LinkState
+import dev.xgimitv.home.core.ha.PushEffect
+import dev.xgimitv.home.core.ha.PushSession
 import dev.xgimitv.home.core.ha.Reporter
+import dev.xgimitv.home.core.ha.SocketRoute
+import dev.xgimitv.home.core.ha.TokenAnswer
 import dev.xgimitv.home.core.ha.UnlinkResult
+import dev.xgimitv.home.core.message.LogEntry
+import dev.xgimitv.home.core.message.Message
 import dev.xgimitv.home.core.setup.Secret
 import java.io.IOException
-import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.URL
-import java.net.UnknownHostException
-import java.security.cert.CertificateException
-import javax.net.ssl.SSLException
+
+/** What a user of HA's websocket gets: where to connect and with what, or why not. */
+sealed interface HaAccess {
+    class Granted(val routes: List<SocketRoute>, val token: Secret, val webhookId: Secret) : HaAccess
+
+    /** [reason] null: not linked. */
+    class Refused(val reason: HaReason?) : HaAccess
+}
 
 /**
  * The link to Home Assistant for the life of the process. Every call to HA runs on its one thread, so link, unlink,
- * checks and reports never overlap. Public functions are for the main thread, and so are the callbacks and [onChange].
- * It starts only when there is a link, and does nothing while the screen is off beyond one last report that says so.
+ * checks and reports never overlap. Public functions are for the main thread, and so are the callbacks, [onChange] and
+ * the message sinks; [access] and [invalidateToken] are for any thread but the main one. It starts only when there is a
+ * link, and does nothing while the screen is off beyond one last report that says so: the command channel is closed.
  */
-class HaHub(private val context: Context, private val store: HaStore) {
+class HaHub(private val context: Context, private val store: HaStore, private val journal: Store) {
     private val main = Handler(Looper.getMainLooper())
     private val handler by lazy { Handler(HandlerThread("halo-ha").apply { start() }.looper) }
     private val network by lazy { Network(context) }
@@ -48,12 +63,21 @@ class HaHub(private val context: Context, private val store: HaStore) {
     /** Something S4a, the chips or the settings row show has changed. */
     var onChange: (() -> Unit)? = null
 
+    /** Home's: shows a message and logs it, if Halo TV is in view; false when it did neither. */
+    var onMessage: ((Message) -> Boolean)? = null
+
+    /** A running screensaver's: puts a message on the wall, without logging it. */
+    var onWall: ((Message) -> Unit)? = null
+
     /** A check is running. */
     @Volatile
     var checking = false
         private set
 
     private var started = false
+
+    /** The last unlink showed that the key is dead; S4a says it once. The main thread's. */
+    var closedNow = false
 
     /** An unlink is on its way; the main thread's. */
     var unlinking = false
@@ -72,8 +96,22 @@ class HaHub(private val context: Context, private val store: HaStore) {
 
     private var reporter: Reporter? = null
 
-    /** The sealed link last opened and what was in it, so that a report a minute does not go to the Keystore. */
-    private var opened: Pair<String, HaLink>? = null
+    /** The sealed link last opened, so that a report a minute does not go to the Keystore, and its access token. */
+    private class Session(val sealed: String, val link: HaLink, val tokens: HaTokens)
+
+    private var cached: Session? = null
+
+    // The command channel; the HA thread's.
+    private var push: PushSession? = null
+    private var socket: HaSocket? = null
+    private var socketToken = Secret("")
+
+    /** Counts the failed attempts, to take the next address. */
+    private var routeAt = 0
+
+    private val connectTask = Runnable { connect() }
+
+    private val tickTask = Runnable { push?.let { apply(it.tick(SystemClock.elapsedRealtime())) } }
 
     private val checkTask = Runnable { check() }
 
@@ -91,6 +129,7 @@ class HaHub(private val context: Context, private val store: HaStore) {
                         // The check pumps once HA is reached; the network is often not up yet.
                         state = state?.resetBackoff()
                         check()
+                        reconnect()
                     }
                 }
                 Intent.ACTION_SCREEN_OFF -> {
@@ -98,6 +137,7 @@ class HaHub(private val context: Context, private val store: HaStore) {
                     handler.removeCallbacks(checkTask)
                     handler.removeCallbacks(pumpTask)
                     tell { screen(HaScreen.OFF, it) }
+                    handler.post { dropChannel() }
                 }
                 Intent.ACTION_DREAMING_STARTED -> {
                     dreaming = true
@@ -194,6 +234,8 @@ class HaHub(private val context: Context, private val store: HaStore) {
         network.unwatch()
         handler.removeCallbacks(checkTask)
         handler.removeCallbacks(pumpTask)
+        handler.removeCallbacks(connectTask)
+        handler.removeCallbacks(tickTask)
     }
 
     /** Now, with the backoff started over: the screen is on, the network is back or «Проверить сейчас». */
@@ -202,6 +244,7 @@ class HaHub(private val context: Context, private val store: HaStore) {
             state = state?.resetBackoff()
             handler.removeCallbacks(checkTask)
             check()
+            reconnect()
         }
     }
 
@@ -229,6 +272,8 @@ class HaHub(private val context: Context, private val store: HaStore) {
                         HaReason.NO_ANSWER
                     } else {
                         val cleartext = base.startsWith("http://")
+                        // The old channel belongs to the old webhook id.
+                        forgetChannel()
                         store.linked(sealed, base, System.currentTimeMillis(), Diagnosis(cleartext = cleartext))
                         state = LinkState()
                         null
@@ -236,6 +281,7 @@ class HaHub(private val context: Context, private val store: HaStore) {
                 }
             }
             main.post {
+                if (failure == null) closedNow = false
                 done(failure)
                 if (failure == null) {
                     if (started) report() else start()
@@ -248,14 +294,14 @@ class HaHub(private val context: Context, private val store: HaStore) {
     }
 
     /** Does nothing while an unlink is running: a second one would find no link and report the key as still working. */
-    fun unlink(done: (UnlinkResult) -> Unit) {
+    fun unlink(done: () -> Unit) {
         if (unlinking) return
         unlinking = true
         handler.post {
             handler.removeCallbacks(checkTask)
             handler.removeCallbacks(pumpTask)
             reporter = null
-            opened = null
+            forgetChannel()
             val link = store.link?.let(HaVault::open)
             val deleted = store.relinkNeeded && store.diagnosis.error == HaReason.DEVICE_DELETED
             val result = if (link == null) {
@@ -265,12 +311,14 @@ class HaHub(private val context: Context, private val store: HaStore) {
                 HaFlows.unlink(http, link, device(), deleted) {}
             }
             store.unlinked(keyLeftOpen = result == UnlinkResult.KEY_STILL_WORKS)
+            forgetSession()
             HaVault.forget()
             state = null
             main.post {
                 unlinking = false
+                closedNow = result != UnlinkResult.KEY_STILL_WORKS
                 stop()
-                done(result)
+                done()
                 onChange?.invoke()
             }
         }
@@ -280,10 +328,10 @@ class HaHub(private val context: Context, private val store: HaStore) {
         handler.removeCallbacks(checkTask)
         // The network can return in standby; turning the screen on checks again (AC-10).
         if (!screenOn) return
-        val sealed = store.link ?: return
+        if (!store.linked) return
         val before = state ?: LinkState(relinkNeeded = store.relinkNeeded)
         if (before.relinkNeeded) return
-        val link = open(sealed)
+        val link = session()?.link
         if (link == null) {
             store.relinkNeeded = true
             changed()
@@ -299,6 +347,7 @@ class HaHub(private val context: Context, private val store: HaStore) {
         store.offlineSinceMs = if (outcome.sent != null) null else store.offlineSinceMs ?: now
         checking = false
         changed()
+        if (outcome.state.relinkNeeded) dropChannel()
         if (outcome.sent != null) {
             reporter?.online()
             pump()
@@ -315,7 +364,7 @@ class HaHub(private val context: Context, private val store: HaStore) {
         if (store.relinkNeeded) return
         val report = reporter.next(SystemClock.elapsedRealtime(), ::freeRamMb)
         if (report != null) {
-            val link = store.link?.let(::open) ?: return
+            val link = session()?.link ?: return
             val result = HaFlows.report(http, link, report)
             reporter.delivered(report, result, SystemClock.elapsedRealtime())
             if (result.sensors || result.events > 0) {
@@ -335,8 +384,164 @@ class HaHub(private val context: Context, private val store: HaStore) {
         handler.postDelayed(pumpTask, maxOf(0, at - SystemClock.elapsedRealtime()))
     }
 
-    private fun open(sealed: String): HaLink? =
-        opened?.takeIf { it.first == sealed }?.second ?: HaVault.open(sealed)?.also { opened = sealed to it }
+    @Synchronized
+    private fun session(): Session? {
+        val sealed = store.link ?: return null
+        cached?.let { if (it.sealed == sealed) return it }
+        val link = HaVault.open(sealed) ?: return null
+        val tokens = HaTokens(SystemClock::elapsedRealtime) { HaFlows.access(http, link) }
+        return Session(sealed, link, tokens).also { cached = it }
+    }
+
+    @Synchronized
+    private fun forgetSession() {
+        cached = null
+    }
+
+    /** For a socket to HA, also in a process that has just started. Blocking. */
+    fun access(): HaAccess {
+        if (!store.linked) return HaAccess.Refused(null)
+        val session = session().takeUnless { store.relinkNeeded }
+            ?: return HaAccess.Refused(HaReason.SIGN_IN_REJECTED)
+        return when (val answer = session.tokens.access()) {
+            is TokenAnswer.Failed -> HaAccess.Refused(answer.reason)
+            is TokenAnswer.Tokens -> {
+                val link = session.link
+                val routes = HaAddress.socketBases(link.base, link.remoteUi).map(HaAddress::socket)
+                HaAccess.Granted(routes, answer.access, link.webhookId)
+            }
+        }
+    }
+
+    /** HA refused the token [access] gave. */
+    fun invalidateToken() {
+        session()?.tokens?.invalidate()
+    }
+
+    /** Opens the command channel unless it is open or there is no use in it. */
+    private fun connect() {
+        handler.removeCallbacks(connectTask)
+        if (!screenOn || socket != null || store.relinkNeeded) return
+        val link = session()?.link ?: return
+        val push = push ?: PushSession(link.webhookId).also { push = it }
+        push.connecting(SystemClock.elapsedRealtime())
+        when (val access = access()) {
+            is HaAccess.Refused ->
+                apply(push.closed(access.reason ?: HaReason.CHANNEL_NOT_OPENED, SystemClock.elapsedRealtime()))
+            is HaAccess.Granted -> {
+                socketToken = access.token
+                socket = HaSocket(access.routes[routeAt % access.routes.size], ::socketText, ::socketClosed)
+                    .also { it.open() }
+                scheduleTick()
+            }
+        }
+    }
+
+    /** The socket's reader thread; what a socket already given up says is dropped. */
+    private fun socketText(from: HaSocket, text: String) {
+        handler.post {
+            if (from !== socket) return@post
+            push?.let { apply(it.received(text, socketToken, SystemClock.elapsedRealtime())) }
+        }
+    }
+
+    private fun socketClosed(from: HaSocket, reason: HaReason) {
+        handler.post {
+            if (from !== socket) return@post
+            push?.let { apply(it.closed(reason, SystemClock.elapsedRealtime())) }
+        }
+    }
+
+    private fun apply(effects: List<PushEffect>) {
+        for (effect in effects) {
+            when (effect) {
+                is PushEffect.Send -> socket?.send(effect.text.value)
+                is PushEffect.SignedIn -> {
+                    store.diagnosis = store.diagnosis.signedIn(effect.name, effect.admin)
+                    changed()
+                }
+                PushEffect.ChannelUp -> {
+                    store.diagnosis = store.diagnosis.channelUp(System.currentTimeMillis())
+                    changed()
+                }
+                is PushEffect.Received -> received(effect.incoming)
+                PushEffect.TokenRejected -> invalidateToken()
+                is PushEffect.Down -> {
+                    dropSocket()
+                    routeAt++
+                    store.diagnosis = store.diagnosis.channelDown(effect.reason, System.currentTimeMillis())
+                    if (effect.reason == HaReason.SIGN_IN_REJECTED) {
+                        // Kept in the sending side's state too, or its next check would take it back.
+                        state = (state ?: LinkState()).onFailure(effect.reason)
+                        store.relinkNeeded = true
+                    }
+                    changed()
+                    effect.retryAfterMs?.let { handler.postDelayed(connectTask, it) }
+                }
+            }
+        }
+        scheduleTick()
+    }
+
+    private fun received(incoming: Incoming) {
+        val now = System.currentTimeMillis()
+        when (incoming) {
+            is Incoming.Text -> {
+                store.diagnosis = store.diagnosis.received(null, now)
+                deliver(incoming.message)
+            }
+            is Incoming.Command -> store.diagnosis = store.diagnosis.received(incoming.name, now)
+            Incoming.Ignored -> {
+                Log.i(TAG, "a push was ignored")
+                return
+            }
+        }
+        changed()
+    }
+
+    /** Every message ends up in Журнал, with or without an activity; the one writer of it is the main thread. */
+    private fun deliver(message: Message) {
+        main.post {
+            val wall = onWall
+            if (wall != null || onMessage?.invoke(message) != true) {
+                journal.log = journal.log.add(LogEntry(System.currentTimeMillis(), message.source, message.text))
+            }
+            wall?.invoke(message)
+        }
+    }
+
+    private fun scheduleTick() {
+        handler.removeCallbacks(tickTask)
+        val at = push?.wakeAtMs() ?: return
+        handler.postDelayed(tickTask, maxOf(0, at - SystemClock.elapsedRealtime()))
+    }
+
+    private fun dropSocket() {
+        socket?.close()
+        socket = null
+    }
+
+    /** We close it: nothing is recorded. */
+    private fun dropChannel() {
+        handler.removeCallbacks(connectTask)
+        handler.removeCallbacks(tickTask)
+        push?.stop()
+        dropSocket()
+    }
+
+    /** The link is gone or replaced. */
+    private fun forgetChannel() {
+        dropChannel()
+        push = null
+        routeAt = 0
+    }
+
+    /** Now, with the backoff started over. */
+    private fun reconnect() {
+        dropChannel()
+        push?.resetBackoff()
+        connect()
+    }
 
     private fun freeRamMb(): Long {
         val memory = ActivityManager.MemoryInfo()
@@ -367,7 +572,7 @@ class HaHub(private val context: Context, private val store: HaStore) {
                 }
             } catch (e: IOException) {
                 // Also an address that does not parse: nothing here may throw on the HA thread.
-                return HaResponse.failed(reason(e))
+                return HaResponse.failed(haReason(e))
             }
         }
         val headers = buildMap {
@@ -376,23 +581,11 @@ class HaHub(private val context: Context, private val store: HaStore) {
         }
         val answer = Web.send(request.method, request.url, request.body, headers, CAP, DEADLINE_MS)
         val error = answer.error ?: return HaResponse(answer.status, answer.body)
-        return HaResponse.failed(reason(error))
+        return HaResponse.failed(haReason(error))
     }
-
-    private fun reason(error: IOException): HaReason = when {
-        error is UnknownHostException -> HaReason.NAME_NOT_FOUND
-        error is SSLException && generateSequence<Throwable>(error) { it.cause }.any { it is CertificateException } ->
-            HaReason.CERTIFICATE
-        // A certificate for another name is reported without a cause.
-        error.javaClass.simpleName == "SSLPeerUnverifiedException" -> HaReason.CERTIFICATE
-        else -> HaReason.NO_ANSWER
-    }
-
-    private fun isPrivate(address: InetAddress): Boolean =
-        address.isSiteLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress ||
-            address is Inet6Address && address.address[0].toInt() and 0xFE == 0xFC
 
     private companion object {
+        const val TAG = "halo-ha"
         const val CAP = 256 * 1024
 
         /** AC-2: no call takes longer. */

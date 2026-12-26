@@ -96,6 +96,10 @@ object HaFlows {
         }
     }
 
+    /** A new access token for the socket, over the first address that answers. */
+    fun access(http: HaHttp, link: HaLink): TokenAnswer =
+        refresh(http, HaAddress.socketBases(link.base, link.remoteUi), link).second
+
     /** Both directions of the sending side: the token still works, and the webhook answers (AC-9, AC-14). */
     fun check(http: HaHttp, link: HaLink, state: LinkState, nowMs: Long): CheckOutcome {
         val (base, token) = refresh(http, HaAddress.socketBases(link.base, link.remoteUi), link)

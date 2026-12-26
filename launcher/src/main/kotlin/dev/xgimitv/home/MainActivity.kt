@@ -270,6 +270,7 @@ class MainActivity : Activity() {
         cardsWatch = watchCards()
         app.shelf.onChange = ::shelfChanged
         app.ha.onChange = ::haChanged
+        app.ha.onMessage = ::haMessage
         // Read and removed at once: whatever goes wrong with it, the next start is on Home (AC-8).
         restored = PositionCodec.decode(app.store.takePosition(), boot, build)
         launched = restored?.closed
@@ -379,6 +380,7 @@ class MainActivity : Activity() {
         page?.dispose()
         app.shelf.onChange = null
         app.ha.onChange = null
+        app.ha.onMessage = null
     }
 
     /** HOME while the launcher is in front: back to Home with focus on the Tip. HOME from elsewhere is a return. */
@@ -656,7 +658,8 @@ class MainActivity : Activity() {
             Screen.SAVER, Screen.SAVER_SCENE, Screen.SAVER_LIGHT, Screen.SAVER_TIME,
             Screen.SAVER_MUSIC, Screen.SAVER_OVERLAY, Screen.SAVER_NET,
             -> SaverPage(this, ui, screen)
-            Screen.SETTINGS_HA -> HaPage(this, ui)
+            Screen.SETTINGS_HA -> HaPage(this, ui, details = false)
+            Screen.SETTINGS_HA_DETAILS -> HaPage(this, ui, details = true)
             Screen.SETUP_HA -> HaSetupPage(this, ui)
         }
     }
@@ -739,6 +742,11 @@ class MainActivity : Activity() {
     fun openOwnPlaylist() = openSetup(SetupMode.PLAYLIST)
 
     fun openHaSetup() = show(Screen.SETUP_HA)
+
+    /** An unlink is done: «Подробности» has nothing left to say, S4a says what became of the key. */
+    fun closeHaDetails() {
+        if (nav.top == Screen.SETTINGS_HA_DETAILS) back()
+    }
 
     fun openSearch() = openSetup(SetupMode.SEARCH)
 
@@ -1155,6 +1163,13 @@ class MainActivity : Activity() {
     fun clearLog() {
         app.store.log = NotificationLog()
         render(null)
+    }
+
+    /** A message from Home Assistant: a card over Halo TV (AC-11); false leaves it to the journal alone. */
+    private fun haMessage(message: Message): Boolean {
+        if (MessageIntake.forMessage(homeVisible = started && !dreaming) != Intake.ShowCard) return false
+        post(message, showNow = true)
+        return true
     }
 
     /** A failure of something the user just did: shown where they are, and logged. */

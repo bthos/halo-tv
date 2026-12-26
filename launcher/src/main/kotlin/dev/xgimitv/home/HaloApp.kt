@@ -36,7 +36,7 @@ class HaloApp : Application() {
     val saver by lazy { Saver(this) }
     val windowList by lazy { WindowList(this, store) }
     val haStore by lazy { HaStore(this) }
-    val ha by lazy { HaHub(this, haStore) }
+    val ha by lazy { HaHub(this, haStore, store) }
 
     override fun onCreate() {
         super.onCreate()

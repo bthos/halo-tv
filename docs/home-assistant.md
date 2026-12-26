@@ -1,6 +1,6 @@
 # Home Assistant
 
-Halo TV links to your Home Assistant as a device named «Halo TV», through HA's own `mobile_app` integration. In this version it links, reports sensors and events, checks the link and unlinks. It does not yet take commands, show messages or show tiles.
+Halo TV links to your Home Assistant as a device named «Halo TV», through HA's own `mobile_app` integration. In this version it links, reports sensors and events, shows messages sent from Home Assistant, checks the link and unlinks. It does not yet carry out commands or show tiles.
 
 ## Before linking
 
@@ -10,18 +10,54 @@ Halo TV links to your Home Assistant as a device named «Halo TV», through HA's
 
 ## Link
 
-1. On the TV: **Настройки → Home Assistant → Привязать с телефона**.
-2. Scan the code with the phone.
-3. Type the address of Home Assistant, preferably your `https://` domain. A server found on the network is offered below the field.
-4. Sign in on Home Assistant's own page. The password never reaches Halo TV.
+Linking takes three steps, all on the phone; the TV shows which one you are on (**Камера**, **Адрес**, **Вход**).
 
-An `http://` address works only inside the home network. With it the link's key travels unencrypted, and both the phone and the TV say so. Use it only when the domain does not open from home.
+1. On the TV: **Настройки → Home Assistant → Начать**.
+2. **Камера:** scan the code with the phone. If the page does not open, type the address shown under the code into the phone's browser, and check that the phone is on the same Wi‑Fi (not a guest network) with VPN off.
+3. **Адрес:** type the address of Home Assistant, preferably your `https://` domain. If you do not know it, open **Не знаете адрес?**: a server found on the network is offered there.
+4. **Вход:** sign in on Home Assistant's own page. The password never reaches Halo TV.
+5. When the TV says «Готово: проектор подключён», press OK.
+
+An `http://` address works only inside the home network. With it the link's key can be read on your Wi‑Fi: the phone says so before the sign-in (**Вписать другой адрес** goes back), and the TV keeps the warning while the link uses it. Use it only when the domain does not open from home.
+
+If something fails, the phone says what happened and what to do. **Попробовать снова** starts over with the new code now on the TV.
 
 After a factory reset of the projector, delete the old «Halo TV» device in Home Assistant before linking again.
 
-## Check
+## The Home Assistant screen
 
-Halo TV checks the link when the screen turns on and when the network returns; **Проверить сейчас** does it at once. The screen shows the last successful send, the last error and the route. «Нужна повторная привязка» means the token was revoked or the device was deleted in Home Assistant: press **Привязать заново**. After a deletion this can take over a minute to appear. A chip on the main screen reports a lost link or the need to link again.
+**Настройки → Home Assistant** gives one verdict: «Всё работает», or what is wrong and what to do. «Всё работает» means that data has reached Home Assistant and the command channel, over which it sends messages, is open.
+
+- **Проверить сейчас** checks both at once. Halo TV also checks when the screen turns on and when the network returns.
+- **Нужно привязать заново** (the settings row says «нужна привязка»): the token was revoked or the device was deleted in Home Assistant. Press **Привязать заново**. After a deletion this can take over a minute to appear.
+- **Команды не доходят**: Home Assistant gets the sensors but cannot send anything to the projector. Press **Проверить сейчас**; if that does not help, restart Home Assistant.
+- A warning appears if the link was made with an administrator.
+
+**Подробности** is for whoever looks after Home Assistant: the address, the user the link signs in as, the last send and its route, the command channel, the last message or command, the last error. **Отвязать** is there too.
+
+A chip on the main screen reports a lost link or the need to link again. It does not report a closed command channel.
+
+## Messages from Home Assistant
+
+Send one with the device's `notify` action (with the default name):
+
+```yaml
+action: notify.mobile_app_halo_tv
+data:
+  title: "Дверь"   # optional
+  message: "Кто-то у входа"
+```
+
+| What the projector shows | What happens to the message |
+|---|---|
+| A Halo TV screen | a card, and an entry in Журнал |
+| Halo TV's screensaver | on the wall, if **Сообщения в заставке** is on (it is by default), and in Журнал |
+| Another app, an input or the system screensaver | Журнал only |
+| Screen off | not delivered |
+
+The title and the text are shown as «title · message». The command channel is open only while the screen is on and Halo TV is linked. After a network drop Halo TV reconnects by itself.
+
+The command names `command_launch_app`, `command_open_input`, `command_go_home` and `command_suggest` are reserved. This version does not act on them: the name and time appear under **Подробности**, and nothing else happens. Any other message that starts with `command_` is ignored.
 
 ## Sensors
 
@@ -64,7 +100,7 @@ It turns off within about 4 minutes of sleep, a power cut or a lost network. Aft
 
 ## Unlink
 
-**Отвязать**, then OK once more.
+**Настройки → Home Assistant → Подробности → Отвязать**, then OK once more.
 
 - If the device was already deleted in Home Assistant and Halo TV says «нужна привязка», unlinking does not register it again.
 - «Ключ связи больше не действует»: done. You may delete the device in Home Assistant. If the user's profile still lists a Halo TV token, delete it there.

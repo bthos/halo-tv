@@ -126,7 +126,7 @@ With **Спросить**, the screensaver asks «Выключить экран?
 | **Основание Авто** | 4, 8, 15, 30 s | 8 s |
 | **Карточки ночью** | **Вкл**, **Выкл** | **Выкл** |
 | **Карточки при музыке** | **Вкл**, **Выкл** | **Выкл** |
-| **Сообщения в заставке** | **Вкл**, **Выкл** | **Вкл** (Home Assistant is not connected yet) |
+| **Сообщения в заставке** | **Вкл**, **Выкл** | **Вкл** |
 
 A card suggests what to continue and says why. The clock uses the system's 12 or 24 hour format.
 

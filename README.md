@@ -10,4 +10,4 @@ You start on the main screen instead after a restart or an update of Halo TV, an
 - [Access, HOME button, removing from the dock](docs/on-device-access.md)
 - [Screensaver](docs/screensaver.md)
 - [«Окно»: live views](docs/window.md)
-- [Home Assistant: linking](docs/home-assistant.md)
+- [Home Assistant: linking, sensors, messages](docs/home-assistant.md)

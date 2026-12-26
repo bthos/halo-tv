@@ -13,6 +13,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
 import dev.xgimitv.home.HaloApp
+import dev.xgimitv.home.core.message.Message
 import dev.xgimitv.home.core.screensaver.CardSelector
 import dev.xgimitv.home.core.screensaver.ClockSpot
 import dev.xgimitv.home.core.screensaver.ContextPick
@@ -87,6 +88,7 @@ class SaverEngine(
     private val handler = Handler(Looper.getMainLooper())
     private val keys = WakeKeys()
     private var run: Run? = null
+    private var onWall: ((Message) -> Unit)? = null
 
     fun start() {
         if (run != null) return
@@ -95,6 +97,8 @@ class SaverEngine(
             run = next
             // «Показать сейчас» is a look at it, not the screensaver.
             if (!options.preview) app.ha.saver(running = true)
+            onWall = next::message
+            app.ha.onWall = onWall
             next.begin()
         }
     }
@@ -134,6 +138,8 @@ class SaverEngine(
 
     fun stop() {
         if (run != null && !options.preview) app.ha.saver(running = false)
+        if (onWall != null && app.ha.onWall === onWall) app.ha.onWall = null
+        onWall = null
         run?.end()
         run = null
         view.removeAllViews()
@@ -258,6 +264,11 @@ class SaverEngine(
             dropLeaving()
             scene?.dispose()
             scene = null
+        }
+
+        /** From Home Assistant; drawn at the next tick if the switch allows and the slot is free. */
+        fun message(message: Message) {
+            board = board.message(message, System.currentTimeMillis(), settings)
         }
 
         fun dismissPrompt() {

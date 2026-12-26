@@ -175,6 +175,9 @@ object PhonePage {
     internal const val CHECK_ICON =
         """<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#7fd694" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>"""
 
+    internal const val CROSS_ICON =
+        """<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#ff8a75" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 9 6 6M15 9l-6 6"/></svg>"""
+
     private const val LINK_ICON =
         """<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#e6bc55" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7M15 7h2a5 5 0 0 1 4 8M8 12h4M3 3l18 18"/></svg>"""
 
@@ -189,7 +192,12 @@ object PhonePage {
             "textarea,input{display:block;width:100%;border:2px solid #ffa94d;border-radius:16px;padding:16px;background:#120d09;color:#f5f1ec;font:17px/1.4 ui-monospace,Consolas,monospace;box-shadow:0 0 22px #ffa94d33}" +
             "textarea{min-height:104px;resize:vertical}textarea:focus,input:focus{outline:3px solid #ffd9ad;outline-offset:2px}" +
             ".hint{margin:6px 0 14px;font-size:13px;color:#8f877f}" +
-            "button{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:999px;background:#ffa94d;color:#1c0f02;font:800 18px system-ui,sans-serif}" +
+            "button,.button{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:999px;background:#ffa94d;color:#1c0f02;font:800 18px system-ui,sans-serif;text-decoration:none}" +
+            ".button{margin-top:18px}.button+.link{margin-top:10px}" +
+            ".step{margin:0 0 6px;font-size:13px;font-weight:700;color:#ffa94d}.bar{display:flex;gap:6px;margin:0 0 14px}" +
+            ".bar i{flex:1;height:6px;border-radius:3px;background:#3a2c20}.bar i.on{background:#ffa94d}" +
+            "details{margin:14px 0 0;font-size:14px;color:#bdb5ad;text-align:left}summary{min-height:48px;display:flex;align-items:center;color:#ffa94d;font-weight:700}" +
+            "details .link{margin-top:10px}" +
             "button:disabled{background:#4a3726;color:#d9c7b5}" +
             ".how{margin:18px 0 0;padding:16px 0 0;border-top:1px solid #3a2c20;font-size:14px;color:#bdb5ad}.how b{color:#f5f1ec}.how ol{margin:8px 0 10px;padding-left:20px}.how li{margin-bottom:4px}" +
             ".link{display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 18px;text-align:center;overflow-wrap:anywhere;border:1px solid #6b4a2c;border-radius:24px;color:#ffa94d;font-weight:700;text-decoration:none}" +

@@ -59,4 +59,21 @@ class HaAddressTest {
         assertEquals(listOf(BASE, "https://remote.example.net"), HaAddress.socketBases(BASE, "https://remote.example.net"))
         assertEquals(listOf(BASE), HaAddress.socketBases(BASE, null))
     }
+
+    @Test
+    fun theSocketAddressHasItsHostPortAndTls() {
+        assertEquals(SocketRoute("ha.example.com", 443, tls = true, authority = "ha.example.com"), HaAddress.socket("https://ha.example.com"))
+        assertEquals(SocketRoute("192.168.1.2", 8123, tls = false, authority = "192.168.1.2:8123"), HaAddress.socket("http://192.168.1.2:8123"))
+        assertEquals(SocketRoute("ha.local", 80, tls = false, authority = "ha.local"), HaAddress.socket("http://ha.local"))
+        assertEquals(SocketRoute("fd00::2", 8123, tls = false, authority = "[fd00::2]:8123"), HaAddress.socket("http://[fd00::2]:8123"))
+        assertEquals(SocketRoute("fd00::2", 443, tls = true, authority = "[fd00::2]"), HaAddress.socket("https://[fd00::2]"))
+    }
+
+    @Test
+    fun aRemoteUiWithAPortAndAPathStillHasASocket() {
+        val body = """{"webhook_id":"id","remote_ui_url":"https://remote.example.net:8123/x/"}"""
+        val registered = assertIs<Registration.Registered>(HaProtocol.registration(HaResponse(201, body)))
+        assertEquals("https://remote.example.net:8123", registered.remoteUi)
+        assertEquals(8123, HaAddress.socket(registered.remoteUi!!).port)
+    }
 }

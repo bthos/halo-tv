@@ -9,9 +9,12 @@ sealed interface AddressResult {
     data class Refused(val reason: AddressRefusal) : AddressResult
 }
 
+/** Where the websocket of an address is: [authority] is what the `Host` header names. */
+data class SocketRoute(val host: String, val port: Int, val tls: Boolean, val authority: String)
+
 /** What may be typed as the address of Home Assistant, and which address each kind of traffic tries (AC-7). */
 object HaAddress {
-    const val CLEARTEXT_WARNING = "Без https ключ связи виден в домашней сети."
+    const val CLEARTEXT_WARNING = "Адрес без защиты (http): в вашей сети Wi‑Fi можно подсмотреть доступ к дому."
 
     private val LOCAL_SUFFIXES = listOf(".local", ".lan", ".home.arpa")
 
@@ -96,6 +99,16 @@ object HaAddress {
         if (address == "::1") return true
         val first = address.substringBefore(':').toIntOrNull(16) ?: return false
         return first in 0xfc00..0xfdff || first in 0xfe80..0xfebf
+    }
+
+    /** [base] is one [parse] accepted: the instance, or HA's remote UI address. */
+    fun socket(base: String): SocketRoute {
+        val tls = !base.startsWith("http://")
+        val authority = base.substringAfter("://")
+        val colon = authority.indexOf(':', if (authority.startsWith('[')) authority.indexOf(']') else 0)
+        val host = (if (colon < 0) authority else authority.substring(0, colon)).removePrefix("[").removeSuffix("]")
+        val port = if (colon < 0) if (tls) 443 else 80 else authority.substring(colon + 1).toInt()
+        return SocketRoute(host, port, tls, authority)
     }
 
     /** Webhooks: cloudhook, then the remote UI, then the instance. */

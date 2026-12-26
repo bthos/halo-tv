@@ -503,7 +503,7 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
             "Показывать «Продолжить» и подсказки, когда играет музыка."
         },
         switch("messages", "Сообщения в заставке", { settings.messages }, { on -> set { copy(messages = on) } }) {
-            "Сообщения Home Assistant на стене. Home Assistant пока не подключён."
+            "Сообщения Home Assistant на стене." + if (activity.app.haStore.linked) "" else " Home Assistant не привязан."
         },
     )
 
