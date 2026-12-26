@@ -376,6 +376,7 @@ class HaSetupPage(private val activity: MainActivity, private val ui: Ui) : Page
     private val qr = ImageView(ui.context)
     private val text = ui.column()
     private val cards = ui.column()
+    private val awake = KeepAwake(view)
     private var openedAtMs = 0L
     private var hinted = false
 
@@ -412,6 +413,7 @@ class HaSetupPage(private val activity: MainActivity, private val ui: Ui) : Page
 
     override fun dispose() {
         view.removeCallbacks(follow)
+        awake.release()
         session?.close()
         server?.stop()
         server = null
@@ -468,7 +470,10 @@ class HaSetupPage(private val activity: MainActivity, private val ui: Ui) : Page
         shown = next
         // The phone is here: the hint about reaching the page is past.
         if (next.contacted) cards.removeAllViews()
-        if (codeChanged) qr.showQr("${session.origin}/${next.code}")
+        if (codeChanged) {
+            qr.showQr("${session.origin}/${next.code}")
+            awake.hold()
+        }
         val tiles = tilesVisit || next.phase >= HaSetupPhase.READING
         if (tiles) title.text = TILES_TITLE
         val step = when (next.phase) {
@@ -493,6 +498,8 @@ class HaSetupPage(private val activity: MainActivity, private val ui: Ui) : Page
         (text.layoutParams as LinearLayout.LayoutParams).leftMargin = if (qr.visibility == View.GONE) 0 else ui.px(64)
         text.removeAllViews()
         val again = "Закрыли страницу? Наведите камеру на код ещё раз."
+        val typed = "Не открывается? Наберите в браузере телефона: " +
+            "${session.origin.removePrefix("http://")}/${next.code} · BACK — отмена"
         when (next.phase) {
             HaSetupPhase.WAITING, HaSetupPhase.CHECKING -> when {
                 next.failed -> say(
@@ -504,8 +511,7 @@ class HaSetupPage(private val activity: MainActivity, private val ui: Ui) : Page
                 else -> say(
                     "Наведите камеру телефона на код",
                     "Откроется страница. Дальше всё на телефоне — пульт пока не нужен.",
-                    "Не открывается? Наберите в браузере телефона: " +
-                        "${session.origin.removePrefix("http://")}/${next.code} · BACK — отмена",
+                    typed,
                 )
             }
             HaSetupPhase.SIGNING_IN -> say(
@@ -523,13 +529,14 @@ class HaSetupPage(private val activity: MainActivity, private val ui: Ui) : Page
                 else -> say(
                     "Наведите камеру телефона на код",
                     "Потом на телефоне: отметить устройства и нажать «Сохранить».",
-                    "Пульт пока не нужен. BACK — отмена.",
+                    typed,
                 )
             }
             HaSetupPhase.READING, HaSetupPhase.PICKING ->
                 say("Отметьте устройства на телефоне", "Потом нажмите там «Сохранить на проектор».", again)
             HaSetupPhase.SAVING -> say("Подождите: проектор сохраняет плитки", "Ничего нажимать не нужно.")
             HaSetupPhase.SAVED -> {
+                awake.release()
                 val count = session.chosen.size
                 say(
                     "Сохранено плиток: $count",

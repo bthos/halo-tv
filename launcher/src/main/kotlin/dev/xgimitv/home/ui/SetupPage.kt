@@ -76,6 +76,7 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
         },
     ) { submit() }
     private val cards = ui.column()
+    private val awake = KeepAwake(view)
     private val hintLater = Runnable { if (session.showHint(System.currentTimeMillis())) hint() }
 
     init {
@@ -104,6 +105,7 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
 
     override fun dispose() {
         view.removeCallbacks(hintLater)
+        awake.release()
         session.close()
         server?.stop()
         server = null
@@ -249,6 +251,7 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
         shownCode = session.code
         address.text = shown
         qr.showQr("http://$shown")
+        awake.hold()
     }
 
     private fun hint() {
@@ -381,6 +384,7 @@ class SetupPage(private val activity: MainActivity, private val ui: Ui, private 
                 // Nothing listens after an accepted value; a phone's answer is still finished.
                 server?.stop()
                 server = null
+                awake.release()
                 header.text = "принят"
                 pairing.visibility = View.GONE
                 entry.visibility = View.GONE

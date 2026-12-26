@@ -25,6 +25,6 @@ data class PendingRequest(val previous: TileStatus, val sentAtMs: Long) {
 
     companion object {
         const val TIMEOUT_MS = 3_000L
-        const val FAILURE_MESSAGE = "Запрос не отправлен. Home Assistant не отвечает."
+        const val FAILURE_MESSAGE = "Home Assistant не отвечает"
     }
 }

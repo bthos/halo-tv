@@ -170,7 +170,7 @@ class HaCoversLocksTest {
         for ((press, domain) in cases) {
             val (id, action) = press
             val requests = mutableListOf<HaRequest>()
-            assertTrue(HaFlows.call({ requests += it; ok("{}") }, storedLink(), id, action), action)
+            assertEquals(HaCall.OK, HaFlows.call({ requests += it; ok("{}") }, storedLink(), id, action), action)
             val data = Json.parseToJsonElement(requests.single().body).jsonObject.getValue("data").jsonObject
             assertEquals(domain, data.getValue("domain").jsonPrimitive.content)
             assertEquals(action, data.getValue("service").jsonPrimitive.content)
@@ -185,7 +185,7 @@ class HaCoversLocksTest {
             garage to null, garage to "toggle", garage to "unlock", garage to "set_cover_position",
             "light.a" to "turn_on", "sensor.a" to "unlock", "alarm_control_panel.a" to "unlock",
         )) {
-            assertFalse(HaFlows.call({ error("sent $action for $id") }, storedLink(), id, action), "$id $action")
+            assertEquals(HaCall.NOT_SENT, HaFlows.call({ error("sent $action for $id") }, storedLink(), id, action), "$id $action")
         }
     }
 
@@ -194,7 +194,7 @@ class HaCoversLocksTest {
         val link = HaLink(BASE, CLIENT_ID, Secret(REFRESH), Secret(OLD_HOOK), Secret("https://hooks.example.com/x"))
         for (response in listOf(HaResponse.failed(HaReason.NO_ANSWER), ok("{}", 500), ok(""))) {
             var sent = 0
-            assertFalse(HaFlows.call({ sent++; response }, link, door, "unlock"))
+            assertTrue(HaFlows.call({ sent++; response }, link, door, "unlock") != HaCall.OK)
             assertEquals(1, sent, "${response.status} ${response.failure}")
         }
     }

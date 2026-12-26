@@ -32,12 +32,12 @@ import dev.xgimitv.home.core.home.Endcap
 import dev.xgimitv.home.core.home.GrowingDock
 import dev.xgimitv.home.core.home.HomeBuilder
 import dev.xgimitv.home.core.home.HomeInputs
+import dev.xgimitv.home.core.ha.HaCall
 import dev.xgimitv.home.core.ha.HaCommands
 import dev.xgimitv.home.core.ha.HaTiles
 import dev.xgimitv.home.core.home.HaTileItem
 import dev.xgimitv.home.core.home.HomeModel
 import dev.xgimitv.home.core.home.NavStack
-import dev.xgimitv.home.core.home.PendingRequest
 import dev.xgimitv.home.core.home.Position
 import dev.xgimitv.home.core.home.PositionCodec
 import dev.xgimitv.home.core.home.ReturnRules
@@ -1077,7 +1077,7 @@ class MainActivity : Activity() {
                 is LaunchAction.Input -> openInput(target)
                 is LaunchAction.Uri -> if (!app.opener.uri(target.uri)) failed("Не удалось открыть «${tip.title}»")
             }
-            is CardAction.HaTile -> if (!pressTile(action.tileId, asked)) haUnavailable()
+            is CardAction.HaTile -> if (!pressTile(action.tileId, asked)) haFailed(HaCall.NOT_SENT)
             is TipAction.Resume -> {
                 if (openApp(action.packageName, settled.labels[action.packageName] ?: tip.title)) {
                     app.media.resume(action.packageName)
@@ -1089,10 +1089,10 @@ class MainActivity : Activity() {
     }
 
     /** OK on a Home Assistant tile or on a card that names one; false when nothing was sent. */
-    fun pressTile(tileId: String, asked: String?): Boolean = app.ha.press(tileId, asked, ::haUnavailable)
+    fun pressTile(tileId: String, asked: String?): Boolean = app.ha.press(tileId, asked, ::haFailed)
 
-    /** It says it was not sent and changes nothing (UX-R7). */
-    private fun haUnavailable() = failed(PendingRequest.FAILURE_MESSAGE)
+    /** It says what went wrong and changes nothing (UX-R7). */
+    private fun haFailed(result: HaCall) = failed(result.failure!!)
 
     // ---- settings ----
 

@@ -24,7 +24,7 @@ class PendingRequestTest {
     @Test
     fun noAnswerWithinThreeSecondsRestoresTheOldStateAndNamesTheFailure() {
         val out = PendingRequest(off, sentAt).resolve(null, sentAt + 3_100)
-        assertEquals(TileOutcome.Failed(off, "Запрос не отправлен. Home Assistant не отвечает."), out)
+        assertEquals(TileOutcome.Failed(off, "Home Assistant не отвечает"), out)
     }
 
     @Test

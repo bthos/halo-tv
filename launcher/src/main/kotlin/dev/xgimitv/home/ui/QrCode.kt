@@ -1,5 +1,6 @@
 package dev.xgimitv.home.ui
 
+import android.view.View
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
@@ -24,4 +25,25 @@ fun ImageView.showQr(text: String) {
     // One pixel per module, scaled up without smoothing.
     setImageDrawable(BitmapDrawable(resources, bitmap).apply { isFilterBitmap = false })
     scaleType = ImageView.ScaleType.FIT_XY
+}
+
+/** A code has no expiry of its own; this long after a new one the projector may dream again, which closes it. */
+private const val CODE_AWAKE_MS = 15 * 60_000L
+
+/** Keeps the screensaver off [view]'s window while the phone is busy with a code and the remote is not touched. */
+internal class KeepAwake(private val view: View) {
+    private val expire = Runnable { view.keepScreenOn = false }
+
+    /** A new code is on the screen. */
+    fun hold() {
+        view.removeCallbacks(expire)
+        view.keepScreenOn = true
+        view.postDelayed(expire, CODE_AWAKE_MS)
+    }
+
+    /** The code is dead. */
+    fun release() {
+        view.removeCallbacks(expire)
+        view.keepScreenOn = false
+    }
 }

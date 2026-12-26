@@ -1,5 +1,6 @@
 package dev.xgimitv.home.core.ha
 
+import dev.xgimitv.home.core.home.PendingRequest
 import dev.xgimitv.home.core.setup.Secret
 
 sealed interface LinkResult {
@@ -22,9 +23,18 @@ enum class UnlinkResult {
 /** What one check of the sending side found. [sent] is the route that answered, [cleartext] whether it is `http://`. */
 data class CheckOutcome(val state: LinkState, val sent: HaRoute?, val cleartext: Boolean, val error: HaReason?)
 
+/** How a press on a tile went; [failure] is what the failure card says. */
+enum class HaCall(val failure: String?) {
+    OK(null),
+    REFUSED("Home Assistant отклонил запрос"),
+    NO_ANSWER(PendingRequest.FAILURE_MESSAGE),
+    NOT_SENT("Запрос не отправлен"),
+}
+
 /** The sequences of calls. Blocking; every step's failure is a value. */
 object HaFlows {
     private const val TOKEN = "/auth/token"
+    private val GATEWAY_FAILURES = 502..504
     private const val REGISTRATIONS = "/api/mobile_app/registrations"
 
     /** Whether something that looks like Home Assistant answers at [base]; asked before the phone is sent there. */
@@ -168,21 +178,27 @@ object HaFlows {
     }
 
     /**
-     * Does what OK on the tile of [entityId] does (AC-6); true when HA answered the call. [action] is what the person
+     * Does what OK on the tile of [entityId] does (AC-6) and says how it went. [action] is what the person
      * confirmed; null is the kind's one service. A kind without that action sends nothing, and a cover or a lock sends
      * nothing without one. The next route is tried only when this one cannot have got the request: after no answer it may have, and
      * a second toggle would undo the first. Which entity may be pressed is `TileBoard.press`'s to say.
      */
-    fun call(http: HaHttp, link: HaLink, entityId: String, action: String? = null): Boolean {
-        val kind = HaKind.of(entityId) ?: return false
-        val service = (if (action == null) kind.service else action.takeIf(kind::calls)) ?: return false
+    fun call(http: HaHttp, link: HaLink, entityId: String, action: String? = null): HaCall {
+        val kind = HaKind.of(entityId) ?: return HaCall.NOT_SENT
+        val service = (if (action == null) kind.service else action.takeIf(kind::calls)) ?: return HaCall.NOT_SENT
         val body = HaProtocol.callService(kind.domain, service, entityId)
         for (url in HaAddress.webhookRoutes(link.base, link.webhookId.value, link.cloudhook?.value, link.remoteUi)) {
             val response = http.call(HaRequest("POST", url, body))
             if (response.failure == HaReason.NAME_NOT_FOUND || response.failure == HaReason.CERTIFICATE) continue
-            return HaProtocol.answer(response) == HaAnswer.OK
+            return when {
+                // A proxy in front of HA says that HA did not answer it.
+                response.failure != null || response.status in GATEWAY_FAILURES -> HaCall.NO_ANSWER
+                // An empty 200 is also how HA's webhook reports an action that raised: a lock that needs a code.
+                HaProtocol.answer(response) == HaAnswer.OK -> HaCall.OK
+                else -> HaCall.REFUSED
+            }
         }
-        return false
+        return HaCall.NO_ANSWER
     }
 
     /** What the picker can offer; null when the list did not arrive. */

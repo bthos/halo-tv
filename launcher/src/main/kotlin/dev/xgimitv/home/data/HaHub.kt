@@ -20,6 +20,7 @@ import dev.xgimitv.home.core.ha.Diagnosis
 import dev.xgimitv.home.core.ha.HaAddress
 import dev.xgimitv.home.core.ha.HaCommand
 import dev.xgimitv.home.core.ha.HaEntity
+import dev.xgimitv.home.core.ha.HaCall
 import dev.xgimitv.home.core.ha.HaFlows
 import dev.xgimitv.home.core.ha.HaHttp
 import dev.xgimitv.home.core.ha.HaLink
@@ -342,23 +343,25 @@ class HaHub(
     /**
      * Sends what OK on a chosen tile does; false when nothing is sent. [asked] is the action the person saw at that OK:
      * a cover or a lock is sent only with it, and the call takes it as it is. [failed] runs on the main thread when HA did not
-     * answer, and a check follows (D-17).
+     * take it, and a check follows (D-17).
      */
-    fun press(tileId: String, asked: String?, failed: () -> Unit): Boolean {
+    fun press(tileId: String, asked: String?, failed: (HaCall) -> Unit): Boolean {
         if (!store.linked || !board.press(tileId, store.tiles, System.currentTimeMillis(), asked)) return false
         onTiles?.invoke()
         val pressedMs = SystemClock.elapsedRealtime()
         presses.post {
             // A press that waited this long behind another is dropped: nobody expects it to act any more.
-            val ok = SystemClock.elapsedRealtime() - pressedMs < PendingRequest.TIMEOUT_MS && !store.relinkNeeded &&
-                session()?.link?.let { HaFlows.call(http, it, tileId, asked) } == true
+            val waited = SystemClock.elapsedRealtime() - pressedMs
+            val link = if (waited < PendingRequest.TIMEOUT_MS && !store.relinkNeeded) session()?.link else null
+            val result = link?.let { HaFlows.call(http, it, tileId, asked) } ?: HaCall.NOT_SENT
+            val ok = result == HaCall.OK
             main.post {
                 board.answered(tileId, ok, System.currentTimeMillis())
                 onTiles?.invoke()
                 if (ok) {
                     main.postDelayed({ onTiles?.invoke() }, TileBoard.SENT_MS)
                 } else {
-                    failed()
+                    failed(result)
                     handler.post { check() }
                 }
             }

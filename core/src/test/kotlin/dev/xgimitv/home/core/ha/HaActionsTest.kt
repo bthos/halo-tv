@@ -62,7 +62,7 @@ class HaActionsTest {
         )
         for ((entityId, action) in cases) {
             val requests = mutableListOf<HaRequest>()
-            assertTrue(HaFlows.call({ requests += it; ok("{}") }, storedLink(), entityId), entityId)
+            assertEquals(HaCall.OK, HaFlows.call({ requests += it; ok("{}") }, storedLink(), entityId), entityId)
             val request = requests.single()
             assertEquals("$BASE/api/webhook/$OLD_HOOK", request.url)
             val body = Json.parseToJsonElement(request.body).jsonObject
@@ -81,14 +81,19 @@ class HaActionsTest {
             "valve.a", "siren.a", "climate.a", "vacuum.a", "group.a", "lock_x.a", "light",
         )) {
             val called = HaFlows.call({ error("sent for $entityId") }, storedLink(), entityId)
-            assertFalse(called, entityId)
+            assertEquals(HaCall.NOT_SENT, called, entityId)
         }
     }
 
     @Test
-    fun onlyAnAnswerCounts() {
-        for (response in listOf(ok(""), ok("", 410), ok("{}", 400), HaResponse.failed(HaReason.NO_ANSWER))) {
-            assertFalse(HaFlows.call({ response }, storedLink(), lamp), "${response.status} ${response.failure}")
+    fun aRefusalIsToldApartFromNoAnswer() {
+        fun call(response: HaResponse) = HaFlows.call({ response }, storedLink(), lamp)
+        // The empty 200 is what HA answers when the action raised, as for a lock that needs a code.
+        for (response in listOf(ok(""), ok("", 410), ok("{}", 400), ok("{}", 500))) {
+            assertEquals(HaCall.REFUSED, call(response), "${response.status}")
+        }
+        for (response in listOf(HaResponse.failed(HaReason.NO_ANSWER), ok("", 502), ok("", 504))) {
+            assertEquals(HaCall.NO_ANSWER, call(response), "${response.status} ${response.failure}")
         }
     }
 
@@ -96,11 +101,11 @@ class HaActionsTest {
     fun aCallThatMayHaveArrivedIsNotSentAgain() {
         val link = HaLink(BASE, CLIENT_ID, Secret(REFRESH), Secret(OLD_HOOK), Secret("https://hooks.example.com/x"))
         var sent = 0
-        assertFalse(HaFlows.call({ sent++; HaResponse.failed(HaReason.NO_ANSWER) }, link, lamp))
+        assertEquals(HaCall.NO_ANSWER, HaFlows.call({ sent++; HaResponse.failed(HaReason.NO_ANSWER) }, link, lamp))
         assertEquals(1, sent, "a second toggle would undo the first")
         for (reason in listOf(HaReason.NAME_NOT_FOUND, HaReason.CERTIFICATE)) {
             var tried = 0
-            assertTrue(HaFlows.call({ if (tried++ == 0) HaResponse.failed(reason) else ok("{}") }, link, lamp), "$reason")
+            assertEquals(HaCall.OK, HaFlows.call({ if (tried++ == 0) HaResponse.failed(reason) else ok("{}") }, link, lamp), "$reason")
         }
     }
 
