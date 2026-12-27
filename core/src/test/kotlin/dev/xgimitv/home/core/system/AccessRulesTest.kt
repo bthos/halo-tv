@@ -13,7 +13,7 @@ private val OURS = HomeCandidate(OWN, "$OWN.MainActivity", false, 0)
 
 private fun facts(
     ours: Boolean = false,
-    service: Boolean = false,
+    service: ServiceState = ServiceState.OFF,
     outranks: Boolean = false,
     roleHeld: Boolean = false,
     media: Boolean = false,
@@ -36,15 +36,32 @@ class AccessRowsTest {
         val byDefault = home(facts(ours = true, roleHeld = true))
         assertTrue(byDefault.on)
         assertEquals(SystemScreen.HOME_CHOOSER, byDefault.screens.first())
-        val byService = home(facts(service = true, outranks = true))
+        val byService = home(facts(service = ServiceState.ON, outranks = true))
         assertTrue(byService.on)
         assertEquals(SystemScreen.ACCESSIBILITY, byService.screens.first())
         assertFalse(home(facts(outranks = true)).on)
     }
 
     @Test
+    fun aListedServiceThatDoesNotRunIsOffAndSaysSo() {
+        val off = home(facts())
+        assertFalse(off.on)
+        assertFalse(off.stuck)
+        // The role would otherwise come first, but the switch to toggle is in accessibility.
+        val stuck = home(facts(service = ServiceState.STUCK))
+        assertFalse(stuck.on)
+        assertTrue(stuck.stuck)
+        assertEquals(SystemScreen.ACCESSIBILITY, stuck.screens.first())
+        val on = home(facts(service = ServiceState.ON))
+        assertTrue(on.on)
+        assertFalse(on.stuck)
+        // HOME already works as the default home: nothing to repair.
+        assertFalse(home(facts(ours = true, service = ServiceState.STUCK)).stuck)
+    }
+
+    @Test
     fun everyRowEndsInPlainSettings() {
-        for (f in listOf(facts(), facts(outranks = true), facts(ours = true), facts(service = true, media = true))) {
+        for (f in listOf(facts(), facts(outranks = true), facts(ours = true), facts(service = ServiceState.ON, media = true))) {
             AccessRows.of(f).forEach { assertEquals(SystemScreen.SETTINGS, it.screens.last()) }
         }
     }
@@ -52,7 +69,7 @@ class AccessRowsTest {
     @Test
     fun focusMovesToTheNextRowStillOffOnlyAfterAGrant() {
         assertEquals(AccessId.HOME, AccessRows.focusAfter(AccessRows.of(facts()), AccessId.HOME))
-        assertEquals(AccessId.MEDIA, AccessRows.focusAfter(AccessRows.of(facts(service = true)), AccessId.HOME))
+        assertEquals(AccessId.MEDIA, AccessRows.focusAfter(AccessRows.of(facts(service = ServiceState.ON)), AccessId.HOME))
         assertEquals(AccessId.HOME, AccessRows.focusAfter(AccessRows.of(facts(media = true)), AccessId.MEDIA))
         assertNull(AccessRows.focusAfter(AccessRows.of(facts(ours = true, media = true)), AccessId.MEDIA))
     }

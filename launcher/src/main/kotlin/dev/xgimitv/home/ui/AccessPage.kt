@@ -120,10 +120,10 @@ class AccessPage(private val activity: MainActivity, private val ui: Ui, private
             state.text = if (row.on) "включено" else "выключено"
             state.setTextColor(if (row.on) ui.colors.ok else ui.colors.fg2)
             val screen = access.screen(row)
-            how.text = if (screen != SystemScreen.SETTINGS) {
-                onScreen(screen, row.on)
-            } else {
-                (if (row.on) "Отключить там же. " else "") + menuPath(row)
+            how.text = when {
+                row.stuck -> if (screen == SystemScreen.SETTINGS) "$STUCK. ${menuPath(row)}" else STUCK
+                screen != SystemScreen.SETTINGS -> onScreen(screen, row.on)
+                else -> (if (row.on) "Отключить там же. " else "") + menuPath(row)
             }
             view.contentDescription = listOf(label, state.text, gives, how.text).joinToString(", ")
             view.setOnClickListener { activity.openAccess(row, screen) }
@@ -132,6 +132,8 @@ class AccessPage(private val activity: MainActivity, private val ui: Ui, private
 
     companion object {
         private const val DONE = "done"
+        private const val STUCK =
+            "В настройках переключатель включён, но служба не работает: выключите и включите её ещё раз"
 
         /**
          * The whole way from Android Settings, for a device that lacks the direct screen [row] asks for first. Android

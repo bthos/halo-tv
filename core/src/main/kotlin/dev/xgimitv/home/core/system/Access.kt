@@ -6,13 +6,16 @@ enum class AccessId { HOME, MEDIA, SCREENSAVER }
 /** A system screen that grants or withdraws an access. [SETTINGS] is the one every device has. */
 enum class SystemScreen { HOME_ROLE, HOME_CHOOSER, ACCESSIBILITY, NOTIFICATION_ACCESS, SCREENSAVER, SETTINGS }
 
-/** [screens] is what OK opens, the best first; the first one the device has wins. */
-data class AccessRow(val id: AccessId, val on: Boolean, val screens: List<SystemScreen>)
+/**
+ * [screens] is what OK opens, the best first; the first one the device has wins. [stuck]: off although the switch in
+ * Settings shows On, see [ServiceState.STUCK].
+ */
+data class AccessRow(val id: AccessId, val on: Boolean, val screens: List<SystemScreen>, val stuck: Boolean = false)
 
 /** What the Android adapter saw. [homeIsOurs]: the system resolves HOME to this launcher. */
 data class AccessFacts(
     val homeIsOurs: Boolean,
-    val homeKeyServiceOn: Boolean,
+    val homeKeyService: ServiceState,
     val systemHomeOutranks: Boolean,
     val homeRoleAvailable: Boolean,
     val homeRoleHeld: Boolean,
@@ -25,9 +28,11 @@ object AccessRows {
     fun of(facts: AccessFacts): List<AccessRow> = listOfNotNull(home(facts), media(facts), screensaver(facts))
 
     private fun home(facts: AccessFacts): AccessRow {
-        val on = facts.homeIsOurs || facts.homeKeyServiceOn
+        val serviceOn = facts.homeKeyService == ServiceState.ON
+        val on = facts.homeIsOurs || serviceOn
+        val stuck = !on && facts.homeKeyService == ServiceState.STUCK
         val screen = when {
-            facts.homeKeyServiceOn -> SystemScreen.ACCESSIBILITY
+            serviceOn || stuck -> SystemScreen.ACCESSIBILITY
             facts.homeIsOurs -> SystemScreen.HOME_CHOOSER
             // The role does not help against a higher priority, and asking again for a held role does nothing.
             facts.systemHomeOutranks || facts.homeRoleHeld -> SystemScreen.ACCESSIBILITY
@@ -35,7 +40,7 @@ object AccessRows {
             else -> SystemScreen.HOME_CHOOSER
         }
         val next = if (screen == SystemScreen.HOME_ROLE) listOf(screen, SystemScreen.HOME_CHOOSER) else listOf(screen)
-        return AccessRow(AccessId.HOME, on, next + SystemScreen.SETTINGS)
+        return AccessRow(AccessId.HOME, on, next + SystemScreen.SETTINGS, stuck)
     }
 
     private fun media(facts: AccessFacts) =

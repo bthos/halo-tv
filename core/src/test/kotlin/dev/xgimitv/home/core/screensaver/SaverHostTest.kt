@@ -4,6 +4,7 @@ import dev.xgimitv.home.core.system.AccessFacts
 import dev.xgimitv.home.core.system.AccessId
 import dev.xgimitv.home.core.system.AccessRows
 import dev.xgimitv.home.core.system.LauncherIds
+import dev.xgimitv.home.core.system.ServiceState
 import dev.xgimitv.home.core.system.SystemScreen
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -89,7 +90,7 @@ class SaverHostTest {
     private fun access(screensaver: Boolean?) = AccessRows.of(
         AccessFacts(
             homeIsOurs = true,
-            homeKeyServiceOn = false,
+            homeKeyService = ServiceState.OFF,
             systemHomeOutranks = false,
             homeRoleAvailable = true,
             homeRoleHeld = true,

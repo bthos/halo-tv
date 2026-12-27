@@ -28,6 +28,15 @@ class AccessibilitySettingsTest {
     }
 
     @Test
+    fun aListedServiceIsStuckWhileAccessibilityIsOff() {
+        val listed = "$projectivy:$pkg/$cls"
+        assertEquals(ServiceState.OFF, AccessibilitySettings.state(false, projectivy, pkg, cls))
+        assertEquals(ServiceState.OFF, AccessibilitySettings.state(true, projectivy, pkg, cls))
+        assertEquals(ServiceState.STUCK, AccessibilitySettings.state(false, listed, pkg, cls))
+        assertEquals(ServiceState.ON, AccessibilitySettings.state(true, listed, pkg, cls))
+    }
+
+    @Test
     fun addingToNothingYieldsJustOurService() {
         assertEquals("$pkg/$cls", AccessibilitySettings.add("null", pkg, cls))
         assertEquals("$pkg/$cls", AccessibilitySettings.add(null, pkg, cls))

@@ -19,6 +19,7 @@ import dev.xgimitv.home.core.system.AccessibilitySettings
 import dev.xgimitv.home.core.system.HomeCandidate
 import dev.xgimitv.home.core.system.HomeRedirect
 import dev.xgimitv.home.core.system.LauncherIds
+import dev.xgimitv.home.core.system.ServiceState
 import dev.xgimitv.home.core.system.SystemScreen
 
 /** The special accesses as they are on this device, and the system screens that change them. */
@@ -30,7 +31,7 @@ class SystemAccess(private val context: Context) {
         return AccessRows.of(
             AccessFacts(
                 homeIsOurs = homeIsOurs(),
-                homeKeyServiceOn = homeKeyServiceOn(),
+                homeKeyService = homeKeyService(),
                 systemHomeOutranks = HomeRedirect.outranked(homes(0), context.packageName),
                 homeRoleAvailable = Build.VERSION.SDK_INT >= 29 && role!!.isRoleAvailable(RoleManager.ROLE_HOME),
                 homeRoleHeld = Build.VERSION.SDK_INT >= 29 && role!!.isRoleHeld(RoleManager.ROLE_HOME),
@@ -75,14 +76,16 @@ class SystemAccess(private val context: Context) {
         )
     }
 
-    fun homeKeyServiceOn(): Boolean {
+    fun homeKeyServiceOn(): Boolean = homeKeyService() == ServiceState.ON
+
+    private fun homeKeyService(): ServiceState {
         val resolver = context.contentResolver
-        return Settings.Secure.getInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1 &&
-            AccessibilitySettings.isEnabled(
-                Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
-                context.packageName,
-                LauncherIds.HOME_KEY_SERVICE,
-            )
+        return AccessibilitySettings.state(
+            Settings.Secure.getInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1,
+            Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
+            context.packageName,
+            LauncherIds.HOME_KEY_SERVICE,
+        )
     }
 
     /** The first screen of [row] this device has; [SystemScreen.SETTINGS] when it has none of the others. */
