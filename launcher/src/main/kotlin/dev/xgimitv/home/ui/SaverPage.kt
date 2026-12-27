@@ -81,7 +81,7 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
     private val scroller = ui.scroller(list)
 
     init {
-        for (item in items) list.addView(line(item), ui.size(ROW_WIDTH, 80, top = if (list.childCount == 0) 0 else 8))
+        for (item in items) list.addView(line(item), ui.size(ROW_WIDTH, 80, top = if (list.childCount == 0) 0 else LIST_GAP))
         if (screen == Screen.SAVER_SCENE) {
             list.addView(ui.text("Музыка показывается сама, когда играет", 24, ui.colors.fg2), ui.size(Ui.WRAP, Ui.WRAP, top = 24))
         }

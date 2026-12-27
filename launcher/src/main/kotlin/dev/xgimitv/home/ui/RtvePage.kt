@@ -167,7 +167,7 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
         content.addView(ui.sectionLabel("Сейчас"), ui.size(Ui.WRAP, Ui.WRAP, top = if (content.childCount == 0) 0 else 24))
         channelRows = shelf.lives().map { ChannelRow(it) }
         channelRows.forEach {
-            content.addView(it.view, ui.size(1728, 80, top = 8))
+            content.addView(it.view, ui.size(1728, 80, top = LIST_GAP))
             target(LIVE, "ch:${it.channel.abbr}", it.view)
         }
         for (row in rows) {

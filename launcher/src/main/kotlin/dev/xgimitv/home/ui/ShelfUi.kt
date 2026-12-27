@@ -28,6 +28,8 @@ const val POSTER_HEIGHT = 400
 const val POSTER_GAP = 24
 /** Between rows of posters. */
 const val ROW_GAP = 32
+/** Between the rows of a list: the 12 px the focus ring takes must not cover the next row. */
+const val LIST_GAP = 16
 const val PER_ROW = 6
 const val EXPIRING = "Последняя возможность"
 

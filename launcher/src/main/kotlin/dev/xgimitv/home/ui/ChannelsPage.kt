@@ -47,7 +47,7 @@ class ChannelsPage(private val activity: MainActivity, private val ui: Ui) : Pag
                 marginEnd = ui.px(96)
             },
         )
-        rows.forEach { list.addView(it.view, ui.size(Ui.MATCH, 80, top = if (list.childCount == 0) 0 else 8)) }
+        rows.forEach { list.addView(it.view, ui.size(Ui.MATCH, 80, top = if (list.childCount == 0) 0 else LIST_GAP)) }
         view.addView(list, ui.at(96, 156, 1728, Ui.WRAP))
         load()
     }

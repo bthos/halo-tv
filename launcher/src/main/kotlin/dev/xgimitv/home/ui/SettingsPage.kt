@@ -93,7 +93,7 @@ class SettingsPage(private val activity: MainActivity, private val ui: Ui, about
         rows[id] = row
         // Ring only: 4 % of a 1200 px row would cross the safe area.
         FocusStyle.apply(ui, row, 20, scale = false) { focused -> if (!focused && id == "forget") disarm() }
-        list.addView(row, ui.size(1200, 80, top = if (list.childCount == 0) 0 else 8))
+        list.addView(row, ui.size(1200, 80, top = if (list.childCount == 0) 0 else LIST_GAP))
     }
 
     /** Five swatches; OK or RIGHT takes the next theme, LEFT the previous one. */
