@@ -30,7 +30,7 @@ object AboutData {
     const val SOFT_LIGHT_CREDIT =
         "Видео: «Afternoon Shadows», Chris Hunkeler, https://www.flickr.com/photos/14913305@N00/55036903230/ , " +
             "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/ . Изменено: стабилизировано, обрезано, " +
-            "повёрнуто, перекрашено, замедлено, зациклено."
+            "повёрнуто, перекрашено, замедлено, зациклено, сдвинуто к центру."
 
     /** Open-Meteo asks for the attribution (CC BY 4.0). */
     private const val WEATHER = "Погода: Open-Meteo.com, лицензия CC BY 4.0."
