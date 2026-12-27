@@ -85,13 +85,13 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
             list.addView(ui.text("Музыка показывается сама, когда играет", 24, ui.colors.fg2), ui.size(Ui.WRAP, Ui.WRAP, top = 24))
         }
         view.addView(stateLine, ui.at(96, 132, 1600, Ui.WRAP))
-        view.addView(scroller, ui.at(80, 174, 1104, 906))
+        view.addView(scroller, ui.at(64, 166, 1136, 914))
         view.addView(
             ui.column().apply {
                 addView(help, ui.size(Ui.MATCH, Ui.WRAP))
                 addView(sample, ui.size(Ui.MATCH, 200, top = 32))
             },
-            ui.at(1216, 190, 608, Ui.WRAP),
+            ui.at(1216, 198, 608, Ui.WRAP),
         )
         bind()
     }

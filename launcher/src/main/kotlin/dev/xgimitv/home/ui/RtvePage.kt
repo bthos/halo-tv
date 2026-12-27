@@ -40,7 +40,7 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
     private val header = ui.headerRight(view)
 
     init {
-        view.addView(scroller, ui.at(80, 134, 1760, 946))
+        view.addView(scroller, ui.at(64, 126, 1792, 954))
         fill()
     }
 
@@ -172,23 +172,22 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
         }
         for (row in rows) {
             content.addView(ui.sectionLabel(row.label), ui.size(Ui.WRAP, Ui.WRAP, top = 24))
-            val posters = ui.row(Gravity.TOP).apply { setPadding(ui.px(16), ui.px(16), ui.px(16), ui.px(16)) }
+            val posters = ui.row(Gravity.TOP).apply { setPadding(ui.px(FOCUS_ROOM), ui.px(16), ui.px(FOCUS_ROOM), ui.px(16)) }
             row.titles.forEachIndexed { index, title ->
                 val id = "${row.label}:${title.key}"
                 val card = ui.poster(activity.app.posters, title, "${index + 1} из ${row.titles.size}") {
                     activity.openTitle(title)
                 }
+                // A row ends where it ends: focus must not jump diagonally into another row.
+                card.id = View.generateViewId()
+                if (index == 0) card.nextFocusLeftId = card.id
+                if (index == row.titles.lastIndex) card.nextFocusRightId = card.id
                 target(row.label, id, card)
                 posters.addView(card, ui.size(POSTER_WIDTH, POSTER_HEIGHT, left = if (index == 0) 0 else POSTER_GAP))
             }
-            val strip = HorizontalScrollView(ui.context).apply {
-                isHorizontalScrollBarEnabled = false
-                isFocusable = false
-                clipChildren = false
-                addView(posters)
-            }
+            val strip = ui.strip(posters)
             strips[row.label] = strip
-            content.addView(strip, ui.size(1760, Ui.WRAP).apply { leftMargin = -ui.px(16) })
+            content.addView(strip, ui.size(1792, Ui.WRAP).apply { leftMargin = -ui.px(FOCUS_ROOM) })
         }
         // Only while a fetch is running: an empty catalogue is an answer too.
         if (rows.isEmpty() && shelf.refreshing(FeedKind.CATALOGUE)) {

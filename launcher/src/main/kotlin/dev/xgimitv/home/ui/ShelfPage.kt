@@ -43,7 +43,7 @@ class ShelfPage(
     private val header = ui.headerRight(view)
 
     init {
-        view.addView(scroller, ui.at(80, 134, 1760, 946))
+        view.addView(scroller, ui.at(64, 126, 1792, 954))
         fill()
     }
 

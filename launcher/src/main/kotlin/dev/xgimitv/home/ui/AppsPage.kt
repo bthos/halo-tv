@@ -40,7 +40,7 @@ class AppsPage(
         if (apps.isEmpty()) {
             view.addView(ui.text("Приложений нет", 40, weight = Weight.STRONG), ui.at(96, 160, 800, Ui.WRAP))
         } else {
-            view.addView(grid(columns, appIcon).also { scroller = it }, ui.at(80, 134, 1760, 930))
+            view.addView(grid(columns, appIcon).also { scroller = it }, ui.at(64, 126, 1792, 954))
         }
     }
 
@@ -54,7 +54,7 @@ class AppsPage(
 
     private fun grid(columns: Int, appIcon: (String) -> Drawable?): ScrollView {
         val width = (1728 - (columns - 1) * GAP) / columns
-        val rows = ui.column().apply { setPadding(ui.px(16), ui.px(16), ui.px(16), ui.px(16)) }
+        val rows = ui.column()
         apps.chunked(columns).forEachIndexed { rowIndex, chunk ->
             val row = ui.row(Gravity.TOP)
             chunk.forEachIndexed { column, app ->
@@ -63,12 +63,7 @@ class AppsPage(
             }
             rows.addView(row, ui.size(Ui.MATCH, Ui.WRAP, top = if (rowIndex == 0) 0 else GAP))
         }
-        return ScrollView(ui.context).apply {
-            clipChildren = false
-            isVerticalScrollBarEnabled = false
-            isFocusable = false
-            addView(rows)
-        }
+        return ui.scroller(rows)
     }
 
     private fun cell(app: AppItem, index: Int, appIcon: (String) -> Drawable?): View = ui.column(Gravity.CENTER).apply {

@@ -62,7 +62,7 @@ class SettingsPage(private val activity: MainActivity, private val ui: Ui, about
         row("system", "Система", "настройки Android") { activity.openSystemSettings() }
         row("about", "О приложении", about, chevron = false, onClick = null)
         // More rows than fit: the list scrolls with focus.
-        view.addView(scroller, ui.at(80, 134, 1232, 946))
+        view.addView(scroller, ui.at(64, 126, 1264, 954))
     }
 
     override fun read(): Spot = rows.focusedSpot(scroller)

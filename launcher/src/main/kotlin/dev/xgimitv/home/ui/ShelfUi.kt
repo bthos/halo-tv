@@ -1,11 +1,13 @@
 package dev.xgimitv.home.ui
 
 import android.graphics.Outline
+import android.graphics.Rect
 import android.view.Gravity
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -79,15 +81,54 @@ fun Ui.notice(title: String, line: String? = null, icon: Int = R.drawable.ic_inf
         }
     }
 
-/** A vertical list that scrolls with focus, padded so that rings are not clipped at its edges. */
-fun Ui.scroller(content: LinearLayout): ScrollView = ScrollView(context).apply {
+/**
+ * The room a focused item needs beyond its bounds: ring gap 4, ring up to 8, halo 12 and the 1.04 scale of a poster.
+ * A [scroller] or [strip] keeps this much around whatever it reveals, so nothing of the focus is cut at its edges.
+ */
+const val FOCUS_ROOM = 32
+
+/**
+ * A vertical list that scrolls with focus. It pads [content] by [FOCUS_ROOM] on the top and sides and by more below, so
+ * its box is that much larger than what it shows: place it accordingly.
+ */
+fun Ui.scroller(content: LinearLayout): ScrollView = object : ScrollView(context) {
+    private val room = px(FOCUS_ROOM)
+
+    override fun computeScrollDeltaToGetChildRectOnScreen(rect: Rect): Int {
+        rect.inset(0, -room)
+        val delta = super.computeScrollDeltaToGetChildRectOnScreen(rect)
+        rect.inset(0, room)
+        return delta
+    }
+}.apply {
     clipChildren = false
     // The page does not clip its children, so scrolled rows would draw over the title.
     outlineProvider = ViewOutlineProvider.BOUNDS
     clipToOutline = true
     isVerticalScrollBarEnabled = false
     isFocusable = false
-    content.setPadding(px(16), px(16), px(16), px(48))
+    content.setPadding(px(FOCUS_ROOM), px(FOCUS_ROOM), px(FOCUS_ROOM), px(48))
+    addView(content)
+}
+
+/**
+ * A row that scrolls sideways with focus; the vertical [scroller] around it does the clipping. [content] needs at least
+ * [FOCUS_ROOM] of side padding: then the first and last item sit at the very ends of the scroll, and no key press is
+ * spent on scrolling a leftover.
+ */
+fun Ui.strip(content: LinearLayout): HorizontalScrollView = object : HorizontalScrollView(context) {
+    private val room = px(FOCUS_ROOM)
+
+    override fun computeScrollDeltaToGetChildRectOnScreen(rect: Rect): Int {
+        rect.inset(-room, 0)
+        val delta = super.computeScrollDeltaToGetChildRectOnScreen(rect)
+        rect.inset(room, 0)
+        return delta
+    }
+}.apply {
+    isHorizontalScrollBarEnabled = false
+    isFocusable = false
+    clipChildren = false
     addView(content)
 }
 
