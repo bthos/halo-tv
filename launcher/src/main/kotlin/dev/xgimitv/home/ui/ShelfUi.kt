@@ -21,9 +21,13 @@ import dev.xgimitv.home.core.shelf.TitleKind
 import dev.xgimitv.home.core.shelf.TitleSource
 import dev.xgimitv.home.data.Posters
 
-const val POSTER_WIDTH = 274
-const val POSTER_HEIGHT = 411
-const val POSTER_GAP = 16
+/** Six of these and five gaps fill the 1728 px of a page; two rows of them fit a screen without scrolling. */
+const val POSTER_WIDTH = 268
+const val POSTER_HEIGHT = 400
+/** Between posters: the ring of the focused one stays off its neighbours, only the faint halo reaches them. */
+const val POSTER_GAP = 24
+/** Between rows of posters. */
+const val ROW_GAP = 32
 const val PER_ROW = 6
 const val EXPIRING = "Последняя возможность"
 
@@ -88,15 +92,16 @@ fun Ui.notice(title: String, line: String? = null, icon: Int = R.drawable.ic_inf
 const val FOCUS_ROOM = 32
 
 /**
- * A vertical list that scrolls with focus. It pads [content] by [FOCUS_ROOM] on the top and sides and by more below, so
- * its box is that much larger than what it shows: place it accordingly.
+ * A vertical list that scrolls with focus. It pads [content] by [FOCUS_ROOM] on every side, so its box is that much
+ * larger than what it shows: place it accordingly. No more than that below, or the last item would leave a leftover.
  */
 fun Ui.scroller(content: LinearLayout): ScrollView = object : ScrollView(context) {
     private val room = px(FOCUS_ROOM)
 
     override fun computeScrollDeltaToGetChildRectOnScreen(rect: Rect): Int {
         rect.inset(0, -room)
-        val delta = super.computeScrollDeltaToGetChildRectOnScreen(rect)
+        // What fits without scrolling is shown from the very top: the up key at the first row leaves no leftover.
+        val delta = if (rect.bottom <= height) -scrollY else super.computeScrollDeltaToGetChildRectOnScreen(rect)
         rect.inset(0, room)
         return delta
     }
@@ -107,7 +112,7 @@ fun Ui.scroller(content: LinearLayout): ScrollView = object : ScrollView(context
     clipToOutline = true
     isVerticalScrollBarEnabled = false
     isFocusable = false
-    content.setPadding(px(FOCUS_ROOM), px(FOCUS_ROOM), px(FOCUS_ROOM), px(48))
+    content.setPadding(px(FOCUS_ROOM), px(FOCUS_ROOM), px(FOCUS_ROOM), px(FOCUS_ROOM))
     addView(content)
 }
 
@@ -218,7 +223,7 @@ fun Ui.grid(into: LinearLayout, cards: List<View>) {
         chunk.forEachIndexed { index, card ->
             row.addView(card, size(POSTER_WIDTH, POSTER_HEIGHT, left = if (index == 0) 0 else POSTER_GAP))
         }
-        into.addView(row, size(Ui.WRAP, Ui.WRAP, top = if (into.childCount == 0) 0 else POSTER_GAP))
+        into.addView(row, size(Ui.WRAP, Ui.WRAP, top = if (into.childCount == 0) 0 else ROW_GAP))
     }
 }
 

@@ -155,7 +155,8 @@ class ShelfPage(
             rows += Row(RETRY, listOf(RETRY))
         }
         for (row in trends) {
-            content.addView(ui.sectionLabel(row.label), ui.size(Ui.WRAP, Ui.WRAP, top = 16))
+            val labelTop = if (content.childCount == 0) 0 else ROW_GAP
+            content.addView(ui.sectionLabel(row.label), ui.size(Ui.WRAP, Ui.WRAP, top = labelTop))
             val section = ui.column()
             rows += Row(row.label, row.titles.take(PER_ROW * 2).map { "${row.label}:${it.key}" })
             ui.grid(

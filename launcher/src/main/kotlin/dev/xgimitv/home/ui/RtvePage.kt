@@ -172,7 +172,7 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
         }
         for (row in rows) {
             content.addView(ui.sectionLabel(row.label), ui.size(Ui.WRAP, Ui.WRAP, top = 24))
-            val posters = ui.row(Gravity.TOP).apply { setPadding(ui.px(FOCUS_ROOM), ui.px(16), ui.px(FOCUS_ROOM), ui.px(16)) }
+            val posters = ui.row(Gravity.TOP).apply { setPadding(ui.px(FOCUS_ROOM), ui.px(24), ui.px(FOCUS_ROOM), ui.px(24)) }
             row.titles.forEachIndexed { index, title ->
                 val id = "${row.label}:${title.key}"
                 val card = ui.poster(activity.app.posters, title, "${index + 1} из ${row.titles.size}") {
@@ -194,7 +194,7 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
             content.addView(ui.sectionLabel("Загружаю каталог"), ui.size(Ui.WRAP, Ui.WRAP, top = 24))
             val placeholders = ui.column()
             ui.grid(placeholders, List(PER_ROW) { ui.flatCard("Загружаю") })
-            content.addView(placeholders, ui.size(Ui.WRAP, Ui.WRAP, top = 16))
+            content.addView(placeholders, ui.size(Ui.WRAP, Ui.WRAP, top = 24))
         }
         val find = ui.action("Найти по названию", R.drawable.ic_search) { activity.openSearch() }
         target(SEARCH_ID, SEARCH_ID, find.view)
@@ -357,7 +357,7 @@ class RtvePage(private val activity: MainActivity, private val ui: Ui) : Page() 
         }
         val grid = ui.column()
         ui.grid(grid, cards)
-        content.addView(grid, ui.size(Ui.WRAP, Ui.WRAP, top = 16))
+        content.addView(grid, ui.size(Ui.WRAP, Ui.WRAP, top = 24))
     }
 
     private companion object {
