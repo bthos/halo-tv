@@ -61,11 +61,11 @@ class Store(private val context: Context) {
         get() = prefs.getBoolean("first_run_done", false)
         set(value) = prefs.edit().putBoolean("first_run_done", value).apply()
 
-    /** The places of the dock grown by use, null where one is free. */
-    var grownDock: List<String?>
+    /** The apps of the dock grown by use. Older versions stored a null for a freed place: those are skipped. */
+    var grownDock: List<String>
         get() {
             val array = JSONArray(prefs.getString("grown_dock", null) ?: return emptyList())
-            return List(array.length()) { if (array.isNull(it)) null else array.getString(it) }
+            return (0 until array.length()).filterNot(array::isNull).map(array::getString)
         }
         set(value) = prefs.edit().putString("grown_dock", JSONArray(value).toString()).apply()
 

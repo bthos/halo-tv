@@ -30,7 +30,7 @@ class HomeBuilderTest {
         shelf: ShelfAvailability = ShelfAvailability(),
         ctx: TipContext = TipContext(now, UTC),
         status: StatusInputs = StatusInputs(),
-        grownDock: List<String?> = emptyList(),
+        grownDock: List<String> = emptyList(),
     ) = HomeInputs(config, installed, grownDock, roomInputs, haTiles, shelf, ctx, status)
 
     private fun ha(id: String, confirm: Boolean = false) = HaTileSpec(id, id.uppercase(), confirm, TileStatus(TileState.OFF, "выключено"))
@@ -58,11 +58,11 @@ class HomeBuilderTest {
     }
 
     @Test
-    fun aGrownDockKeepsHolesForFreeUninstalledAndHiddenPlaces() {
+    fun appsAfterAnUninstalledOrHiddenOneShiftIntoItsPlace() {
         val conf = cfg("""{"schema":1,"hidden":["$kodi"]}""")
-        val m = HomeBuilder.build(inputs(config = conf, grownDock = listOf(null, "gone.app", kodi, plex)))
+        val m = HomeBuilder.build(inputs(config = conf, grownDock = listOf("gone.app", kodi, plex)))
         assertEquals(listOf("app:$plex", "dock:apps", "dock:settings"), m.ids(Zone.DOCK))
-        assertEquals(setOf(0, 1, 2, 4, 5), m.freeDockPlaces)
+        assertEquals((1..5).toSet(), m.freeDockPlaces)
     }
 
     @Test
@@ -80,14 +80,6 @@ class HomeBuilderTest {
         val dock = HomeFocus.move(m, HomeFocus.hub, Key.DOWN)
         assertEquals("dock:apps", m.idOf(dock))
         assertEquals(BackResult.MoveTo(HomeFocus.hub), HomeFocus.back(m, dock))
-    }
-
-    @Test
-    fun focusStepsOverAHoleInTheDock() {
-        val m = HomeBuilder.build(inputs(grownDock = listOf(plex, null, kodi)))
-        val first = HomeFocus.move(m, HomeFocus.hub, Key.DOWN)
-        assertEquals("app:$plex", m.idOf(first))
-        assertEquals("app:$kodi", m.idOf(HomeFocus.move(m, first, Key.RIGHT)))
     }
 
     @Test

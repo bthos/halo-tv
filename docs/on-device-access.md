@@ -60,6 +60,8 @@ This works for the dock that fills itself from what you use. A dock set in `conf
 2. To back out, let go before it fills. A short press opens the app; a longer, unfinished one does nothing.
 3. After a full hold Halo TV asks «Убрать … из дока?». The focus is on **Оставить**; BACK also keeps the app. Choose **Убрать** to remove it.
 
+The apps after it move left to close the gap, and the next app you open takes the free place at the end. The same happens when a dock app is uninstalled or hidden.
+
 The app is not uninstalled: it stays in **Приложения**.
 
 To remove without the question, turn off **Настройки → Спрашивать перед удалением из дока** (on by default).

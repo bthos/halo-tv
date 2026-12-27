@@ -42,8 +42,8 @@ data class ShelfAvailability(
 data class HomeInputs(
     val config: Config,
     val installed: Map<String, String>,
-    /** The [GrowingDock] places; read only while `config.dock` is empty. */
-    val grownDock: List<String?> = emptyList(),
+    /** The [GrowingDock] apps; read only while `config.dock` is empty. */
+    val grownDock: List<String> = emptyList(),
     val roomInputs: List<String> = emptyList(),
     val haTiles: List<HaTileSpec> = emptyList(),
     val shelf: ShelfAvailability = ShelfAvailability(),
@@ -167,22 +167,23 @@ object HomeBuilder {
     private fun positions(n: Int) = RuText.count(n, "позиция", "позиции", "позиций")
 
     /**
-     * [model] with its dock drawn: the owner's `config.dock` if it lists anything, otherwise the grown places, the free
-     * ones kept so that the two end-caps never move. Removing a tile redraws this zone alone.
+     * [model] with its dock drawn: the owner's `config.dock` if it lists anything, otherwise the grown apps side by side
+     * and then the free places, so that the two end-caps never move. Removing a tile redraws this zone alone.
      */
-    fun withDock(model: HomeModel, config: Config, installed: Map<String, String>, grownDock: List<String?>): HomeModel {
-        val places: List<String?> = if (config.dock.isNotEmpty()) {
-            config.dock.distinct().filter { it in installed }
+    fun withDock(model: HomeModel, config: Config, installed: Map<String, String>, grownDock: List<String>): HomeModel {
+        val grown = config.dock.isEmpty()
+        val shown = if (grown) {
+            grownDock.filter { it in installed && it !in config.hidden }.take(GrowingDock.SIZE)
         } else {
-            List(GrowingDock.SIZE) { i -> grownDock.getOrNull(i)?.takeIf { it in installed && it !in config.hidden } }
+            config.dock.distinct().filter { it in installed }
         }
-        val apps = places.filterNotNull().map { AppItem("app:$it", config.renames[it] ?: installed.getValue(it), it) }
+        val apps = shown.map { AppItem("app:$it", config.renames[it] ?: installed.getValue(it), it) }
         return model.copy(
             dock = apps + listOf(
                 EndcapItem("dock:apps", "Приложения", Endcap.APPS),
                 EndcapItem("dock:settings", "Настройки", Endcap.SETTINGS),
             ),
-            freeDockPlaces = places.indices.filterTo(HashSet()) { places[it] == null },
+            freeDockPlaces = if (grown) (apps.size until GrowingDock.SIZE).toSet() else emptySet(),
         )
     }
 }

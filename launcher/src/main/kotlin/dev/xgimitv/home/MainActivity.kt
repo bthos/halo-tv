@@ -1073,13 +1073,15 @@ class MainActivity : Activity() {
         store.events = UsageHistory.record(store.events, LaunchEvent(pkg, now), store.suggestions, now)
     }
 
-    /** Hold OK on a grown dock tile: its place falls free and focus goes to the next item along the dock. */
+    /** Hold OK on a grown dock tile: the following ones shift into its place. */
     private fun removeFromDock(item: AppItem) {
         val store = app.store
         val index = model.ids(Zone.DOCK).indexOf(item.id)
-        store.grownDock = GrowingDock.remove(store.grownDock, item.packageName)
+        store.grownDock = store.grownDock - item.packageName
         model = HomeBuilder.withDock(model, settled.config, settled.labels, store.grownDock)
-        render(page?.spot()?.copy(id = model.ids(Zone.DOCK)[index], row = Zone.DOCK.name, index = index))
+        // Focus the app that moved into the place, else the previous one; «Приложения» when none is left.
+        val next = index.coerceAtMost(model.dock.count { it is AppItem } - 1).coerceAtLeast(0)
+        render(page?.spot()?.copy(id = model.ids(Zone.DOCK)[next], row = Zone.DOCK.name, index = next))
         post(Message(APP_SOURCE, "Убрано из дока: ${item.label}"), showNow = true)
     }
 
