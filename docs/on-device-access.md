@@ -63,3 +63,9 @@ This works for the dock that fills itself from what you use. A dock set in `conf
 The app is not uninstalled: it stays in **Приложения**.
 
 To remove without the question, turn off **Настройки → Спрашивать перед удалением из дока** (on by default).
+
+## Opening something when the projector starts
+
+`"open_on_start"` in `config.json` names what Halo TV opens after the projector boots: `app:<package>`, `input:hdmi1` or `intent:<uri>`. Home is drawn first, then the target opens, once per boot. A key pressed in that second cancels it. Waking from standby is not a boot.
+
+It works only when Halo TV itself comes up within 3 minutes of the boot: as the default home, or over the stock home through the HOME button access. If the projector starts into another app or an input, nothing is opened over it.

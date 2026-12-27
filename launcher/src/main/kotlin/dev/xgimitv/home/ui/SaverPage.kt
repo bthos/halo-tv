@@ -13,6 +13,7 @@ import dev.xgimitv.home.MainActivity
 import dev.xgimitv.home.R
 import dev.xgimitv.home.core.home.Screen
 import dev.xgimitv.home.core.home.Spot
+import dev.xgimitv.home.core.legal.AboutData
 import dev.xgimitv.home.core.screensaver.Brightness
 import dev.xgimitv.home.core.screensaver.ClipState
 import dev.xgimitv.home.core.screensaver.ClockMode
@@ -356,7 +357,7 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
                         "Видео этой сцены пока нет: показывается цветной градиент. Когда играет музыка, показывается она."
                     } else {
                         "Всегда эта сцена. Когда играет музыка, показывается она." + when (scene) {
-                            SceneId.SOFT_LIGHT -> "\n\n$SOFT_LIGHT_CREDIT"
+                            SceneId.SOFT_LIGHT -> "\n\n${AboutData.SOFT_LIGHT_CREDIT}"
                             SceneId.RAIN -> "\n\nКапли на стекле перед тем, что вы смотрели, а без такой картинки — перед ночным снимком."
                             else -> ""
                         }
@@ -580,12 +581,6 @@ class SaverPage(private val activity: MainActivity, private val ui: Ui, private 
 
     companion object {
         private const val ROW_WIDTH = 1072
-
-        /** CC BY-SA 4.0 asks for the title, author, source, licence and what was changed. */
-        private const val SOFT_LIGHT_CREDIT =
-            "Видео: «Afternoon Shadows», Chris Hunkeler, https://www.flickr.com/photos/14913305@N00/55036903230/ , " +
-                "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/ . Изменено: стабилизировано, обрезано, " +
-                "повёрнуто, перекрашено, замедлено, зациклено."
 
         fun sceneName(scene: SceneId?): String = when (scene) {
             null -> "Авто"

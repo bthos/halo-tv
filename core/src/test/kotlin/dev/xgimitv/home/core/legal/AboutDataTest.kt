@@ -35,6 +35,16 @@ class AboutDataTest {
         assertTrue(AboutData.lines(providerDataShown = false).none { "JustWatch" in it })
     }
 
+    /** ambient-screensaver AC-8: the CC BY-SA 4.0 credit of «Мягкий свет». */
+    @Test
+    fun theSoftLightClipIsCreditedWithAuthorSourceLicenceAndChanges() {
+        val about = AboutData.lines(providerDataShown = false).single { "«Мягкий свет»" in it }
+        for (word in listOf(
+            "Afternoon Shadows", "Chris Hunkeler", "flickr.com/photos/14913305@N00/55036903230/",
+            "CC BY-SA 4.0", "creativecommons.org/licenses/by-sa/4.0/", "Изменено:",
+        )) assertTrue(word in about, word)
+    }
+
     /** virtual-window AC-20: said whether or not «Предложения» brought any provider data. */
     @Test
     fun theViewListAndItsPicturesAreDisclosedWithWhoSeesTheAddress() {

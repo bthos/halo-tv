@@ -74,6 +74,11 @@ class Store(private val context: Context) {
         get() = prefs.getStringSet("seen_cards", emptySet())!!.toSet()
         set(value) = prefs.edit().putStringSet("seen_cards", value).apply()
 
+    /** The boot Halo TV last came up in, so `open_on_start` is launched once per boot. */
+    var startBoot: Int
+        get() = prefs.getInt("start_boot", -1)
+        set(value) = prefs.edit().putInt("start_boot", value).apply()
+
     /** When the «Окно» list was last answered by its server, whatever the answer. */
     var windowCheckedAtMs: Long?
         get() = if (prefs.contains("window_checked")) prefs.getLong("window_checked", 0) else null

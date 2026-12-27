@@ -48,6 +48,7 @@ import dev.xgimitv.home.core.home.TileState
 import dev.xgimitv.home.core.home.TileStatus
 import dev.xgimitv.home.core.home.Zone
 import dev.xgimitv.home.core.launch.LaunchAction
+import dev.xgimitv.home.core.launch.OpenOnStart
 import dev.xgimitv.home.core.message.CardSlot
 import dev.xgimitv.home.core.message.Intake
 import dev.xgimitv.home.core.message.Message
@@ -182,6 +183,10 @@ class MainActivity : Activity() {
     private var searchCut = false
 
     private var resumed = false
+
+    /** This is the first Halo TV of the boot: `open_on_start` is launched once Home has been drawn. */
+    private var startPending = false
+    private val openOnStart = Runnable { launchOnStart() }
     private var firstFrameDrawn = false
     private var dreaming = false
     private val ticker = Handler(Looper.getMainLooper())
@@ -280,6 +285,10 @@ class MainActivity : Activity() {
         launched = restored?.closed
         launchedKey = restored?.closedKey
         restored?.closed?.let(app.ha::wasOpened)
+        if (OpenOnStart.due(app.boot, app.store.startBoot, SystemClock.elapsedRealtime())) {
+            startPending = true
+            app.store.startBoot = app.boot
+        }
     }
 
     override fun onStart() {
@@ -321,6 +330,11 @@ class MainActivity : Activity() {
         }
         // After the first frame: a refresh never happens before it (AC-1).
         ticker.postDelayed(refreshTick, FIRST_REFRESH_MS)
+        if (startPending) {
+            startPending = false
+            // Home is drawn first (AC-15).
+            ticker.postDelayed(openOnStart, FIRST_REFRESH_MS)
+        }
         armScreensaver()
     }
 
@@ -338,6 +352,8 @@ class MainActivity : Activity() {
     override fun onUserInteraction() {
         super.onUserInteraction()
         app.saver.ranOut = false
+        // Whoever already uses the remote is not taken elsewhere.
+        ticker.removeCallbacks(openOnStart)
         armScreensaver()
     }
 
@@ -355,6 +371,7 @@ class MainActivity : Activity() {
         if (getSystemService(PowerManager::class.java).isInteractive) app.ha.covered()
         started = false
         needsSettle = true
+        ticker.removeCallbacks(openOnStart)
         unregisterReceiver(timeTick)
         app.inputs.onChange = null
         app.network.unwatch()
@@ -1068,6 +1085,20 @@ class MainActivity : Activity() {
 
     fun openInput(input: LaunchAction.Input) {
         if (app.opener.input(input, settled.caps)) app.ha.selectedInput(input.name) else failed("Не удалось открыть ${input.label}")
+    }
+
+    /** `open_on_start` from `config.json`. The owner did not pick it just now: no habit evidence. */
+    private fun launchOnStart() {
+        val target = settled.config.openOnStart ?: return
+        if (!resumed || nav.top != null || !app.store.firstRunDone) return
+        when (target) {
+            is LaunchAction.App -> {
+                val pkg = target.packageName
+                if (start(settled.apps[pkg], settled.labels[pkg] ?: pkg)) left(pkg)
+            }
+            is LaunchAction.Input -> openInput(target)
+            is LaunchAction.Uri -> if (!app.opener.uri(target.uri)) failed("Не удалось открыть ${target.uri}")
+        }
     }
 
     fun runTip(tip: Tip, asked: String? = null) {

@@ -26,6 +26,12 @@ object AboutData {
         "Заставка: камин — National Park Service / Gregory Purifoy, звёздное небо — Joshua Tree National Park, NPS, " +
             "фото за дождём — Romain Guy и Edewaa Foster (CC0)."
 
+    /** CC BY-SA 4.0 asks for the title, author, source, licence and what was changed. Also shown on «Сцена». */
+    const val SOFT_LIGHT_CREDIT =
+        "Видео: «Afternoon Shadows», Chris Hunkeler, https://www.flickr.com/photos/14913305@N00/55036903230/ , " +
+            "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/ . Изменено: стабилизировано, обрезано, " +
+            "повёрнуто, перекрашено, замедлено, зациклено."
+
     /** Open-Meteo asks for the attribution (CC BY 4.0). */
     private const val WEATHER = "Погода: Open-Meteo.com, лицензия CC BY 4.0."
 
@@ -38,6 +44,7 @@ object AboutData {
             add(TMDB_GLOSS)
             add(RTVE_NOTICE)
             add(SCENE_CREDITS)
+            add("«Мягкий свет». $SOFT_LIGHT_CREDIT")
             add(WEATHER)
             add(LYRICS)
             add(WINDOW)

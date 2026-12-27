@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import dev.xgimitv.home.MainActivity
 import dev.xgimitv.home.R
@@ -183,33 +184,62 @@ class AboutDataPage(ui: Ui, providerDataShown: Boolean) : Page() {
         )
         // With a key, a TMDB card can show watch providers.
         val lines = AboutData.lines(providerDataShown)
-        for (line in lines) {
+        lines.forEachIndexed { index, line ->
             addView(ui.text(line, 24, lines = 4), ui.size(Ui.MATCH, Ui.WRAP, top = 16))
+            // Under the TMDB notice and its gloss.
+            if (index == 1) addView(tmdbLogo(ui), ui.size(Ui.WRAP, Ui.WRAP, top = 16))
         }
-        addView(
-            ImageView(ui.context).apply {
-                setImageResource(R.drawable.tmdb_logo)
-                contentDescription = "Логотип TMDB"
-            },
-            ui.size(185, 24, top = 32),
-        )
         contentDescription = lines.joinToString(" ")
         isFocusable = true
         isFocusableInTouchMode = true
         defaultFocusHighlightEnabled = false
     }
 
+    // The credits are taller than the screen: the card scrolls under the title.
+    private val scroller = ScrollView(ui.context).apply {
+        isVerticalScrollBarEnabled = false
+        isFocusable = false
+        addView(card)
+    }
+    private val step = ui.px(240)
+
     override val view: FrameLayout = ui.titled("О данных").apply {
-        addView(card, FrameLayout.LayoutParams(ui.px(1200), -2, Gravity.NO_GRAVITY).apply {
-            leftMargin = ui.px(96)
-            topMargin = ui.px(150)
-        })
+        addView(scroller, ui.at(96, 150, 1200, 876))
+    }
+
+    override fun onKey(code: Int): Boolean {
+        when (code) {
+            KeyEvent.KEYCODE_DPAD_DOWN -> scroller.smoothScrollBy(0, step)
+            KeyEvent.KEYCODE_DPAD_UP -> scroller.smoothScrollBy(0, -step)
+            else -> return false
+        }
+        return true
     }
 
     override fun focus(spot: Spot?) {
         card.requestFocus()
     }
 }
+
+/**
+ * TMDB's approved logos are all the green-to-blue gradient, made for its dark blue. It is not recoloured: on a light
+ * wall it sits on a plate of that blue.
+ */
+private fun tmdbLogo(ui: Ui): View = ui.frame().apply {
+    if (!ui.halo) {
+        setPadding(ui.px(16), ui.px(12), ui.px(16), ui.px(12))
+        background = ui.rounded(TMDB_DARK_BLUE, 8)
+    }
+    addView(
+        ImageView(ui.context).apply {
+            setImageResource(R.drawable.tmdb_logo)
+            contentDescription = "Логотип TMDB"
+        },
+        FrameLayout.LayoutParams(ui.px(185), ui.px(24)),
+    )
+}
+
+private const val TMDB_DARK_BLUE = 0xFF0D253F.toInt()
 
 /** The one wordmark ([R.drawable.wordmark]) with its halo; on a light wall the halo goes and the mark turns to ink. */
 private fun wordmark(ui: Ui): View = ui.frame().apply {
